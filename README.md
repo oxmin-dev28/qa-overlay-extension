@@ -34,7 +34,7 @@ Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an 
 | Links & buttons | No accessible name, `href="#"`, **broken links (404), redirects, dead external domains** |
 | Forms | Placeholder-only fields |
 | Layout | Cut-off text, text spilling out, overlapping elements, tiny tap targets |
-| Keyboard | No visible focus, focus on invisible elements, positive tabindex, **menus & modals** (focus moves in, Esc closes, focus returns, aria-expanded) |
+| Keyboard | No visible focus (tested with real Tab presses, so :focus-visible styles count), focus on invisible elements, positive tabindex, **menus & modals** (focus moves in, Esc closes, focus returns, aria-expanded) |
 | Motion | CSS animations that ignore reduced motion |
 | Performance | **Slow LCP, layout shifts** — with the actual elements |
 | Overflow & reflow | The exact element causing sideways scroll |

@@ -58,6 +58,14 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg.type === 'zoom') reply({ factor: await setTabZoom(tab.id, msg.on ? 4 : 0) });
     else if (msg.type === 'zoomTo') reply({ factor: await setTabZoom(tab.id, msg.factor) });
     else if (msg.type === 'font') { await setTabFont(tab.id, msg.on); reply({ ok: true }); }
+    else if (msg.type === 'tab') { // one real Tab key press in this tab (keyboard test)
+      await ensure(tab.id);
+      const k = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
+      await send(tab.id, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', ...k });
+      await send(tab.id, 'Input.dispatchKeyEvent', { type: 'keyUp', ...k });
+      reply({ ok: true });
+    }
+    else if (msg.type === 'tabDone') { await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
     else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }
     else if (msg.type === 'ping') { // external link: does the domain answer at all? (no host access needed with no-cors)

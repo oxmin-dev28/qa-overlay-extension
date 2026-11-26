@@ -926,36 +926,46 @@ details.fix[open]>summary::before{content:"−"}
       && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !(el.closest('details:not([open])') && !el.closest('summary')));
     return els.filter(e => e.tabIndex > 0).sort((a, b) => a.tabIndex - b.tabIndex).concat(els.filter(e => e.tabIndex === 0));
   }
-  const FOCUS_PROPS = ['outlineStyle', 'outlineWidth', 'outlineColor', 'boxShadow', 'backgroundColor', 'borderTopColor', 'borderBottomColor', 'color', 'textDecorationLine', 'opacity', 'transform'];
-  const snapEl = el => { if (!el) return ''; const cs = getComputedStyle(el); return FOCUS_PROPS.map(k => cs[k]).join('|'); };
-  const snapAround = el => snapEl(el) + '#' + snapEl(el.parentElement) + '#' + snapEl(el.firstElementChild); // focus styles often sit on a parent or child
+  const FOCUS_PROPS = ['outlineStyle', 'outlineWidth', 'outlineColor', 'boxShadow', 'backgroundColor', 'borderTopColor', 'borderBottomColor', 'color', 'textDecorationLine', 'opacity', 'transform', 'filter'];
+  const snapEl = (el, pseudo) => { if (!el || el.nodeType !== 1) return ''; const cs = getComputedStyle(el, pseudo); return FOCUS_PROPS.map(k => cs[k]).join('|'); };
+  // focus styles can sit on the element, its ::before/::after, a wrapper up to 3 levels (:focus-within) or the first child
+  const snapAround = el => [snapEl(el), snapEl(el, '::before'), snapEl(el, '::after'), snapEl(el.parentElement), snapEl(el.parentElement && el.parentElement.parentElement),
+    snapEl(el.parentElement && el.parentElement.parentElement && el.parentElement.parentElement.parentElement), snapEl(el.firstElementChild)].join('#');
   let kbd = { issues: [], order: [], ran: false };
-  function keyboardTest() {
-    const list = tabbables().slice(0, 500), out = [], order = [];
-    const probe = document.createElement('input');
-    probe.tabIndex = -1; probe.setAttribute('aria-hidden', 'true');
-    probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
-    root.append(probe);
-    const back = document.activeElement, sx = scrollX, sy = scrollY;
-    list.forEach(el => {
-      // a text field always matches :focus-visible, and script focus moved from it keeps that state,
-      // so the styles read below are the real keyboard-focus styles (not mouse focus)
-      probe.focus({ preventScroll: true });
-      const before = snapAround(el);
-      el.focus({ preventScroll: true });
-      if (document.activeElement !== el) return;
-      const cs = getComputedStyle(el), r = el.getBoundingClientRect(), docW = document.documentElement.scrollWidth;
-      const visible = r.width >= 2 && r.height >= 2 && !srOnly(el, cs) && effOpacity(el) && r.right + scrollX > 0 && r.left + scrollX < docW && r.bottom + scrollY > 0;
-      const name = short(accName(el) || el.tagName.toLowerCase(), 34);
-      const ring = cs.outlineStyle === 'auto' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && (parseColor(cs.outlineColor) || [0, 0, 0, 1])[3] > 0);
-      order.push({ el, ok: visible });
-      if (!visible) out.push({ cat: 'keyboard', sev: 'warn', el, msg: `Tab stop ${order.length} is invisible · "${name}"`, tag: 'tab ' + order.length, kind: 'focus-hidden' });
-      else if (!ring && snapAround(el) === before) out.push({ cat: 'keyboard', sev: 'error', el, msg: `Tab stop ${order.length} shows no focus · "${name}"`, tag: 'no focus', kind: 'focus-indicator' });
-    });
-    probe.focus({ preventScroll: true }); probe.remove();
-    if (back && back !== document.body && back !== host && back.focus) back.focus({ preventScroll: true });
+  const ringOf = el => { const cs = getComputedStyle(el); return cs.outlineStyle === 'auto' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && (parseColor(cs.outlineColor) || [0, 0, 0, 1])[3] > 0); };
+  const visibleNow = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(), docW = document.documentElement.scrollWidth; return r.width >= 2 && r.height >= 2 && !srOnly(el, cs) && effOpacity(el) && r.right + scrollX > 0 && r.left + scrollX < docW && r.bottom + scrollY > 0; };
+  // Real Tab presses through the DevTools protocol: the browser itself decides the order and applies :focus-visible,
+  // so we read exactly what a keyboard user sees. Transitions are switched off meanwhile so final styles show at once.
+  async function keyboardTest() {
+    const still = document.createElement('style'); still.textContent = '*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}';
+    document.head.append(still);
+    const list = tabbables(), base = new Map(list.map(el => [el, snapAround(el)])); // unfocused look of every stop
+    const sx = scrollX, sy = scrollY, back = document.activeElement;
+    const start = document.createElement('span'); start.tabIndex = -1; start.setAttribute('data-qa-ignore', ''); start.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:1px;outline:none';
+    document.body.prepend(start); start.focus({ preventScroll: true }); // Tab starts from the top of the page
+    const out = [], order = [], seen = new Set();
+    let last = null, stuck = 0, real = true;
+    try {
+      for (let n = 0; n < 500; n++) {
+        await ask({ type: 'tab' });
+        await wait(25);
+        const el = document.activeElement;
+        if (!el || el === document.body || el === host || el === start) break; // left the page or reached the overlay
+        if (el === last) { if (++stuck > 40) break; continue; } // inside an iframe: keep tabbing until focus comes back
+        if (seen.has(el)) break; // wrapped around
+        stuck = 0; last = el; seen.add(el);
+        const visible = visibleNow(el), name = short(accName(el) || el.tagName.toLowerCase(), 34);
+        order.push({ el, ok: visible });
+        if (!visible) { out.push({ cat: 'keyboard', sev: 'warn', el, msg: `Tab stop ${order.length} is invisible · "${name}"`, tag: 'tab ' + order.length, kind: 'focus-hidden' }); continue; }
+        const before = base.get(el);
+        if (before !== undefined && !ringOf(el) && snapAround(el) === before) out.push({ cat: 'keyboard', sev: 'error', el, msg: `Tab stop ${order.length} shows no focus · "${name}"`, tag: 'no focus', kind: 'focus-indicator' });
+      }
+    } catch (e) { real = false; toast('Real Tab failed (' + e.message + ') — reload the extension and try again'); }
+    start.remove(); still.remove();
+    if (back && back !== document.body && back !== host && back.focus) back.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     scrollTo(sx, sy);
-    return { issues: out, order, ran: true };
+    await ask({ type: 'tabDone' }).catch(() => {});
+    return { issues: out, order, ran: real };
   }
   let showTabs = false;
   function renderTabs() {
@@ -970,8 +980,10 @@ details.fix[open]>summary::before{content:"−"}
       tl.append(b);
     });
   }
-  function runKeyboard() {
-    kbd = keyboardTest();
+  async function runKeyboard() {
+    $('kbrun').disabled = true; $('kbres').textContent = 'Pressing Tab through the page…';
+    kbd = await keyboardTest();
+    $('kbrun').disabled = false;
     issues = issues.filter(i => !['focus-hidden', 'focus-indicator'].includes(i.kind)).concat(kbd.issues);
     showTabs = true; $('kbshow').setAttribute('aria-pressed', 'true');
     const nf = kbd.issues.filter(i => i.kind === 'focus-indicator').length, hid = kbd.issues.filter(i => i.kind === 'focus-hidden').length;
