@@ -396,7 +396,11 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
 
   // ---------- tools: zoom 400%, large text, text spacing ----------
   const tools = { zoom: false, big: false, spacing: false };
-  const ask = msg => chrome.runtime.sendMessage(msg).then(r => { if (r && r.error) throw new Error(r.error); return r || {}; });
+  const ask = msg => chrome.runtime.sendMessage(msg).then(r => { if (r && r.error) throw new Error(r.error); return r || {}; }, e => {
+    // the page script is newer than the background worker: Chrome only reloads the worker when the extension is reloaded
+    if (/Receiving end does not exist|context invalidated/i.test(e.message)) throw new Error('reload the extension (chrome://extensions → ↻), then reopen the overlay');
+    throw e;
+  });
   const later = () => setTimeout(run, 700); // let layout settle, then rescan (overflow at 320px = reflow failures)
   function press(id, on) { tools[id] = on; $(id).setAttribute('aria-pressed', String(on)); }
   async function toggleZoom() {
