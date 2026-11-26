@@ -1,0 +1,122 @@
+// Site audit: opens each page of one site in a minimized window, runs the overlay's checks headless, builds one report.
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const col = s => (s >= 90 ? 'var(--li)' : s >= 60 ? 'var(--wa)' : 'var(--er)');
+const path = u => { try { const x = new URL(u); return x.pathname + x.search; } catch { return u; } };
+let site, results = [], prevRun, done = false;
+const CONCURRENCY = 2, MAX_WAIT = 30000;
+
+(async () => {
+  ({ site } = await chrome.storage.session.get('site'));
+  if (!site) { $('sub').textContent = 'Open the overlay on a site, go to Tests and press “Audit site”.'; $('start').disabled = true; return; }
+  $('h').innerHTML = `${esc(new URL(site.origin).host)} <em>audit</em>`;
+  $('sub').textContent = `${site.urls.length} pages · from ${site.from}`;
+  prevRun = (await chrome.storage.local.get('site:' + site.origin))['site:' + site.origin];
+  if (prevRun) $('delta').innerHTML = `Last site audit ${esc(new Date(prevRun.at).toLocaleString())} · score ${prevRun.score} · ${prevRun.total} issues`;
+  results = site.urls.map(url => ({ url, state: 'waiting' }));
+  renderRows();
+})();
+
+$('start').onclick = async () => {
+  // asked at click time, for this one site only — the extension has no standing access to any site
+  const ok = await chrome.permissions.request({ origins: [site.origin + '/*'] });
+  if (!ok) { $('sub').textContent = 'Access wasn’t granted — the audit needs to open this site’s pages.'; return; }
+  $('start').disabled = true; $('start').textContent = 'Auditing…';
+  const win = await chrome.windows.create({ focused: false, state: 'minimized', url: 'about:blank' });
+  let i = 0;
+  const worker = async () => {
+    while (i < results.length) {
+      const r = results[i++];
+      r.state = 'running'; renderRows();
+      try { r.sum = await auditUrl(r.url, win.id); r.state = 'done'; } catch (e) { r.state = 'failed'; r.err = e.message; }
+      renderRows(); progress();
+    }
+  };
+  try { await Promise.all(Array.from({ length: CONCURRENCY }, worker)); }
+  finally { chrome.windows.remove(win.id).catch(() => {}); }
+  await finish();
+};
+
+function waitLoad(tabId) {
+  return new Promise(res => {
+    const l = (id, info) => { if (id === tabId && info.status === 'complete') { clearTimeout(t); chrome.tabs.onUpdated.removeListener(l); res(); } };
+    const t = setTimeout(() => { chrome.tabs.onUpdated.removeListener(l); res(); }, MAX_WAIT); // slow page: audit what's there
+    chrome.tabs.onUpdated.addListener(l);
+  });
+}
+async function auditUrl(url, windowId) {
+  const tab = await chrome.tabs.create({ url, active: false, windowId });
+  try {
+    await waitLoad(tab.id);
+    await new Promise(r => setTimeout(r, 1500)); // let scripts and fonts settle
+    const target = { tabId: tab.id };
+    await chrome.scripting.executeScript({ target, func: () => { self.__QA_MODE = 'headless'; } });
+    await chrome.scripting.executeScript({ target, files: ['vendor/axe.min.js', 'overlay.js'] });
+    const [{ result }] = await chrome.scripting.executeScript({ target, func: () => self.__qaScan() });
+    if (!result) throw new Error('no result');
+    return result;
+  } finally { chrome.tabs.remove(tab.id).catch(() => {}); }
+}
+
+function progress() {
+  const n = results.filter(r => r.state === 'done' || r.state === 'failed').length;
+  $('prog').style.width = (n / results.length) * 100 + '%';
+  const ok = results.filter(r => r.sum);
+  if (ok.length) { const s = Math.round(ok.reduce((a, r) => a + r.sum.score, 0) / ok.length); $('big').innerHTML = `${s}<small>/100</small>`; $('big').style.setProperty('--sc', col(s)); }
+  stats();
+}
+function stats() {
+  const ok = results.filter(r => r.sum), e = ok.reduce((a, r) => a + r.sum.errors, 0), w = ok.reduce((a, r) => a + r.sum.warns, 0);
+  $('stat').innerHTML = `<div><b>${ok.length}/${results.length}</b><span>Pages</span></div><div><b class="e">${e}</b><span>Errors</span></div><div><b class="wn">${w}</b><span>Warnings</span></div><div><b>${results.filter(r => r.state === 'failed').length}</b><span>Failed</span></div>`;
+}
+const topOf = sum => Object.values(sum.kinds).sort((a, b) => (b.sev === 'error') - (a.sev === 'error') || b.n - a.n).slice(0, 3).map(k => `${k.t} ×${k.n}`).join(' · ');
+function renderRows() {
+  const prevPages = (prevRun && prevRun.pages) || {};
+  $('rows').innerHTML = results.map(r => {
+    const p = prevPages[r.url];
+    const change = r.sum && p ? (r.sum.score - p.score) : null;
+    const scoreCell = r.sum ? `<span class="sc" style="color:${col(r.sum.score)}">${r.sum.score}</span>${change ? ` <span class="chg ${change > 0 ? 'ok' : 'e'}">${change > 0 ? '+' : ''}${change}</span>` : ''}` : `<span class="mu">${r.state === 'running' ? '…' : r.state === 'failed' ? 'failed' : '—'}</span>`;
+    return `<tr><td class="p"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(path(r.url))}</a><small>${esc(r.sum ? r.sum.title : r.err || '')}</small></td><td>${scoreCell}</td><td>${r.sum ? `<span class="e">${r.sum.errors}</span> / <span class="wn">${r.sum.warns}</span>` : ''}</td><td class="top3">${r.sum ? esc(topOf(r.sum) || 'clean') : ''}</td></tr>`;
+  }).join('');
+}
+
+async function finish() {
+  const ok = results.filter(r => r.sum);
+  done = true; $('start').textContent = 'Done'; $('export').disabled = !ok.length;
+  if (!ok.length) return;
+  // most common problem types, by how many pages they appear on
+  const common = {};
+  ok.forEach(r => Object.entries(r.sum.kinds).forEach(([k, v]) => { const c = common[k] || (common[k] = { t: v.t, sev: v.sev, pages: 0, n: 0 }); c.pages++; c.n += v.n; if (v.sev === 'error') c.sev = 'error'; }));
+  const list = Object.values(common).sort((a, b) => b.pages - a.pages || b.n - a.n).slice(0, 12);
+  $('common').innerHTML = list.map(c => `<div class="row" style="--c:${c.sev === 'error' ? 'var(--er)' : 'var(--wa)'}"><div>${esc(c.t)}<small>${c.n} times on ${c.pages} of ${ok.length} pages${c.pages === ok.length && ok.length > 2 ? ' — probably a shared component: fix once' : ''}</small></div><span class="pill">${c.pages}</span></div>`).join('') || '<p class="empty">Nothing common.</p>';
+  const seo = ok.filter(r => r.sum.seo.length);
+  $('seo').innerHTML = seo.map(r => `<div class="row"><div>${esc(path(r.url))}<small>${esc(r.sum.seo.join(' · '))}</small></div></div>`).join('') || '<p class="empty">No SEO warnings.</p>';
+  const score = Math.round(ok.reduce((a, r) => a + r.sum.score, 0) / ok.length), total = ok.reduce((a, r) => a + r.sum.errors + r.sum.warns, 0);
+  if (prevRun) $('delta').innerHTML = `Since ${esc(new Date(prevRun.at).toLocaleString())}: score ${prevRun.score} → <b>${score}</b> · issues ${prevRun.total} → <b>${total}</b>`;
+  const pages = {}; ok.forEach(r => (pages[r.url] = { score: r.sum.score, errors: r.sum.errors, warns: r.sum.warns }));
+  await chrome.storage.local.set({ ['site:' + site.origin]: { at: Date.now(), score, total, pages } });
+  window.__report = { score, total, list, seo, ok };
+}
+
+$('export').onclick = () => {
+  const { score, total, list, seo, ok } = window.__report || {};
+  if (!ok) return;
+  const host = new URL(site.origin).host;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Site audit · ${esc(host)}</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#141413;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif}.w{max-width:980px;margin:0 auto;padding:40px 24px 64px}
+.k{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#77766f}h1{font-size:32px;letter-spacing:-.03em;margin:10px 0 4px}
+.hero{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin:24px 0;padding:24px;background:#0b0b0a;color:#f4f3ee;border-radius:18px}.hero b{font-size:84px;line-height:.8;font-weight:800;letter-spacing:-.06em;color:${score >= 90 ? '#d7ff3d' : score >= 60 ? '#ffb020' : '#ff5b4f'}}.hero p{margin:0;color:#a9a8a1;font:13px ui-monospace,Menlo,monospace}
+button{margin-left:auto;font:600 13px inherit;padding:10px 14px;border-radius:10px;border:0;background:#d7ff3d;cursor:pointer}
+h2{font-size:20px;border-bottom:2px solid #141413;padding-bottom:6px;margin-top:32px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:14px}td,th{padding:9px 12px;border-bottom:1px solid #eeede7;text-align:left;vertical-align:top}th{font:600 11px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.08em;color:#77766f}
+.e{color:#c0331f}.w2{color:#b26b00}small{color:#77766f}@media print{body{background:#fff}button{display:none}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><div class="w"><p class="k">Site accessibility &amp; quality audit</p><h1>${esc(host)}</h1><p><small>${esc(new Date().toLocaleString())} · ${ok.length} pages · WCAG 2.2 A/AA via axe-core + quality checks</small></p>
+<div class="hero"><b>${score}</b><div><p style="color:#f4f3ee;font:700 20px -apple-system,system-ui,sans-serif">Average score</p><p>${total} issues across ${ok.length} pages</p></div><button onclick="print()">Save as PDF</button></div>
+<h2>Most common problems</h2><table><tr><th>Problem</th><th>Pages</th><th>Times</th></tr>${list.map(c => `<tr><td class="${c.sev === 'error' ? 'e' : 'w2'}">${esc(c.t)}</td><td>${c.pages} / ${ok.length}</td><td>${c.n}</td></tr>`).join('')}</table>
+<h2>Pages</h2><table><tr><th>Page</th><th>Score</th><th>Errors</th><th>Warnings</th><th>Top problems</th></tr>${ok.map(r => `<tr><td>${esc(path(r.url))}<br><small>${esc(r.sum.title)}</small></td><td><b>${r.sum.score}</b></td><td class="e">${r.sum.errors}</td><td class="w2">${r.sum.warns}</td><td><small>${esc(topOf(r.sum) || 'clean')}</small></td></tr>`).join('')}</table>
+${seo.length ? `<h2>SEO warnings</h2><table>${seo.map(r => `<tr><td>${esc(path(r.url))}</td><td><small>${esc(r.sum.seo.join(' · '))}</small></td></tr>`).join('')}</table>` : ''}
+<p><small>Automated checks catch part of WCAG problems; keyboard and screen reader passes are still needed. Generated by QA Overlay.</small></p></div></body></html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  a.download = `site-audit-${host}-${new Date().toISOString().slice(0, 10)}.html`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};

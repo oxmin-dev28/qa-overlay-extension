@@ -34,7 +34,7 @@ Two ways. The **Chrome extension** is the full version:
 4. Pin it: puzzle icon in the toolbar → pin **QA Overlay**.
 5. On any page, click the icon or press **Alt+Shift+Q**. Same again to turn it off.
 
-Permissions: `activeTab` and `scripting` (run only on the tab you click, only when you click), `fontSettings` (the Large text test) and `storage` (to remember which tab to reset). It can't see any site until you click it on that tab. Works in Chrome, Edge, Arc, Brave and other Chromium browsers.
+Permissions: `activeTab` and `scripting` (run only on the tab you click, only when you click), `debugger` (per-tab Large text and user-setting emulation — Chrome shows a bar while it's in use), `storage` (last-run comparison). Site audit asks for access to one site at the moment you start it (`optional_host_permissions`). It can't see any site until you click it on that tab. Works in Chrome, Edge, Arc, Brave and other Chromium browsers.
 
 ### Bookmarklet
 
@@ -52,12 +52,27 @@ Permissions: `activeTab` and `scripting` (run only on the tab you click, only wh
 - **Page audit tab:** title and description length, indexing (catches a forgotten `noindex` on live sites), canonical, social image, H1, requests, page weight, heaviest images, load time, DOM size, detected libraries (Webflow, GSAP, Finsweet, Lumos, Client-First, GTM, HubSpot…), fonts, and a clickable heading outline.
 - **Copy report** groups everything the same way, with the fix and Webflow steps under each type.
 
+## Beyond automated checks
+
+| Tab / tool | What it does |
+|---|---|
+| **Reader** | The page as a screen reader announces it: landmarks, headings, links, buttons, fields and images in reading order, with rotor-style filters. Nameless items in red. |
+| **Keyboard** | Tabs through every focusable element: numbers the Tab order on the page, flags elements with no visible focus and Tab stops that land on something invisible. |
+| **Breakpoints** *(extension)* | Scans at 1440, 991, 767 and 479 using this tab's zoom, so media queries respond like a real screen of that width. Click a width to open its full scan. |
+| **Whole site** *(extension)* | Reads `sitemap.xml` (or the page's links), audits every page in a minimized window and builds one site report: average score, most common problems ("on 12 of 12 pages — probably a shared component"), SEO warnings, per-page scores. Asks for access to that one site at click time. |
+| **Compared with last run** *(extension)* | "21 → 20 · 1 fixed" under the score, per page and per site. Click it for the list of what was fixed and what's new. |
+| **Vision** | Protanopia, deuteranopia, tritanopia, greyscale and blur filters on the page. |
+| **User settings** *(extension)* | Reduced motion (and lists CSS animations that keep running), dark mode, Windows forced colors, print view. |
+| **Export** | A standalone HTML report with score, screenshot (extension), every issue with its fix and Webflow steps, page audit, keyboard and breakpoint results. "Save as PDF" button inside. |
+
+Everything that changes the page — zoom, Large text, user settings, vision, spacing — affects **only this tab** and is undone when you close the overlay or leave the page.
+
 ## Test tools
 
 Buttons at the top of the panel. Each one changes the page, then rescans it.
 
 - **Zoom 400%** sets the real browser zoom on this tab (1280 px window → 320 px viewport). Anything flagged under *Overflow* now fails WCAG 1.4.10 Reflow. Only this tab, and it resets when you leave the page.
-- **Large text** switches Chrome's font size to *Large* (20 px instead of 16). Unlike a CSS trick, this also moves `em`-based media queries, exactly like it does for real users. It's a browser-wide setting, so it switches back when you turn it off, close the overlay, leave the page or close the tab.
+- **Large text** sets this tab's default font size to Chrome's *Large* (20 px instead of 16) through the DevTools protocol. Unlike a CSS trick, it also moves `em`-based media queries, exactly like it does for real users. Only this tab; Chrome shows its "debugging" bar while it's on.
 - **Text spacing** applies the WCAG 1.4.12 test (line height 1.5, letter spacing 0.12em, word spacing 0.16em, 2em after paragraphs). Look for clipped or overlapping text.
 
 Closing the overlay always undoes all three.

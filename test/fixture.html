@@ -42,6 +42,12 @@
 <p id="ov1" style="margin:0">First paragraph that will be covered</p>
 <p id="ov2" style="margin-top:-18px;background:#fff">Second paragraph pulled up on top</p>
 <a id="tiny" href="/x" style="display:inline-block;width:14px;height:14px;background:#000" aria-label="Tiny icon link"></a>
+<style>@keyframes qa-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:no-preference){#spin-ok{animation:qa-spin 2s linear infinite}}</style>
+<div id="spin-bad" style="width:16px;height:16px;background:#c00;animation:qa-spin 2s linear infinite"></div>
+<div id="spin-ok" style="width:16px;height:16px;background:#0a0"></div>
+<style>#nofocus:focus,#nofocus:focus-visible{outline:none}</style>
+<a id="nofocus" href="/z">Link with focus removed</a>
+<a id="ghost" href="/g" style="opacity:0">Invisible tab stop</a>
 <!-- traps: must NOT be reported -->
 <p>Inline <a id="inlinelink" href="/y">link in text</a> is exempt from target size.</p>
 <div style="width:200px"><p id="wraps">Normal wrapping text that fits fine inside a narrow box because it wraps nicely.</p></div>

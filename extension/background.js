@@ -11,34 +11,61 @@ chrome.action.onClicked.addListener(async tab => {
   }
 });
 
-// Tools from the panel: real browser zoom and Chrome's default font size.
+// Zoom: per-tab scope = only this tab, never remembered for the site, reset on navigation.
+async function setTabZoom(tabId, factor) {
+  await chrome.tabs.setZoomSettings(tabId, { mode: 'automatic', scope: 'per-tab' });
+  await chrome.tabs.setZoom(tabId, factor); // 0 = back to the default zoom
+  return chrome.tabs.getZoom(tabId);
+}
+
+// Large text and media emulation, this tab only, via the DevTools protocol:
+// - Page.setFontSizes = the tab's own default font size, same as Chrome's "Font size: Large", so em media queries move too
+//   (chrome.fontSettings would change every tab in the browser);
+// - Emulation.setEmulatedMedia = prefers-reduced-motion, prefers-color-scheme, forced-colors, print.
+// One debugger session per tab while the overlay is open: emulation set by a session can't be cleared
+// by a later one, so we don't detach between toggles — only when the overlay closes or the page changes.
+const dbg = new Map(); // tabId -> { font, media }
+const send = (tabId, method, params) => chrome.debugger.sendCommand({ tabId }, method, params);
+async function ensure(tabId) {
+  if (!dbg.has(tabId)) { await chrome.debugger.attach({ tabId }, '1.3'); dbg.set(tabId, { font: false, media: false }); }
+  return dbg.get(tabId);
+}
+async function release(tabId) {
+  const st = dbg.get(tabId);
+  if (st && !st.font && !st.media) { dbg.delete(tabId); try { await chrome.debugger.detach({ tabId }); } catch (e) { /* already detached */ } }
+}
+async function setTabFont(tabId, on) {
+  if (on) { const st = await ensure(tabId); await send(tabId, 'Page.setFontSizes', { fontSizes: { standard: 20, fixed: 16 } }); st.font = true; }
+  else if (dbg.has(tabId)) { try { await send(tabId, 'Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } }); } catch (e) { /* tab gone */ } dbg.get(tabId).font = false; }
+}
+// Every feature is sent every time, '' = not emulated: an empty list does NOT clear earlier values in CDP.
+const MEDIA_FEATURES = ['prefers-reduced-motion', 'prefers-color-scheme', 'forced-colors'];
+const mediaParams = (features, print) => ({ media: print ? 'print' : '', features: MEDIA_FEATURES.map(name => ({ name, value: (features.find(f => f.name === name) || {}).value || '' })) });
+async function setTabMedia(tabId, features, print) {
+  if (features.length || print) { const st = await ensure(tabId); await send(tabId, 'Emulation.setEmulatedMedia', mediaParams(features, print)); st.media = true; }
+  else if (dbg.has(tabId)) { try { await send(tabId, 'Emulation.setEmulatedMedia', mediaParams([], false)); } catch (e) { /* tab gone */ } dbg.get(tabId).media = false; }
+}
+chrome.debugger.onDetach.addListener(({ tabId }) => dbg.delete(tabId)); // e.g. "Cancel" on Chrome's debugging bar
+chrome.tabs.onRemoved.addListener(tabId => dbg.delete(tabId));
+chrome.tabs.onUpdated.addListener((tabId, info) => { // leaving the page resets everything
+  if (info.status === 'loading' && dbg.has(tabId)) { setTabFont(tabId, false).then(() => setTabMedia(tabId, [], false)).then(() => release(tabId)).catch(() => {}); }
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  const tabId = sender.tab && sender.tab.id;
-  if (!tabId) return;
+  const tab = sender.tab;
+  if (!tab) return;
   (async () => {
-    if (msg.type === 'zoom') {
-      await chrome.tabs.setZoomSettings(tabId, { scope: 'per-tab' }); // this tab only, resets on navigation — never remembered for the site
-      await chrome.tabs.setZoom(tabId, msg.on ? 4 : 0); // 0 = back to the default zoom
-      reply({ factor: await chrome.tabs.getZoom(tabId) });
-    } else if (msg.type === 'font') {
-      if (msg.on) {
-        await chrome.fontSettings.setDefaultFontSize({ pixelSize: 20 }); // Chrome's "Large"
-        await chrome.storage.session.set({ fontTab: tabId });
-      } else await clearFont();
+    if (msg.type === 'zoom') reply({ factor: await setTabZoom(tab.id, msg.on ? 4 : 0) });
+    else if (msg.type === 'zoomTo') reply({ factor: await setTabZoom(tab.id, msg.factor) });
+    else if (msg.type === 'font') { await setTabFont(tab.id, msg.on); reply({ ok: true }); }
+    else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
+    else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }
+    else if (msg.type === 'capture') reply({ dataUrl: await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 72 }) });
+    else if (msg.type === 'siteAudit') {
+      await chrome.storage.session.set({ site: { origin: msg.origin, urls: msg.urls, from: msg.from, startedAt: Date.now() } });
+      await chrome.tabs.create({ url: chrome.runtime.getURL('report.html'), index: tab.index + 1 });
       reply({ ok: true });
-    }
+    } else reply({ error: 'unknown message' });
   })().catch(e => reply({ error: e.message }));
   return true; // async reply
 });
-
-// The font override is browser-wide, so never leave it behind: clear it when that tab navigates or closes.
-async function clearFont() {
-  await chrome.fontSettings.clearDefaultFontSize({}); // back to the user's own setting
-  await chrome.storage.session.remove('fontTab');
-}
-async function clearFontFor(tabId) {
-  const { fontTab } = await chrome.storage.session.get('fontTab');
-  if (fontTab === tabId) await clearFont();
-}
-chrome.tabs.onRemoved.addListener(clearFontFor);
-chrome.tabs.onUpdated.addListener((tabId, info) => { if (info.status === 'loading') clearFontFor(tabId); });

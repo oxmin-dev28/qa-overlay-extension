@@ -2,12 +2,17 @@
 // Bookmarklet or Chrome extension: click once to scan, click again (or Esc) to remove.
 (() => {
   const ID = '__qa-overlay';
+  // headless: injected by the site audit (report page) — scan and hand back a summary, no UI
+  const HEADLESS = self.__QA_MODE === 'headless';
   const prev = document.getElementById(ID);
-  if (prev) { prev.__qa ? prev.__qa.destroy() : prev.remove(); return; } // no __qa = started from another JS world (bookmarklet vs extension)
+  if (prev && !HEADLESS) { prev.__qa ? prev.__qa.destroy() : prev.remove(); return; } // no __qa = started from another JS world (bookmarklet vs extension)
 
   // In the extension, axe-core is injected next to this file and chrome.runtime exists (zoom / font tools).
   const AXE = typeof axe !== 'undefined' && typeof axe.run === 'function';
   const EXT = typeof chrome !== 'undefined' && !!(chrome.runtime && chrome.runtime.id);
+  let motionTest = false; // true while Tests → Reduced motion is on: scan() then lists animations that keep running
+  const host = document.createElement('div'); // created first: the checks use it to skip the overlay's own nodes
+  host.id = ID;
 
   // ---------- helpers ----------
   const vis = el => {
@@ -18,6 +23,7 @@
     const cs = getComputedStyle(el);
     return cs.visibility !== 'hidden' && cs.display !== 'none';
   };
+  const effOpacity = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (+cs.opacity < 0.05 || cs.visibility === 'hidden') return false; } return true; };
   const ariaHidden = el => !!el.closest('[aria-hidden="true"], [hidden], [inert]');
   const text = el => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
   const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
@@ -116,6 +122,10 @@
     'text-spill': { t: 'Text spills out of its box', why: 'Text runs outside its button or card, over other content or off the edge. Hard to read, looks broken.', fix: 'Allow wrapping and flexible widths: no fixed width on text, no white-space: nowrap on long labels, let long words break.', wf: 'Typography → White space: Normal, Break: break-word for long words/URLs. Size → Width: Auto or %, use Max width instead of Width.', wcag: ['1.4.10 Reflow', W + 'reflow'] },
     'overlap': { t: 'Elements overlap', why: 'Text or controls sit on top of each other, so something can\'t be read or clicked. Usually appears at a breakpoint, with zoom or larger text.', fix: 'Remove negative margins and absolute positioning on content, or reserve space for it. Check the breakpoint where it happens.', wf: 'Select both elements → look for Position: absolute, negative margins or fixed heights on the parent at the current breakpoint.', wcag: ['1.4.10 Reflow', W + 'reflow'] },
     'target-small': { t: 'Tap target too small', why: 'Small, tightly packed links are hard to hit on touch screens and with tremor.', fix: 'Make targets at least 24×24 px, or leave enough space around them.', wf: 'Add padding to the link (not the icon) so the clickable area grows.', wcag: ['2.5.8 Target Size (Minimum)', W + 'target-size-minimum'] },
+    'focus-indicator': { t: 'No visible focus', why: 'Keyboard users can\'t see where they are on the page. Tab and they are lost.', fix: 'Give every link, button and field a clear :focus-visible style: outline or ring with 3:1 contrast. Never outline: none without a replacement.', wf: 'Select the element → state dropdown (top of Style panel) → Focused (Keyboard) → add an outline or box shadow. Do it once on the base class or on "All Links".', wcag: ['2.4.7 Focus Visible', W + 'focus-visible'] },
+    'focus-hidden': { t: 'Keyboard focus lands on something invisible', why: 'Tab stops on an element you can\'t see: a closed menu, a hidden slide, an off-screen link. Keyboard users get lost in the dark.', fix: 'Hide it properly when it\'s not shown: display: none, visibility: hidden or the inert attribute, not just opacity or moving it off-screen.', wf: 'For closed menus/modals: make the interaction set Display: none (not only opacity 0). Slider/tab content: let Webflow components handle it, don\'t fake them with opacity.', wcag: ['2.4.7 Focus Visible', W + 'focus-visible'] },
+    'tabindex-positive': { t: 'Positive tabindex', why: 'tabindex above 0 forces a custom Tab order that rarely matches the page. Keyboard users jump around.', fix: 'Use tabindex="0" (or none) and fix the order in the DOM instead.', wf: 'Element settings → Custom attributes: remove tabindex or set it to 0. Reorder elements in the Navigator if needed.', wcag: ['2.4.3 Focus Order', W + 'focus-order'] },
+    'motion-ignored': { t: 'Animation ignores reduced motion', why: 'People with vestibular disorders or migraines turn on "reduce motion". Movement that keeps playing can cause dizziness and nausea.', fix: 'Stop or simplify looping, sliding and parallax animations under @media (prefers-reduced-motion: reduce). Fades are fine; big movement and autoplay are not.', wf: 'Only CSS animations are detected here. With Reduced motion on, also watch your Interactions and GSAP by eye: anything that still slides, parallaxes or autoplays needs a reduced version (custom code under @media (prefers-reduced-motion: reduce), or gsap.matchMedia()).', wcag: ['2.3.3 Animation from Interactions', W + 'animation-from-interactions'] },
     'leftover': { t: 'Leftover placeholder text', why: 'Default copy on a live site looks unfinished and hurts trust.', fix: 'Replace with real copy or delete the element.', wf: 'Search the Navigator for the element. Also check component defaults and CMS items.', wcag: null },
     'meta-desc': { t: 'Missing meta description', why: 'Google writes its own snippet from random page text. Fewer clicks from search.', fix: 'Write 120–160 characters that sell the page.', wf: 'Pages panel → page settings (gear) → SEO settings → Meta description. CMS template: bind it to a field.', wcag: null },
     'dup-id': { t: 'Duplicate id', why: 'Labels, anchor links and ARIA references point to the first match only. The others break.', fix: 'Make every id unique, or drop it and style with classes.', wf: 'Element settings (D) → ID. Duplicates usually come from a copied element or an ID set inside a component used twice.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
@@ -237,7 +247,6 @@
     });
 
     // layout: clipped text, text spilling out, overlapping text/controls, small tap targets
-    const effOpacity = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (+cs.opacity < 0.05 || cs.visibility === 'hidden') return false; } return true; };
     const textEls = [];
     all.forEach(el => {
       if (!ownText(el) || /^(SCRIPT|STYLE|NOSCRIPT|SVG|TEMPLATE|OPTION|SELECT|TEXTAREA)$/i.test(el.tagName) || !vis(el) || ariaHidden(el)) return;
@@ -294,6 +303,22 @@
       if (/^(checkbox|radio)$/i.test(el.type) && el.closest('label')) return; // the label is the target
       add('layout', 'warn', el, `${Math.round(r.width)}×${Math.round(r.height)}px · "${short(accName(el) || el.tagName.toLowerCase(), 28)}"`, Math.round(r.width) + '×' + Math.round(r.height), 'target-small');
     });
+
+    // motion: with Reduced motion emulated, CSS animations / transitions that keep running ignore the setting
+    if (motionTest && document.getAnimations) {
+      const seenT = new Set();
+      document.getAnimations().forEach(a => {
+        const t = a.effect && a.effect.target;
+        if (!t || t.nodeType !== 1 || mine(t) || seenT.has(t) || a.playState !== 'running' || !vis(t)) return;
+        const tm = a.effect.getComputedTiming();
+        if (!(tm.iterations === Infinity || tm.duration > 300)) return; // short UI feedback is fine
+        seenT.add(t);
+        add('motion', 'warn', t, `${a.animationName ? `animation "${a.animationName}"` : a.transitionProperty ? `transition on ${a.transitionProperty}` : 'animation'} still running${tm.iterations === Infinity ? ' (loops forever)' : ''}`, 'motion', 'motion-ignored');
+      });
+    }
+
+    // keyboard (static part; the focus test runs on demand from Tests → Keyboard)
+    document.querySelectorAll('[tabindex]').forEach(el => { if (!mine(el) && el.tabIndex > 0) add('keyboard', 'warn', el, `tabindex="${el.getAttribute('tabindex')}" · "${short(accName(el) || el.tagName.toLowerCase(), 30)}"`, 'tabindex', 'tabindex-positive'); });
 
     // horizontal overflow — only when the page really scrolls sideways
     const vw = document.documentElement.clientWidth;
@@ -376,10 +401,20 @@
   // ---------- UI ----------
   const CATS = [
     ['contrast', 'Contrast'], ['images', 'Images'], ['links', 'Links & buttons'], ['forms', 'Forms'], ['headings', 'Headings'],
-    ['layout', 'Layout'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
+    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
   ];
-  const host = document.createElement('div');
-  host.id = ID;
+
+  // compact, serialisable summary of a run — used for "compared to last run" and the site audit
+  function summary(list) {
+    const real = list.filter(i => i.sev !== 'info'), kinds = {};
+    real.forEach(i => { const k = kinds[i.kind] || (kinds[i.kind] = { n: 0, sev: i.sev, cat: i.cat, t: (guideFor(i.kind) || {}).t || i.msg }); k.n++; if (i.sev === 'error') k.sev = 'error'; });
+    return { url: location.href, path: location.pathname, title: document.title, at: Date.now(), score: score(list), errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, kinds,
+      seo: pageAudit().filter(r => r.sec === 'SEO' && (r.st === 'bad' || r.st === 'warn')).map(r => `${r.k}: ${r.v}`) };
+  }
+  if (HEADLESS) {
+    self.__qaScan = async () => { let list = scan(); if (AXE) list = list.concat(await runAxe()); return summary(list); };
+    return;
+  }
   host.style.cssText = 'all:initial;position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647'; // all:initial first, or it wipes the rest
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>
@@ -397,7 +432,7 @@
 .p{--bg:#0a0a09;--s1:#111110;--s2:#181816;--ln:rgb(255 255 255 / .07);--tx:#f4f3ee;--mu:#8d8c85;--li:#d7ff3d;
   zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(432px,calc((100vw - 24px * var(--z,1)) / var(--z,1)));height:min(780px,calc((100vh - 24px * var(--z,1)) / var(--z,1)));display:flex;flex-direction:column;
   background:var(--bg);color:var(--tx);border:1px solid rgb(255 255 255 / .09);border-radius:20px;box-shadow:0 30px 80px rgb(0 0 0 / .55),0 0 0 1px rgb(0 0 0 / .4);
-  font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;pointer-events:auto;overflow:hidden;
+  font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;pointer-events:auto;overflow:hidden;overflow-wrap:anywhere;
   animation:enter .5s cubic-bezier(.2,.8,.2,1)}
 .p::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes enter{from{opacity:0;transform:translateX(16px) scale(.985)}}
@@ -411,7 +446,7 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var
 .logo i{width:6px;height:6px;border-radius:50%;background:var(--li)}
 .ttl{flex:1;min-width:0;line-height:1.2}
 .ttl span{font-weight:700;letter-spacing:-.01em}
-.ttl small{display:block;font:500 10px/1.3 ui-monospace,Menlo,monospace;color:var(--mu);letter-spacing:.04em;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttl small{display:block;font:500 10px/1.3 ui-monospace,Menlo,monospace;color:var(--mu);letter-spacing:.04em;margin-top:2px;overflow-wrap:anywhere}
 .chips{display:flex;gap:4px}
 .chip{font:700 10px/1 ui-monospace,Menlo,monospace;padding:5px 7px;border-radius:99px;background:var(--li);color:#0a0a09}
 .ic{width:30px;height:30px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--mu)}
@@ -480,7 +515,7 @@ details.fix[open]>summary::before{content:"−"}
 .it:last-child{border-bottom:0}
 .it:hover{background:var(--s2)}
 .it .msg{grid-column:1}
-.it small{grid-column:1;color:var(--mu);font:11px/1.3 ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it small{grid-column:1;color:var(--mu);font:11px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .it .go{grid-column:2;grid-row:1/3;align-self:center;color:var(--mu);font-size:12px;opacity:0;transition:opacity .2s,transform .2s}
 .it:hover .go{opacity:1;transform:translateX(2px)}
 .more{border:0;border-radius:0;color:var(--mu);font-size:12px;padding:8px 14px;text-align:left}
@@ -495,7 +530,7 @@ details.fix[open]>summary::before{content:"−"}
 .st{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:#3a3a36;vertical-align:1px}
 .st.ok{background:var(--li)}.st.warn{background:#ffb020}.st.bad{background:#ff5b4f}.st.info{background:#7aa2ff}
 .ol{padding:6px 0 12px}
-.ol button{display:block;width:100%;text-align:left;border:0;border-radius:7px;padding:5px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol button{display:block;width:100%;text-align:left;border:0;border-radius:7px;padding:5px 6px;font-size:12px;overflow-wrap:anywhere}
 .ol button:hover{background:var(--s2)}
 .ol button span{font:700 10px/1 ui-monospace,Menlo,monospace;color:var(--li);margin-right:7px}
 .tool{margin:0 0 10px;padding:14px;border-radius:14px;background:var(--s1);border:1px solid var(--ln);display:grid;gap:8px}
@@ -513,30 +548,79 @@ details.fix[open]>summary::before{content:"−"}
 .ft button{flex:1;padding:10px;border-radius:11px;font-weight:600}
 .ft .pri{background:var(--li);color:#0a0a09;border-color:var(--li)}
 .ft .pri:hover{background:#e6ff7a}
+.tl{position:absolute;top:0;left:0;pointer-events:none}
+.tl span{position:absolute;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#7aa2ff;color:#0a0a09;font:700 10.5px/20px ui-monospace,Menlo,monospace;text-align:center;box-shadow:0 0 0 2px #0a0a09;transform:translate(-40%,-40%)}
+.tl span.bad{background:#ff5b4f}
+.act{font-size:12px;padding:6px 12px;border-radius:99px;background:var(--tx);color:#0a0a09;border-color:var(--tx);font-weight:700;flex:none}
+.act:disabled{opacity:.5;cursor:progress}
+.act.ext-only{opacity:.45}
+.res{font:500 11.5px/1.4 ui-monospace,Menlo,monospace;color:var(--li)}
+.res:empty{display:none}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#d3d2cb;font-size:12.5px;padding:6px 0;border-top:1px solid var(--ln)}
+.opt .hint{display:block;color:var(--mu);font-size:11px;margin-top:1px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{font-size:11.5px;padding:5px 9px;border-radius:99px;color:var(--mu)}
+.seg button[aria-pressed=true]{background:var(--li);color:#0a0a09;border-color:var(--li);font-weight:700}
+.bp{display:grid;gap:4px}
+.bp button{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:9px;background:var(--s2)}
+.bp button[aria-pressed=true]{border-color:var(--li)}
+.bp b{font:700 12px/1 ui-monospace,Menlo,monospace}
+.bp small{color:var(--mu);font-size:11.5px;overflow-wrap:anywhere}
+.bp em{font-style:normal;font:600 11px/1 ui-monospace,Menlo,monospace}
+.bp em .e{color:#ff5b4f}.bp em .w{color:#ffb020}
+.delta{margin-top:5px;border:0;padding:0;font:500 11px/1.3 ui-monospace,Menlo,monospace;color:var(--mu);text-align:left}
+.delta b{color:var(--li);font-weight:600}
+.delta:hover{color:var(--tx)}
+.chg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--s1);border:1px solid color-mix(in srgb,var(--li) 25%,transparent);font-size:12.5px;display:grid;gap:4px}
+.chg b{font:600 9.5px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.chg .fx{color:var(--li)}.chg .nw{color:#ff5b4f}
+.rf{display:flex;flex-wrap:wrap;gap:4px;padding:2px 0 8px}
+.rf button{font-size:11px;padding:4px 9px;border-radius:99px;color:var(--mu)}
+.rf button[aria-pressed=true]{background:var(--s2);color:var(--tx);border-color:rgb(255 255 255 / .2)}
+.rsum{font:500 11px/1.5 ui-monospace,Menlo,monospace;color:var(--mu);padding:0 0 8px}
+.rd{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:7px 2px;align-items:baseline}
+.rd:hover{background:var(--s1)}
+.rd .role{font:600 10px/1.2 ui-monospace,Menlo,monospace;color:var(--rc,#8d8c85);text-transform:uppercase;letter-spacing:.04em}
+.rd .lbl{overflow-wrap:anywhere}
+.rd .lbl small{display:block;color:var(--mu);font:11px ui-monospace,Menlo,monospace}
+.rd.flag .lbl{color:#ff5b4f}
+.rd.lm{background:var(--s1)}
 .toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;max-width:min(360px,calc((100vw - 32px * var(--z,1)) / var(--z,1)));background:#d7ff3d;color:#0a0a09;font:600 12.5px/1.35 -apple-system,system-ui,sans-serif;padding:11px 14px;border-radius:12px;box-shadow:0 12px 40px rgb(0 0 0 / .35);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
 .toast.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <div class="layer" id="layer"></div>
+<div class="tl" id="tl"></div>
 <section class="p" role="dialog" aria-label="QA Overlay">
   <header class="hd"><span class="logo" aria-hidden="true"><i></i></span><div class="ttl"><span>QA Overlay</span><small id="url"></small></div><div class="chips" id="chips"></div>
     <button class="ic" id="min" aria-label="Collapse" title="Collapse">–</button><button class="ic" id="x" aria-label="Close" title="Close (Esc)">✕</button></header>
   <div class="body">
     <div class="hero"><div class="big"><b id="sc">–</b><span>/100</span></div>
-      <div class="meta"><div class="verdict" id="verdict">Scanning…</div><div class="counts"><span class="e" id="ne"></span><span class="w" id="nw"></span></div><p class="busy" id="busy" role="status"></p></div>
+      <div class="meta"><div class="verdict" id="verdict">Scanning…</div><div class="counts"><span class="e" id="ne"></span><span class="w" id="nw"></span></div><p class="busy" id="busy" role="status"></p><button class="delta" id="delta" hidden></button></div>
       <div class="dist" id="dist" aria-hidden="true"></div></div>
-    <div class="tabs" role="tablist"><button class="tab" role="tab" id="t-issues" aria-selected="true">Issues<span id="ti">0</span></button><button class="tab" role="tab" id="t-page" aria-selected="false">Page audit</button><button class="tab" role="tab" id="t-tools" aria-selected="false">Tests</button></div>
+    <div class="tabs" role="tablist"><button class="tab" role="tab" id="t-issues" aria-selected="true">Issues<span id="ti">0</span></button><button class="tab" role="tab" id="t-page" aria-selected="false">Page</button><button class="tab" role="tab" id="t-reader" aria-selected="false">Reader</button><button class="tab" role="tab" id="t-tools" aria-selected="false">Tests</button></div>
     <div class="main"><div class="map" id="map" title="Page map: dots are issues, the frame is your screen"><div class="vp" id="vp"></div></div>
       <div class="panes">
         <div class="pane" id="p-issues" role="tabpanel"><p class="mode" id="mode"></p><div class="filters" id="filters"><button data-f="all" aria-pressed="true">All</button><button data-f="error" aria-pressed="false">Errors</button><button data-f="warn" aria-pressed="false">Warnings</button></div><div id="groups"></div></div>
         <div class="pane" id="p-page" role="tabpanel" hidden></div>
+        <div class="pane" id="p-reader" role="tabpanel" hidden></div>
         <div class="pane" id="p-tools" role="tabpanel" hidden>
+          <div class="tool"><h3><span>Keyboard<small>WCAG 2.1.1 · 2.4.3 · 2.4.7</small></span><button class="act" id="kbrun">Run test</button></h3><p>Tabs through every focusable element: numbers the Tab order on the page, finds elements with no visible focus and focus that lands on something invisible.</p><p class="res" id="kbres"></p><label class="opt"><span>Show Tab order on the page</span><button class="sw" id="kbshow" aria-pressed="false" aria-label="Show Tab order"></button></label><p class="look"><b>Check by hand</b>open every menu and modal, press Tab 10 times: focus must stay inside, Esc must close it, focus must return to the button that opened it.</p></div>
+          <div class="tool"><h3><span>Breakpoints<small>1440 · 991 · 767 · 479</small></span><button class="act" id="bprun">Run sweep</button></h3><p>Scans the page at each Webflow breakpoint using this tab's zoom — media queries respond exactly as on a real screen of that width. Only this tab changes.</p><div id="bpres"></div></div>
           <div class="tool"><h3><span>Zoom 400%<small>WCAG 1.4.10 REFLOW</small></span><button class="sw" id="zoom" aria-pressed="false" aria-label="Zoom 400%"></button></h3><p>Real browser zoom on this tab — a 1280 px window becomes 320 px wide — then a rescan.</p><p class="look"><b>Look for</b>new items under Overflow and Layout, cut-off text, a menu you can't open.</p></div>
-          <div class="tool"><h3><span>Large text<small>WCAG 1.4.4 RESIZE TEXT</small></span><button class="sw" id="big" aria-pressed="false" aria-label="Large text"></button></h3><p>Chrome's own "Large" font size, 20 px instead of 16. Moves em-based breakpoints too, like for real users. Browser-wide while on, resets when you leave the page.</p><p class="look"><b>Look for</b>text spilling out of buttons and cards, clipped headings, fixed-height boxes.</p></div>
+          <div class="tool"><h3><span>Large text<small>WCAG 1.4.4 RESIZE TEXT</small></span><button class="sw" id="big" aria-pressed="false" aria-label="Large text"></button></h3><p>Chrome's own "Large" font size, 20 px instead of 16. Moves em-based breakpoints too, like for real users. Only this tab; resets when you leave the page. Chrome shows a "debugging" bar while it's on.</p><p class="look"><b>Look for</b>text spilling out of buttons and cards, clipped headings, fixed-height boxes.</p></div>
           <div class="tool"><h3><span>Text spacing<small>WCAG 1.4.12 TEXT SPACING</small></span><button class="sw" id="spacing" aria-pressed="false" aria-label="Text spacing"></button></h3><p>Line height 1.5, letter spacing 0.12em, word spacing 0.16em, 2em after paragraphs.</p><p class="look"><b>Look for</b>overlapping or cut-off text in nav, buttons and fixed-height cards.</p></div>
+          <div class="tool"><h3><span>User settings<small>THIS TAB ONLY</small></span></h3><p>Emulates settings real users switch on, then rescans.</p>
+            <label class="opt"><span>Reduced motion<small class="hint">prefers-reduced-motion · lists CSS animations that keep playing</small></span><button class="sw" id="m-motion" aria-pressed="false" aria-label="Reduced motion"></button></label>
+            <label class="opt"><span>Dark mode<small class="hint">prefers-color-scheme · does anything turn unreadable?</small></span><button class="sw" id="m-dark" aria-pressed="false" aria-label="Dark mode"></button></label>
+            <label class="opt"><span>Forced colors<small class="hint">Windows high contrast · icons and buttons often vanish</small></span><button class="sw" id="m-forced" aria-pressed="false" aria-label="Forced colors"></button></label>
+            <label class="opt"><span>Print<small class="hint">how the page prints or saves as PDF</small></span><button class="sw" id="m-print" aria-pressed="false" aria-label="Print"></button></label>
+            <p class="look"><b>Look for</b>animations that still move with Reduced motion, unreadable text in Dark mode, invisible icons and focus in Forced colors.</p></div>
+          <div class="tool"><h3><span>Vision<small>SEE IT LIKE YOUR USERS</small></span></h3><p>Simulates colour blindness and low vision on this page. If something only works in colour, you'll see it here.</p><div class="seg" id="vision"><button data-v="" aria-pressed="true">Normal</button><button data-v="protan" aria-pressed="false">Protanopia</button><button data-v="deutan" aria-pressed="false">Deuteranopia</button><button data-v="tritan" aria-pressed="false">Tritanopia</button><button data-v="gray" aria-pressed="false">Greyscale</button><button data-v="blur" aria-pressed="false">Blurred</button></div></div>
+          <div class="tool"><h3><span>Whole site<small>SITEMAP AUDIT</small></span><button class="act" id="siterun">Audit site</button></h3><p>Reads the sitemap and audits every page in background tabs, then shows one report for the whole site — and what changed since the last site audit.</p></div>
         </div>
       </div></div>
-    <div class="ft"><button id="rescan">Rescan</button><button id="copy" class="pri">Copy report</button></div>
+    <div class="ft"><button id="rescan">Rescan</button><button id="export">Export</button><button id="copy" class="pri">Copy report</button></div>
   </div>
 </section>
 <div class="toast" id="toast" role="status"></div>`;
@@ -553,7 +637,7 @@ details.fix[open]>summary::before{content:"−"}
     layer.replaceChildren();
     const sx = scrollX, sy = scrollY;
     issues.forEach(is => {
-      if (!is.el || !is.el.isConnected) return;
+      if (!is.el || !is.el.isConnected || is.el === document.documentElement || is.el === document.body) return; // page-level: listed, not outlined
       const r = is.el.getBoundingClientRect();
       if (r.width < 1 && r.height < 1) return;
       const m = document.createElement('div');
@@ -565,9 +649,9 @@ details.fix[open]>summary::before{content:"−"}
     });
   }
 
-  function score() {
+  function score(list = issues) {
     const kinds = {};
-    issues.forEach(i => { if (i.sev === 'info') return; const k = i.kind; (kinds[k] = kinds[k] || { sev: i.sev, n: 0 }).n++; if (i.sev === 'error') kinds[k].sev = 'error'; });
+    list.forEach(i => { if (i.sev === 'info') return; const k = i.kind; (kinds[k] = kinds[k] || { sev: i.sev, n: 0 }).n++; if (i.sev === 'error') kinds[k].sev = 'error'; });
     let s = 100;
     Object.values(kinds).forEach(k => { s -= (k.sev === 'error' ? 7 : 2.5) + Math.min(k.n - 1, 8) * (k.sev === 'error' ? 0.8 : 0.3); });
     return Math.max(0, Math.round(s));
@@ -592,7 +676,7 @@ details.fix[open]>summary::before{content:"−"}
     $('nw').textContent = w + (w === 1 ? ' warning' : ' warnings');
     $('ti').textContent = real.length;
     $('url').textContent = location.host + location.pathname;
-    $('chips').innerHTML = (tools.zoom ? '<span class="chip">400%</span>' : '') + (tools.big ? '<span class="chip">Aa+</span>' : '') + (tools.spacing ? '<span class="chip">↕</span>' : '');
+    $('chips').innerHTML = (tools.zoom ? '<span class="chip">400%</span>' : '') + (tools.big ? '<span class="chip">Aa+</span>' : '') + (tools.spacing ? '<span class="chip">↕</span>' : '') + (vision ? '<span class="chip">◐</span>' : '') + (media.motion ? '<span class="chip">RM</span>' : '') + (media.dark ? '<span class="chip">Dark</span>' : '') + (media.forced ? '<span class="chip">HC</span>' : '') + (media.print ? '<span class="chip">Print</span>' : '') + (bp.active ? `<span class="chip">${bp.active}px</span>` : '');
     const dist = $('dist'); dist.replaceChildren();
     CATS.forEach(([cat, label]) => {
       const n = real.filter(i => i.cat === cat).length; if (!n) return;
@@ -606,7 +690,7 @@ details.fix[open]>summary::before{content:"−"}
     const map = $('map'), docH = Math.max(document.documentElement.scrollHeight, 1);
     map.querySelectorAll('.d').forEach(d => d.remove());
     issues.forEach(is => {
-      if (is.sev === 'info' || !is.el || !is.el.isConnected || !shown[is.cat] || (filter !== 'all' && is.sev !== filter)) return;
+      if (is.sev === 'info' || !is.el || !is.el.isConnected || is.el === document.documentElement || is.el === document.body || !shown[is.cat] || (filter !== 'all' && is.sev !== filter)) return;
       const r = is.el.getBoundingClientRect(); if (r.width < 1 && r.height < 1) return;
       const d = document.createElement('button'); d.className = 'd ' + is.sev; d.tabIndex = -1;
       d.style.top = Math.min(99, ((r.top + scrollY) / docH) * 100) + '%'; d.title = is.msg;
@@ -648,6 +732,11 @@ details.fix[open]>summary::before{content:"−"}
     const sc = $('p-issues').scrollTop;
     box.replaceChildren();
     const real = issues.filter(i => i.sev !== 'info' && (filter === 'all' || i.sev === filter));
+    if (showChanges && lastDiff) {
+      const c = document.createElement('div'); c.className = 'chg';
+      c.innerHTML = `<b>Since ${esc(ago(lastDiff.prev.at))} · score ${lastDiff.prev.score} → ${lastDiff.cur.score}</b>` + (lastDiff.fixed.map(f => `<span class="fx">✓ ${esc(f.t)} ${f.a} → ${f.b}</span>`).join('') + lastDiff.added.map(f => `<span class="nw">+ ${esc(f.t)} ${f.a} → ${f.b}</span>`).join('') || '<span>No changes</span>');
+      box.append(c);
+    }
     if (!real.length) {
       box.innerHTML = issues.some(i => i.sev !== 'info') ? '<p class="empty">Nothing for this filter.</p>' : '<p class="empty"><b>No problems found</b>Still worth a manual pass: keyboard-only navigation and a screen reader.</p>';
       return;
@@ -724,8 +813,9 @@ details.fix[open]>summary::before{content:"−"}
 
   function setTab(t) {
     tab = t;
-    ['issues', 'page', 'tools'].forEach(x => { $('t-' + x).setAttribute('aria-selected', String(x === t)); $('p-' + x).hidden = x !== t; });
+    ['issues', 'page', 'reader', 'tools'].forEach(x => { $('t-' + x).setAttribute('aria-selected', String(x === t)); $('p-' + x).hidden = x !== t; });
     if (t === 'page') renderPage();
+    if (t === 'reader') renderReader();
   }
 
   function focusIssue(is) {
@@ -766,11 +856,11 @@ details.fix[open]>summary::before{content:"−"}
   const run = async () => {
     const withAxe = AXE && !axeBusy;
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
-    issues = scan(); renderMarkers(); renderPanel();
+    issues = scan().concat(kbd.issues.filter(i => i.el.isConnected)); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
     if (!withAxe) return;
     try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); renderMarkers(); } }
     catch (e) { toast('axe failed: ' + e.message); }
-    axeBusy = false; $('busy').textContent = ''; if (host.isConnected) renderPanel();
+    axeBusy = false; $('busy').textContent = ''; if (host.isConnected) { renderPanel(); compareAndSave(); }
   };
 
   // ---------- tools: zoom 400%, large text, text spacing ----------
@@ -805,7 +895,322 @@ details.fix[open]>summary::before{content:"−"}
     press('spacing', on); toast(on ? 'Text spacing on — look for clipped or overlapping text' : 'Text spacing off'); later();
   }
 
-  const reflow = () => { clearTimeout(timer); timer = setTimeout(() => { renderMarkers(); renderMap(); }, 200); };
+
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  // ---------- keyboard test ----------
+  const TABBABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, [tabindex], [contenteditable=""], [contenteditable="true"], audio[controls], video[controls]';
+  function tabbables() {
+    const els = [...document.querySelectorAll(TABBABLE)].filter(el => !mine(el) && !el.disabled && el.tabIndex >= 0 && el.type !== 'hidden' && !el.closest('[inert]')
+      && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !(el.closest('details:not([open])') && !el.closest('summary')));
+    return els.filter(e => e.tabIndex > 0).sort((a, b) => a.tabIndex - b.tabIndex).concat(els.filter(e => e.tabIndex === 0));
+  }
+  const FOCUS_PROPS = ['outlineStyle', 'outlineWidth', 'outlineColor', 'boxShadow', 'backgroundColor', 'borderTopColor', 'borderBottomColor', 'color', 'textDecorationLine', 'opacity', 'transform'];
+  const snapEl = el => { if (!el) return ''; const cs = getComputedStyle(el); return FOCUS_PROPS.map(k => cs[k]).join('|'); };
+  const snapAround = el => snapEl(el) + '#' + snapEl(el.parentElement) + '#' + snapEl(el.firstElementChild); // focus styles often sit on a parent or child
+  let kbd = { issues: [], order: [], ran: false };
+  function keyboardTest() {
+    const list = tabbables().slice(0, 500), out = [], order = [];
+    const probe = document.createElement('input');
+    probe.tabIndex = -1; probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    root.append(probe);
+    const back = document.activeElement, sx = scrollX, sy = scrollY;
+    list.forEach(el => {
+      // a text field always matches :focus-visible, and script focus moved from it keeps that state,
+      // so the styles read below are the real keyboard-focus styles (not mouse focus)
+      probe.focus({ preventScroll: true });
+      const before = snapAround(el);
+      el.focus({ preventScroll: true });
+      if (document.activeElement !== el) return;
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect(), docW = document.documentElement.scrollWidth;
+      const visible = r.width >= 2 && r.height >= 2 && !srOnly(el, cs) && effOpacity(el) && r.right + scrollX > 0 && r.left + scrollX < docW && r.bottom + scrollY > 0;
+      const name = short(accName(el) || el.tagName.toLowerCase(), 34);
+      const ring = cs.outlineStyle === 'auto' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && (parseColor(cs.outlineColor) || [0, 0, 0, 1])[3] > 0);
+      order.push({ el, ok: visible });
+      if (!visible) out.push({ cat: 'keyboard', sev: 'warn', el, msg: `Tab stop ${order.length} is invisible · "${name}"`, tag: 'tab ' + order.length, kind: 'focus-hidden' });
+      else if (!ring && snapAround(el) === before) out.push({ cat: 'keyboard', sev: 'error', el, msg: `Tab stop ${order.length} shows no focus · "${name}"`, tag: 'no focus', kind: 'focus-indicator' });
+    });
+    probe.focus({ preventScroll: true }); probe.remove();
+    if (back && back !== document.body && back !== host && back.focus) back.focus({ preventScroll: true });
+    scrollTo(sx, sy);
+    return { issues: out, order, ran: true };
+  }
+  let showTabs = false;
+  function renderTabs() {
+    const tl = $('tl'); tl.replaceChildren();
+    if (!showTabs) return;
+    const bad = new Set(kbd.issues.map(i => i.el));
+    kbd.order.forEach((o, i) => {
+      if (!o.ok || !o.el.isConnected) return;
+      const r = o.el.getBoundingClientRect(), b = document.createElement('span');
+      b.textContent = i + 1; b.style.left = r.left + scrollX + 'px'; b.style.top = r.top + scrollY + 'px';
+      if (bad.has(o.el)) b.className = 'bad';
+      tl.append(b);
+    });
+  }
+  function runKeyboard() {
+    kbd = keyboardTest();
+    issues = issues.filter(i => !['focus-hidden', 'focus-indicator'].includes(i.kind)).concat(kbd.issues);
+    showTabs = true; $('kbshow').setAttribute('aria-pressed', 'true');
+    const nf = kbd.issues.filter(i => i.kind === 'focus-indicator').length, hid = kbd.issues.filter(i => i.kind === 'focus-hidden').length;
+    $('kbres').textContent = `${kbd.order.length} Tab stops · ${nf} without visible focus · ${hid} invisible`;
+    renderMarkers(); renderTabs(); renderPanel();
+    toast(kbd.issues.length ? 'Keyboard issues added under Issues → Keyboard' : 'Keyboard test passed — check menus and modals by hand');
+  }
+
+  // ---------- reader: the page as a screen reader announces it ----------
+  const LANDMARK = { HEADER: 'banner', NAV: 'navigation', MAIN: 'main', FOOTER: 'contentinfo', ASIDE: 'complementary' };
+  const RC = { landmark: '#d7ff3d', heading: '#d7ff3d', link: '#7aa2ff', button: '#c79bff', form: '#ffb020', image: '#5fd0c5', text: '#8d8c85' };
+  function readerItems() {
+    const out = [];
+    const walk = node => {
+      for (const el of node.children) {
+        if (mine(el) || el.id === '__qa-overlay-vision' || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|svg|SVG|IFRAME)$/.test(el.tagName)) continue;
+        if (el.getAttribute('aria-hidden') === 'true' || el.hidden || el.inert) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none') continue;
+        if (el.closest('details:not([open])') && !el.closest('summary') && el.tagName !== 'DETAILS') continue;
+        const role = el.getAttribute('role'), tag = el.tagName;
+        let lm = role && /^(banner|navigation|main|contentinfo|complementary|region|search|form)$/.test(role) ? role : LANDMARK[tag];
+        if ((tag === 'HEADER' || tag === 'FOOTER') && !role && el.parentElement && el.parentElement.closest('article, aside, main, nav, section')) lm = null;
+        if (!lm && (tag === 'SECTION' || tag === 'FORM') && (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'))) lm = tag === 'FORM' ? 'form' : 'region';
+        if (lm) out.push({ type: 'landmark', role: lm, label: el.getAttribute('aria-label') || '', el });
+        const hidden = cs.visibility === 'hidden';
+        if (!hidden && (/^H[1-6]$/.test(tag) || role === 'heading')) { const lvl = role === 'heading' ? +(el.getAttribute('aria-level') || 2) : +tag[1]; const t = text(el); out.push({ type: 'heading', role: 'heading ' + lvl, label: t || '(empty)', el, flag: !t }); continue; }
+        if (!hidden && ((tag === 'A' && el.hasAttribute('href')) || role === 'link')) { const n = accName(el); out.push({ type: 'link', role: 'link', label: n || '(no name)', sub: (el.getAttribute('href') || '').slice(0, 40), el, flag: !n }); continue; }
+        if (!hidden && (tag === 'BUTTON' || role === 'button' || (tag === 'INPUT' && /^(submit|button|reset)$/i.test(el.type)))) { const n = accName(el); out.push({ type: 'button', role: 'button', label: n || '(no name)', el, flag: !n }); continue; }
+        if (!hidden && /^(INPUT|SELECT|TEXTAREA)$/.test(tag) && el.type !== 'hidden') {
+          const lab = (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) || el.closest('label');
+          const n = el.getAttribute('aria-label') || (lab ? text(lab) : '') || el.getAttribute('title') || '';
+          out.push({ type: 'form', role: tag === 'SELECT' ? 'combobox' : el.type === 'checkbox' ? 'checkbox' : el.type === 'radio' ? 'radio button' : 'edit text', label: n || '(no label)', sub: el.placeholder ? 'placeholder “' + el.placeholder + '”' : '', el, flag: !n });
+          continue;
+        }
+        if (!hidden && (tag === 'IMG' || role === 'img')) { if (el.getAttribute('alt') === '') continue; const n = accName(el); out.push({ type: 'image', role: 'image', label: n || '(no description)', el, flag: !n }); continue; }
+        const own = hidden ? '' : ownText(el);
+        if (own && tag !== 'LABEL') out.push({ type: 'text', role: tag === 'LI' ? 'list item' : 'text', label: short(own, 90), el });
+        walk(el);
+      }
+    };
+    walk(document.body);
+    return out;
+  }
+  let rfilter = 'all';
+  function renderReader() {
+    const items = readerItems(), pane = $('p-reader');
+    const c = t => items.filter(i => i.type === t).length, bad = items.filter(i => i.flag).length;
+    pane.innerHTML = `<p class="rsum">What a screen reader announces, in order. ${c('landmark')} landmarks · ${c('heading')} headings · ${c('link')} links · ${c('button')} buttons · ${c('form')} fields · ${c('image')} images${bad ? ` · <span style="color:#ff5b4f">${bad} with no name</span>` : ''}${!items.some(i => i.role === 'main') ? ' · <span style="color:#ffb020">no main landmark</span>' : ''}</p><div class="rf" id="rf">${[['all', 'Everything'], ['landmark', 'Landmarks'], ['heading', 'Headings'], ['link', 'Links'], ['button', 'Buttons'], ['form', 'Forms'], ['image', 'Images']].map(([k, l]) => `<button data-r="${k}" aria-pressed="${rfilter === k}">${l}</button>`).join('')}</div><div id="rl"></div>`;
+    const rl = $('rl');
+    const shownItems = items.filter(i => rfilter === 'all' || i.type === rfilter);
+    shownItems.slice(0, 700).forEach(i => {
+      const b = document.createElement('button');
+      b.className = 'rd' + (i.flag ? ' flag' : '') + (i.type === 'landmark' ? ' lm' : '');
+      b.style.setProperty('--rc', RC[i.type]);
+      b.innerHTML = '<span class="role"></span><span class="lbl"></span>';
+      b.querySelector('.role').textContent = i.role;
+      const l = b.querySelector('.lbl'); l.textContent = i.label; if (i.sub) { const sm = document.createElement('small'); sm.textContent = i.sub; l.append(sm); }
+      b.onclick = () => focusEl(i.el);
+      rl.append(b);
+    });
+    if (!shownItems.length) rl.innerHTML = '<p class="empty">Nothing of this kind on the page.</p>';
+    $('rf').onclick = e => { const b = e.target.closest('button'); if (!b) return; rfilter = b.dataset.r; renderReader(); };
+  }
+  function focusEl(el) {
+    el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    setTimeout(() => {
+      const r = el.getBoundingClientRect(), m = document.createElement('div');
+      m.className = 'm info flash'; m.style.cssText = `left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${Math.max(r.width, 4)}px;height:${Math.max(r.height, 4)}px;border:2px solid #d7ff3d`;
+      $('layer').append(m); setTimeout(() => m.remove(), 1800);
+    }, 450);
+  }
+
+  // ---------- user-setting emulation (extension, this tab only) ----------
+  const media = { motion: false, dark: false, forced: false, print: false };
+  const mediaOn = () => Object.values(media).some(Boolean);
+  let mediaQueue = Promise.resolve();
+  const toggleMedia = k => (mediaQueue = mediaQueue.then(() => applyMedia(k))); // fast clicks queue up instead of racing
+  async function applyMedia(k) {
+    const next = { ...media, [k]: !media[k] };
+    const features = [];
+    if (next.motion) features.push({ name: 'prefers-reduced-motion', value: 'reduce' });
+    if (next.dark) features.push({ name: 'prefers-color-scheme', value: 'dark' });
+    if (next.forced) features.push({ name: 'forced-colors', value: 'active' });
+    try {
+      await ask({ type: 'media', features, print: next.print });
+      Object.assign(media, next); motionTest = media.motion;
+      Object.keys(media).forEach(x => $('m-' + x).setAttribute('aria-pressed', String(media[x])));
+      renderHeader(); later();
+      toast(next[k] ? ({ motion: 'Reduced motion on — running CSS animations show up under Motion. Watch JS animations by eye', dark: 'Dark mode on — look for unreadable text and invisible logos', forced: 'Forced colors on — look for missing icons, borders and focus', print: 'Print view on — this is roughly what a PDF/print looks like' })[k] : 'Back to normal');
+    } catch (e) { toast('Emulation failed: ' + e.message); }
+  }
+
+  // ---------- vision simulation (this page only) ----------
+  const VISION_ID = '__qa-overlay-vision';
+  const MATRIX = { protan: '0.567 0.433 0 0 0 0.558 0.442 0 0 0 0 0.242 0.758 0 0 0 0 0 1 0', deutan: '0.625 0.375 0 0 0 0.7 0.3 0 0 0 0 0.3 0.7 0 0 0 0 0 1 0', tritan: '0.95 0.05 0 0 0 0 0.433 0.567 0 0 0 0.475 0.525 0 0 0 0 0 1 0' };
+  let vision = '';
+  function setVision(v) {
+    vision = v;
+    const old = document.getElementById(VISION_ID); if (old) old.remove();
+    if (v) {
+      // filter goes on <body>: the overlay lives on <html>, so the panel itself stays readable
+      const w = document.createElement('div'); w.id = VISION_ID; w.setAttribute('aria-hidden', 'true');
+      w.innerHTML = (MATRIX[v] ? `<svg width="0" height="0" style="position:absolute"><filter id="qa-vf" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="${MATRIX[v]}"/></filter></svg>` : '') + `<style>body{filter:${MATRIX[v] ? 'url(#qa-vf)' : v === 'gray' ? 'grayscale(1)' : 'blur(1.6px)'}!important}</style>`;
+      document.documentElement.append(w);
+    }
+    $('vision').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    renderHeader();
+  }
+
+  // ---------- breakpoint sweep (extension: this tab's zoom makes the CSS viewport exactly N px wide) ----------
+  const BPS = [[1440, 'Desktop'], [991, 'Tablet'], [767, 'Mobile landscape'], [479, 'Mobile portrait']];
+  let bp = { results: [], active: 0, busy: false };
+  async function zoomTo(factor) { const r = await ask({ type: 'zoomTo', factor }); host.style.setProperty('--z', String(1 / (r.factor || 1))); return r.factor || 1; }
+  const topKinds = list => { const m = {}; list.forEach(i => { const t = (guideFor(i.kind) || {}).t || i.kind; m[t] = (m[t] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t, n]) => `${t} ×${n}`).join(' · '); };
+  async function widthFactor(w) { const d = await zoomTo(0); await wait(250); return Math.min(5, Math.max(0.25, (innerWidth * d) / w)); }
+  async function sweep() {
+    if (bp.busy) return;
+    bp.busy = true; $('bprun').disabled = true;
+    if (tools.zoom) press('zoom', false);
+    const results = [];
+    for (const [w, label] of BPS) {
+      $('bpres').innerHTML = `<p class="res">Scanning ${w}px…</p>`;
+      await zoomTo(await widthFactor(w)); await wait(900);
+      const real = scan().filter(i => i.sev !== 'info');
+      results.push({ w, label, actual: innerWidth, errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, top: topKinds(real) });
+    }
+    await zoomTo(0); bp = { results, active: 0, busy: false }; $('bprun').disabled = false;
+    renderBp(); renderHeader(); later();
+    toast('Sweep done — click a width to open its issues');
+  }
+  function renderBp() {
+    const box = $('bpres');
+    if (!bp.results.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="bp"></div><p class="res" style="color:#8d8c85;margin-top:6px">Quick checks per width. Click one to open it with the full scan; click it again to go back.</p>';
+    bp.results.forEach(r => {
+      const b = document.createElement('button'); b.setAttribute('aria-pressed', String(bp.active === r.w));
+      b.innerHTML = `<b>${r.w}</b><small></small><em><span class="e">${r.errors}</span> / <span class="w">${r.warns}</span></em>`;
+      b.querySelector('small').textContent = r.label + (Math.abs(r.actual - r.w) > 2 ? ` (got ${r.actual}px)` : '') + (r.top ? ' · ' + r.top : ' · clean');
+      b.onclick = () => openWidth(r.w);
+      box.firstChild.append(b);
+    });
+  }
+  async function openWidth(w) {
+    if (bp.active === w) { await zoomTo(0); bp.active = 0; renderBp(); renderHeader(); later(); toast('Back to your normal width'); return; }
+    if (tools.zoom) press('zoom', false);
+    await zoomTo(await widthFactor(w)); bp.active = w; renderBp(); renderHeader(); setTab('issues'); later();
+    toast(`Showing ${w}px — issues rescanned at this width`);
+  }
+
+  // ---------- compared with the last run (extension storage, per page) ----------
+  const RUN_KEY = 'qa-run:' + location.origin + location.pathname;
+  let lastDiff = null, showChanges = false;
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  function diffRuns(prev, cur) {
+    const fixed = [], added = [];
+    new Set([...Object.keys(prev.kinds), ...Object.keys(cur.kinds)]).forEach(k => {
+      const a = (prev.kinds[k] || {}).n || 0, b = (cur.kinds[k] || {}).n || 0, t = (cur.kinds[k] || prev.kinds[k]).t;
+      if (b < a) fixed.push({ t, a, b }); if (b > a) added.push({ t, a, b });
+    });
+    return { prev, cur, fixed, added };
+  }
+  const sameRun = (a, b) => a && b && a.errors === b.errors && a.warns === b.warns && JSON.stringify(a.kinds) === JSON.stringify(b.kinds);
+  async function compareAndSave() {
+    if (!EXT || !chrome.storage || tools.zoom || tools.big || tools.spacing || bp.active || vision || mediaOn()) return; // only clean runs are comparable
+    try {
+      const cur = summary(issues), store = await chrome.storage.local.get([RUN_KEY, RUN_KEY + ':prev']);
+      let last = store[RUN_KEY], base = store[RUN_KEY + ':prev'];
+      // the baseline moves only when the results actually change, so repeated rescans keep comparing with the real "before"
+      if (!sameRun(last, cur)) { base = last || null; await chrome.storage.local.set({ [RUN_KEY]: cur, [RUN_KEY + ':prev']: base }); }
+      if (!base) { $('delta').hidden = true; lastDiff = null; return; }
+      lastDiff = diffRuns(base, cur);
+      $('delta').hidden = false;
+      $('delta').innerHTML = `vs ${ago(base.at)}: ${base.errors + base.warns} → <b>${cur.errors + cur.warns}</b>${lastDiff.fixed.length ? ` · ${lastDiff.fixed.length} fixed` : ''}${lastDiff.added.length ? ` · ${lastDiff.added.length} new` : ''} ›`;
+    } catch (e) { /* storage unavailable — the comparison is a nice-to-have */ }
+  }
+
+  // ---------- export: standalone HTML report (print → PDF) ----------
+  function reportHtml(shot) {
+    const real = issues.filter(i => i.sev !== 'info'), sc = score(), e = real.filter(i => i.sev === 'error').length;
+    const verdict = sc >= 90 ? 'Looks great' : sc >= 75 ? 'Good, a few fixes' : sc >= 50 ? 'Needs work' : 'Serious problems';
+    const col = sc >= 90 ? '#d7ff3d' : sc >= 60 ? '#ffb020' : '#ff5b4f';
+    let body = '';
+    CATS.forEach(([cat, label]) => {
+      const list = real.filter(i => i.cat === cat); if (!list.length) return;
+      body += `<section><h2>${esc(label)} <span>${list.length}</span></h2>`;
+      [...new Set(list.map(i => i.kind))].forEach(kind => {
+        const occ = list.filter(i => i.kind === kind), g = guideFor(kind), sev = occ.some(i => i.sev === 'error') ? 'error' : 'warn';
+        body += `<article class="${sev}"><h3>${esc(g ? g.t : occ[0].msg)} <span>×${occ.length}${occ[0].axe ? ' · axe: ' + esc(kind) : ''}</span></h3>`;
+        if (g) body += `<dl><dt>Why it matters</dt><dd>${esc(g.why)}</dd><dt>Fix</dt><dd>${esc(g.fix)}</dd>${g.wf ? `<dt>In Webflow</dt><dd>${esc(g.wf)}</dd>` : ''}${g.wcag ? `<dt>Reference</dt><dd><a href="${esc(g.wcag[1])}">${esc(g.wcag[0])}</a></dd>` : ''}</dl>`;
+        body += '<ul>' + occ.slice(0, 40).map(i => `<li>${esc(i.msg)}${i.el ? ` <code>${esc(selector(i.el))}</code>` : ''}</li>`).join('') + (occ.length > 40 ? `<li>…and ${occ.length - 40} more</li>` : '') + '</ul></article>';
+      });
+      body += '</section>';
+    });
+    const audit = pageAudit().map(r => `<tr><td>${esc(r.sec)}</td><td>${esc(r.k)}</td><td><i class="${r.st}"></i>${esc(r.v)}</td></tr>`).join('');
+    const changes = lastDiff ? `<section><h2>Since ${esc(new Date(lastDiff.prev.at).toLocaleString())}</h2><p>${lastDiff.prev.errors + lastDiff.prev.warns} → <b>${lastDiff.cur.errors + lastDiff.cur.warns}</b> issues · score ${lastDiff.prev.score} → <b>${lastDiff.cur.score}</b></p><ul>${lastDiff.fixed.map(f => `<li class="fx">Fixed: ${esc(f.t)} (${f.a} → ${f.b})</li>`).join('')}${lastDiff.added.map(f => `<li class="nw">New: ${esc(f.t)} (${f.a} → ${f.b})</li>`).join('')}</ul></section>` : '';
+    const bps = bp.results.length ? `<section><h2>Breakpoints</h2><table>${bp.results.map(r => `<tr><td><b>${r.w}px</b> ${esc(r.label)}</td><td>${r.errors} errors · ${r.warns} warnings</td><td>${esc(r.top || 'clean')}</td></tr>`).join('')}</table></section>` : '';
+    const kbs = kbd.ran ? `<section><h2>Keyboard</h2><p>${kbd.order.length} Tab stops · ${kbd.issues.filter(i => i.kind === 'focus-indicator').length} without visible focus · ${kbd.issues.filter(i => i.kind === 'focus-hidden').length} invisible. Focus traps in menus and modals need a manual check.</p></section>` : '';
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA report · ${esc(location.hostname)}</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#141413;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif}
+.w{max-width:940px;margin:0 auto;padding:40px 24px 64px}
+.k{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#77766f}
+h1{font-size:30px;letter-spacing:-.03em;line-height:1.15;margin:10px 0 4px}
+.url{color:#77766f;font:13px ui-monospace,Menlo,monospace;word-break:break-all;margin:0}
+.hero{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;margin:28px 0;padding:24px;background:#0b0b0a;color:#f4f3ee;border-radius:18px}
+.hero b.s{font-size:84px;line-height:.8;font-weight:800;letter-spacing:-.06em;color:${col}}
+.hero p{margin:0}.hero .v{font-size:20px;font-weight:700}.hero .m{color:#a9a8a1;font:13px ui-monospace,Menlo,monospace}
+button{font:600 13px/1 inherit;padding:10px 14px;border-radius:10px;border:0;background:#d7ff3d;color:#0b0b0a;cursor:pointer;margin-left:auto}
+figure{margin:0 0 28px}figure img{width:100%;border-radius:14px;border:1px solid #deddd6}figcaption{color:#77766f;font-size:13px;margin-top:6px}
+section{margin:0 0 28px}h2{font-size:20px;letter-spacing:-.02em;border-bottom:2px solid #141413;padding-bottom:6px}h2 span{font:600 13px ui-monospace,Menlo,monospace;color:#77766f}
+article{background:#fff;border:1px solid #e3e2db;border-left:4px solid #c0331f;border-radius:12px;padding:14px 16px;margin:12px 0;break-inside:avoid}
+article.warn{border-left-color:#d58a00}h3{margin:0 0 8px;font-size:16px}h3 span{font:500 12px ui-monospace,Menlo,monospace;color:#77766f}
+dl{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;margin:0 0 10px;font-size:14px}dt{color:#77766f;font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px}dd{margin:0}
+ul{margin:0;padding-left:18px;font-size:14px}code{font:12px ui-monospace,Menlo,monospace;background:#f1f0ea;padding:1px 5px;border-radius:4px;color:#55544e}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border-radius:12px;overflow:hidden}td{padding:8px 12px;border-bottom:1px solid #eeede7;vertical-align:top}
+i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#bbb}i.ok{background:#5d9a00}i.warn{background:#d58a00}i.bad{background:#c0331f}i.info{background:#4a72d6}
+.fx{color:#3f7d00}.nw{color:#c0331f}a{color:#141413}footer{color:#77766f;font-size:13px;margin-top:40px}
+@media print{body{background:#fff}.w{padding:0}button{display:none}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><div class="w">
+<p class="k">Accessibility &amp; quality report</p><h1>${esc(document.title || location.hostname)}</h1><p class="url">${esc(location.href)}</p>
+<div class="hero"><b class="s">${sc}</b><div><p class="v">${verdict}</p><p class="m">${e} errors · ${real.length - e} warnings · ${esc(new Date().toLocaleString())}${AXE ? ' · WCAG 2.2 A/AA (axe-core)' : ''}</p></div><button onclick="print()">Save as PDF</button></div>
+${shot ? `<figure><img src="${shot}" alt="Screenshot of the page with issues outlined"><figcaption>The page during the audit, issues outlined.</figcaption></figure>` : ''}
+${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bps}<section><h2>Page audit</h2><table>${audit}</table></section>
+<footer>Automated checks catch part of WCAG problems. A manual pass with keyboard and screen reader is still needed. Generated by QA Overlay.</footer></div></body></html>`;
+  }
+  async function exportReport() {
+    let shot = '';
+    if (EXT) {
+      const p = root.querySelector('.p'); p.style.visibility = 'hidden'; await wait(120);
+      try { shot = (await ask({ type: 'capture' })).dataUrl || ''; } catch (e) { /* the screenshot is optional */ }
+      p.style.visibility = '';
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([reportHtml(shot)], { type: 'text/html' }));
+    a.download = `qa-report-${location.hostname}-${new Date().toISOString().slice(0, 10)}.html`;
+    root.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Report downloaded — open it, then "Save as PDF" for a PDF');
+  }
+
+  // ---------- whole-site audit (extension): sitemap → report page ----------
+  async function sitemapUrls() {
+    const get = async u => { const r = await fetch(u, { credentials: 'omit' }); if (!r.ok) return []; const x = new DOMParser().parseFromString(await r.text(), 'application/xml'); return [...x.querySelectorAll('loc')].map(l => l.textContent.trim()); };
+    let locs = await get(location.origin + '/sitemap.xml');
+    const nested = locs.filter(u => /\.xml(\?|$)/i.test(u)); // sitemap index
+    if (nested.length) { locs = locs.filter(u => !nested.includes(u)); for (const n of nested.slice(0, 5)) locs = locs.concat(await get(n)); }
+    // staging sitemaps often list production URLs: keep the path, audit it on this host
+    return locs.map(u => { try { const x = new URL(u); return location.origin + x.pathname + x.search; } catch { return null; } }).filter(Boolean);
+  }
+  async function siteAudit() {
+    $('siterun').disabled = true; toast('Reading the sitemap…');
+    let urls = [], from = 'sitemap.xml';
+    try { urls = await sitemapUrls(); } catch (e) { urls = []; }
+    if (!urls.length) { from = 'links on this page'; urls = [...document.querySelectorAll('a[href]')].map(a => a.href.split('#')[0]).filter(h => h.startsWith(location.origin)); }
+    urls = [...new Set([location.href.split('#')[0], ...urls])].slice(0, 150);
+    try { await ask({ type: 'siteAudit', origin: location.origin, urls, from }); toast(`${urls.length} pages from ${from} — the site report opened in a new tab`); }
+    catch (e) { toast('Site audit failed: ' + e.message); }
+    $('siterun').disabled = false;
+  }
+
+  const reflow = () => { clearTimeout(timer); timer = setTimeout(() => { renderMarkers(); renderMap(); renderTabs(); }, 200); };
   let sTick = false;
   const onScroll = () => { if (sTick) return; sTick = true; requestAnimationFrame(() => { sTick = false; mapViewport(); }); };
   const onKey = e => { if (e.key === 'Escape') destroy(); };
@@ -813,8 +1218,10 @@ details.fix[open]>summary::before{content:"−"}
 
   function destroy() {
     if (tools.zoom) ask({ type: 'zoom', on: false }).catch(() => {});
-    if (tools.big) ask({ type: 'font', on: false }).catch(() => {});
+    if (EXT) ask({ type: 'detach' }).catch(() => {}); // resets Large text + user settings, closes the debugger session
     const sp = document.getElementById(SPACING_ID); if (sp) sp.remove();
+    if (vision) setVision('');
+    if (EXT && (bp.active || bp.busy)) ask({ type: 'zoomTo', factor: 0 }).catch(() => {});
     ro.disconnect();
     removeEventListener('resize', reflow);
     removeEventListener('scroll', onScroll);
@@ -824,7 +1231,16 @@ details.fix[open]>summary::before{content:"−"}
 
   $('x').onclick = destroy;
   $('min').onclick = () => { const p = root.querySelector('.p'); const on = p.classList.toggle('min'); $('min').textContent = on ? '+' : '–'; $('min').setAttribute('aria-label', on ? 'Expand' : 'Collapse'); };
-  ['issues', 'page', 'tools'].forEach(t => ($('t-' + t).onclick = () => setTab(t)));
+  ['issues', 'page', 'reader', 'tools'].forEach(t => ($('t-' + t).onclick = () => setTab(t)));
+  $('kbrun').onclick = runKeyboard;
+  $('kbshow').onclick = () => { if (!kbd.ran) return runKeyboard(); showTabs = !showTabs; $('kbshow').setAttribute('aria-pressed', String(showTabs)); renderTabs(); };
+  ['motion', 'dark', 'forced', 'print'].forEach(k => ($('m-' + k).onclick = () => (EXT ? toggleMedia(k) : toast('Needs the extension: a bookmarklet can’t emulate user settings'))));
+  if (!EXT) ['motion', 'dark', 'forced', 'print'].forEach(k => $('m-' + k).classList.add('ext-only'));
+  $('vision').onclick = e => { const b = e.target.closest('button'); if (b) setVision(b.dataset.v); };
+  $('export').onclick = exportReport;
+  $('delta').onclick = () => { showChanges = !showChanges; setTab('issues'); renderIssues(); };
+  if (EXT) { $('bprun').onclick = sweep; $('siterun').onclick = siteAudit; }
+  else for (const id of ['bprun', 'siterun']) { $(id).classList.add('ext-only'); $(id).onclick = () => toast('Needs the extension: a bookmarklet can’t zoom the tab or open other pages'); }
   $('filters').onclick = e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; $('filters').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderIssues(); renderMap(); };
   $('spacing').onclick = toggleSpacing;
   if (EXT) { $('zoom').onclick = toggleZoom; $('big').onclick = toggleBig; }
