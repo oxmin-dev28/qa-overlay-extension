@@ -74,7 +74,7 @@ A full scan of a 3,600-element page takes about 35 ms.
 ## Good to know
 
 - It's a fast first pass, not a full audit. Keep using axe and a real screen reader before launch.
-- Sites with a strict Content-Security-Policy can block bookmarklets. Webflow sites don't.
+- Sites with a strict Content-Security-Policy can block the bookmarklet (not the extension). Webflow sites don't block either.
 - It never changes the page. The panel and markers live in a Shadow DOM, so the site's CSS can't break them and they can't break the site.
 
 ## Development
