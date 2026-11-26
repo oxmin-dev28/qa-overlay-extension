@@ -43,6 +43,15 @@ Permissions: `activeTab` and `scripting` (run only on the tab you click, only wh
 2. Drag the green **QA Overlay** button to your bookmarks bar. No bar? ⌘⇧B on Mac, Ctrl+Shift+B on Windows.
 3. Open any page and click the bookmark. Click it again, or press Esc, to remove it.
 
+## An auditor, not just a highlighter
+
+- **Score out of 100** with a verdict, plus a bar showing where the problems are by category.
+- **Page map** down the side of the panel: the whole page as a strip, every issue as a dot at its real position, a frame for what's on screen. Click a dot to jump there.
+- **Grouped issues.** Category → type of problem ("Low colour contrast ×12") → each element. The explanation appears once per type, not twelve times.
+- **How to fix** on every type: why it matters and who it affects, the fix, **where to fix it in Webflow** (which panel, which field), and the WCAG reference.
+- **Page audit tab:** title and description length, indexing (catches a forgotten `noindex` on live sites), canonical, social image, H1, requests, page weight, heaviest images, load time, DOM size, detected libraries (Webflow, GSAP, Finsweet, Lumos, Client-First, GTM, HubSpot…), fonts, and a clickable heading outline.
+- **Copy report** groups everything the same way, with the fix and Webflow steps under each type.
+
 ## Test tools
 
 Buttons at the top of the panel. Each one changes the page, then rescans it.
@@ -65,6 +74,7 @@ In the extension, the full axe-core WCAG 2.2 A/AA rule set runs first (it's the 
 | **Contrast** | Text below WCAG AA (4.5:1, or 3:1 for large text) |
 | **Forms** | Fields with only a placeholder and no label |
 | **Overflow** | The exact elements that cause sideways scroll, only when the page really scrolls sideways |
+| **Layout** | Text cut off by its box, text spilling out of it, overlapping text or controls, tap targets under 24×24 px |
 | **Leftover text** | Webflow defaults ("This is some text inside of a div block.", "Button Text"…) and Lorem ipsum |
 | **Page** | Missing `lang`, `<title>`, meta description, duplicate ids |
 
@@ -87,6 +97,7 @@ A checker people stop trusting is worse than none. So:
 - **Contrast is skipped, not guessed,** when text sits on a background image, gradient, video, a `::before` overlay or an absolutely positioned image layer (the usual Webflow pattern).
 - **Screen-reader-only text** (`sr-only`, clipped) is ignored for contrast.
 - **Overflow** is only reported when the page actually scrolls sideways, and only the outermost culprit, not every child.
+- **Overlap** ignores layers placed on purpose (absolute/fixed/sticky, transforms: text swappers, cookie banners, sticky headers), content hidden in collapsed `<details>` and anything clipped away by a parent.
 - **Webflow tabs, sliders, lightboxes and dropdowns** are not reported as placeholder links.
 - Add `data-qa-ignore` to any element to exclude it and everything inside.
 

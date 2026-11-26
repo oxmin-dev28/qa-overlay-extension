@@ -1,5 +1,5 @@
-// QA Overlay — one-click accessibility and quality check for any page.
-// Runs as a bookmarklet: click once to scan, click again (or Esc) to remove.
+// QA Overlay — one-click accessibility and quality audit for any page.
+// Bookmarklet or Chrome extension: click once to scan, click again (or Esc) to remove.
 (() => {
   const ID = '__qa-overlay';
   const prev = document.getElementById(ID);
@@ -11,6 +11,8 @@
 
   // ---------- helpers ----------
   const vis = el => {
+    // closed <details>: the body is hidden (often via ::details-content, which isn't a DOM ancestor), only <summary> shows
+    const d = el.closest('details:not([open])'); if (d && !el.closest('summary') && el !== d) return false;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
     const cs = getComputedStyle(el);
@@ -20,6 +22,8 @@
   const text = el => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
   const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
   const short = (s, n = 48) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+  const kb = b => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   function selector(el) {
     const parts = [];
@@ -93,78 +97,133 @@
     return r.width <= 2 || r.height <= 2 || (cs.clip && cs.clip !== 'auto') || /inset\(50%\)|circle\(0/.test(cs.clipPath || '');
   }
 
+  // ---------- fix guides ----------
+  // t: title · why: who it hurts · fix: generic fix · wf: where to fix it in Webflow · wcag: criterion
+  const W = 'https://www.w3.org/WAI/WCAG22/Understanding/';
+  const GUIDE = {
+    'h1-missing': { t: 'No H1 on the page', why: 'Screen reader users jump to the H1 to learn what the page is about. Search engines use it too.', fix: 'Give the main heading of the page the H1 tag. One per page.', wf: 'Select the main heading → Element settings (D) → Tag → H1.', wcag: ['1.3.1 Info and Relationships', W + 'info-and-relationships'] },
+    'h1-extra': { t: 'More than one H1', why: 'Several H1s blur what the page is about for screen readers and search engines.', fix: 'Keep one H1 for the page topic. Turn the others into H2.', wf: 'Select the heading → Element settings (D) → Tag → H2. Watch for H1s inside components and CMS templates.', wcag: ['1.3.1 Info and Relationships', W + 'info-and-relationships'] },
+    'heading-skip': { t: 'Skipped heading level', why: 'Headings are the table of contents for screen reader users. A jump from H2 to H4 looks like missing content.', fix: 'Use levels in order: H2 for sections, H3 inside them. Choose the tag by structure, the size by class.', wf: 'Element settings (D) → Tag. Keep the look with a class (e.g. heading-style-h4) instead of the tag.', wcag: ['1.3.1 Info and Relationships', W + 'info-and-relationships'] },
+    'heading-empty': { t: 'Empty heading', why: 'Screen readers announce "heading" with nothing after it.', fix: 'Add text, or delete the heading element. Often a CMS field that is empty on this item.', wf: 'Delete the element, or set a conditional visibility on the CMS-bound heading: "field is set".', wcag: ['1.3.1 Info and Relationships', W + 'info-and-relationships'] },
+    'img-alt': { t: 'Image without alt attribute', why: 'Screen readers read the file name instead, or skip the image without context.', fix: 'Describe what the image shows in context. Purely decorative? Use an empty alt so it is skipped.', wf: 'Select the image → settings (D) → Alt text, or tick "Decorative". For CMS images, bind the alt to a field.', wcag: ['1.1.1 Non-text Content', W + 'non-text-content'] },
+    'img-oversized': { t: 'Image much bigger than displayed', why: 'Visitors download pixels nobody sees. Slower pages, worse LCP, more mobile data.', fix: 'Export close to 2× the displayed width and compress (WebP). For full-width images ~2560 px is plenty.', wf: 'Webflow makes responsive sizes only for <img> under 4000 px — not for background images, SVG or GIF. Resize before upload, or use an Image element instead of a background.', wcag: null },
+    'name': { t: 'Link or button without a name', why: 'Screen readers announce just "link" or "button". Users can\'t tell what it does.', fix: 'Add visible text, or an aria-label for icon-only controls ("Open menu", "Next slide").', wf: 'Element settings (D) → Custom attributes → name: aria-label, value: what it does.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
+    'link-dead': { t: 'Link that goes nowhere', why: 'href="#" jumps to the top or does nothing. Keyboard and screen reader users get a link that isn\'t one.', fix: 'Set the real URL. If it only opens something (modal, menu, card flip), use a button instead.', wf: 'Link settings → URL or Page. For interaction triggers: use a Button element, or add custom attribute role="button" and make sure Enter works.', wcag: ['2.4.4 Link Purpose', W + 'link-purpose-in-context'] },
+    'label': { t: 'Form field without a label', why: 'A placeholder disappears when typing and is often low contrast. Screen readers may not announce it.', fix: 'Add a visible label connected to the field. Placeholder is a hint, not a label.', wf: 'Drag a Form Label above the field and set its "For" to the field ID. Hidden label? Give it an sr-only class.', wcag: ['3.3.2 Labels or Instructions', W + 'labels-or-instructions'] },
+    'contrast': { t: 'Low colour contrast', why: 'Hard to read for people with low vision, older users and anyone on a phone in sunlight.', fix: 'Normal text needs 4.5:1, large text (24 px+, or 19 px bold) 3:1. Darken the text or lighten the background.', wf: 'Style panel → Typography → Color. Better: fix the colour variable once so every use is updated.', wcag: ['1.4.3 Contrast (Minimum)', W + 'contrast-minimum'] },
+    'overflow': { t: 'Element causes sideways scroll', why: 'On phones and at 400 % zoom the page wobbles sideways. Content gets cut off. Fails reflow.', fix: 'Common causes: fixed px widths, 100vw (includes the scrollbar), negative margins, wide images or tables. Use max-width: 100% and %/auto widths.', wf: 'Select the element (selector below) → check Width/Min width and margins at each breakpoint. Last resort: overflow: clip on the section, never on body.', wcag: ['1.4.10 Reflow', W + 'reflow'] },
+    'text-clipped': { t: 'Text is cut off', why: 'Part of the text is hidden. With larger text or zoom even more disappears — users miss content or button labels.', fix: 'Let the box grow: remove fixed heights, use min-height instead of height, allow wrapping. Avoid overflow: hidden and single-line ellipsis on real content.', wf: 'Select the element → Size: set Height to Auto (use Min height) → Typography: White space Normal → remove overflow: hidden if the content matters.', wcag: ['1.4.4 Resize Text', W + 'resize-text'] },
+    'text-spill': { t: 'Text spills out of its box', why: 'Text runs outside its button or card, over other content or off the edge. Hard to read, looks broken.', fix: 'Allow wrapping and flexible widths: no fixed width on text, no white-space: nowrap on long labels, let long words break.', wf: 'Typography → White space: Normal, Break: break-word for long words/URLs. Size → Width: Auto or %, use Max width instead of Width.', wcag: ['1.4.10 Reflow', W + 'reflow'] },
+    'overlap': { t: 'Elements overlap', why: 'Text or controls sit on top of each other, so something can\'t be read or clicked. Usually appears at a breakpoint, with zoom or larger text.', fix: 'Remove negative margins and absolute positioning on content, or reserve space for it. Check the breakpoint where it happens.', wf: 'Select both elements → look for Position: absolute, negative margins or fixed heights on the parent at the current breakpoint.', wcag: ['1.4.10 Reflow', W + 'reflow'] },
+    'target-small': { t: 'Tap target too small', why: 'Small, tightly packed links are hard to hit on touch screens and with tremor.', fix: 'Make targets at least 24×24 px, or leave enough space around them.', wf: 'Add padding to the link (not the icon) so the clickable area grows.', wcag: ['2.5.8 Target Size (Minimum)', W + 'target-size-minimum'] },
+    'leftover': { t: 'Leftover placeholder text', why: 'Default copy on a live site looks unfinished and hurts trust.', fix: 'Replace with real copy or delete the element.', wf: 'Search the Navigator for the element. Also check component defaults and CMS items.', wcag: null },
+    'meta-desc': { t: 'Missing meta description', why: 'Google writes its own snippet from random page text. Fewer clicks from search.', fix: 'Write 120–160 characters that sell the page.', wf: 'Pages panel → page settings (gear) → SEO settings → Meta description. CMS template: bind it to a field.', wcag: null },
+    'dup-id': { t: 'Duplicate id', why: 'Labels, anchor links and ARIA references point to the first match only. The others break.', fix: 'Make every id unique, or drop it and style with classes.', wf: 'Element settings (D) → ID. Duplicates usually come from a copied element or an ID set inside a component used twice.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
+    'lang': { t: 'Missing page language', why: 'Screen readers guess the language and may read English with a foreign accent.', fix: 'Set lang on <html>.', wf: 'Site settings → General → Language.', wcag: ['3.1.1 Language of Page', W + 'language-of-page'] },
+    'title': { t: 'Missing page title', why: 'The tab, bookmarks, search results and screen readers all show the title first.', fix: 'Add a unique, descriptive title.', wf: 'Pages panel → page settings → SEO settings → Title tag.', wcag: ['2.4.2 Page Titled', W + 'page-titled'] },
+    // axe-core rules (the most common ones on Webflow sites)
+    'color-contrast': { alias: 'contrast' },
+    'image-alt': { alias: 'img-alt' },
+    'link-name': { alias: 'name' },
+    'button-name': { alias: 'name' },
+    'input-button-name': { alias: 'name' },
+    'html-has-lang': { alias: 'lang' },
+    'document-title': { alias: 'title' },
+    'select-name': { alias: 'label' },
+    'svg-img-alt': { t: 'SVG image without a text alternative', why: 'An SVG with role="img" is announced as "image" with no meaning.', fix: 'Add a <title> inside the SVG or aria-label. Decorative? aria-hidden="true".', wf: 'In the Embed/SVG code add <title>…</title> as the first child, or aria-hidden="true" on the <svg>.', wcag: ['1.1.1 Non-text Content', W + 'non-text-content'] },
+    'role-img-alt': { t: 'Element with role="img" has no name', why: 'Announced as an image with no description.', fix: 'Add aria-label describing it, or remove role="img" if decorative.', wf: 'Element settings → Custom attributes → aria-label.', wcag: ['1.1.1 Non-text Content', W + 'non-text-content'] },
+    'meta-viewport': { t: 'Zoom is disabled', why: 'user-scalable=no or maximum-scale blocks pinch-zoom. People with low vision can\'t enlarge text.', fix: 'Remove user-scalable=no and maximum-scale from the viewport meta tag.', wf: 'Site settings → Custom code → Head: look for a <meta name="viewport"> someone added and remove the zoom limits.', wcag: ['1.4.4 Resize Text', W + 'resize-text'] },
+    'nested-interactive': { t: 'Interactive element inside another', why: 'A button inside a link (or link in link) confuses screen readers and keyboard focus.', fix: 'One clickable thing per area. Make the card the link and the inner "button" a plain styled div/text.', wf: 'Common with a Link Block card that contains a Button. Replace the inner Button with a Div/Text styled like a button.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
+    'target-size': { alias: 'target-small' },
+    'frame-title': { t: 'Iframe without a title', why: 'Screen readers announce "frame" with no idea what is inside (video, map, form).', fix: 'Add title="…" to the iframe.', wf: 'Edit the Embed code: <iframe title="Product demo video" …>. YouTube/Vimeo elements: add the title in the embed code.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
+    'aria-hidden-focus': { t: 'Hidden element can still get focus', why: 'Keyboard users land on something screen readers say isn\'t there.', fix: 'Remove aria-hidden, or make the inner links/buttons unfocusable (tabindex="-1" or hide them).', wf: 'Often a closed menu/modal: hide it with display: none (interaction) instead of only aria-hidden or opacity.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
+    'aria-allowed-attr': { t: 'ARIA attribute not allowed on this element', why: 'Assistive tech ignores or misreads it.', fix: 'Remove the attribute or use the right role.', wf: 'Element settings → Custom attributes: remove or correct the aria-* attribute.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
+    'aria-valid-attr-value': { t: 'Invalid ARIA value', why: 'A typo or a wrong id in an ARIA attribute breaks the relationship.', fix: 'Fix the value (true/false, or an existing id).', wf: 'Element settings → Custom attributes: check the aria-* value and the referenced id.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
+    'aria-required-attr': { t: 'Missing required ARIA attribute', why: 'The role promises behaviour the element doesn\'t describe (e.g. a slider without a value).', fix: 'Add the required attribute, or use a native element.', wf: 'Element settings → Custom attributes: add the attribute axe names below.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
+    'list': { t: 'Broken list structure', why: 'Screen readers announce lists with item counts. Wrong children break that.', fix: '<ul>/<ol> may only contain <li> directly.', wf: 'Usually custom code or a Div placed straight inside a List element. Wrap it in a List Item.', wcag: ['1.3.1 Info and Relationships', W + 'info-and-relationships'] },
+    'listitem': { alias: 'list' },
+    'link-in-text-block': { t: 'Link only distinguished by colour', why: 'People who can\'t see the colour difference can\'t find links in text.', fix: 'Underline links in body text, or give them 3:1 contrast against the text plus a hover/focus cue.', wf: 'Rich Text → All links: add Text decoration: underline.', wcag: ['1.4.1 Use of Color', W + 'use-of-color'] },
+    'scrollable-region-focusable': { t: 'Scrollable area not reachable by keyboard', why: 'Keyboard users can\'t scroll the content inside.', fix: 'Add tabindex="0" to the scrollable container, or make sure it contains focusable elements.', wf: 'Element settings → Custom attributes → tabindex = 0 on the overflow: auto/scroll element.', wcag: ['2.1.1 Keyboard', W + 'keyboard'] },
+    'autocomplete-valid': { t: 'Invalid autocomplete value', why: 'Browsers and password managers can\'t fill the field for people who rely on autofill.', fix: 'Use a valid token: name, email, tel, street-address…', wf: 'Field settings → Custom attributes → autocomplete with a valid value.', wcag: ['1.3.5 Identify Input Purpose', W + 'identify-input-purpose'] },
+  };
+  const guideFor = kind => { let g = GUIDE[kind]; if (g && g.alias) g = GUIDE[g.alias]; return g || null; };
+  const AXE_CAT = { 'color-contrast': 'contrast', 'link-in-text-block': 'contrast', 'image-alt': 'images', 'svg-img-alt': 'images', 'role-img-alt': 'images', 'input-image-alt': 'images',
+    'link-name': 'links', 'button-name': 'links', 'input-button-name': 'links', 'nested-interactive': 'links', 'target-size': 'layout',
+    label: 'forms', 'select-name': 'forms', 'autocomplete-valid': 'forms', 'html-has-lang': 'page', 'html-lang-valid': 'page', 'document-title': 'page', 'meta-viewport': 'page', 'frame-title': 'page',
+    list: 'structure', listitem: 'structure', 'definition-list': 'structure', dlitem: 'structure', 'scrollable-region-focusable': 'structure' };
+
   // ---------- checks ----------
   const DEFAULT_TEXT = ['This is some text inside of a div block.', 'Button Text', 'Text Link', 'Heading', 'Heading 1', 'Heading 2', 'Heading 3', 'Paragraph', 'Field Label', 'Thank you! Your submission has been received!', 'Oops! Something went wrong while submitting the form.'];
   const PLACEHOLDER_SKIP = '.w-lightbox, .w-tab-link, [class*="w-slider-"], .w-nav-button, .w-dropdown-toggle, [role="button"], [role="tab"], [aria-controls], [data-w-tab]';
+  const mine = el => host.contains(el) || !!el.closest('[data-qa-ignore]'); // data-qa-ignore: opt an element out
 
   let stats = { checked: 0, skipped: 0 };
   function scan() {
     stats = { checked: 0, skipped: 0 };
     const issues = [];
-    const add = (cat, sev, el, msg, tag) => issues.push({ cat, sev, el, msg, tag });
-    const mine = el => host.contains(el) || !!el.closest('[data-qa-ignore]'); // data-qa-ignore: opt an element out
+    const add = (cat, sev, el, msg, tag, kind) => issues.push({ cat, sev, el, msg, tag, kind });
     const all = [...document.body.querySelectorAll('*')].filter(el => !mine(el));
 
     // page level
-    if (!AXE && !document.documentElement.lang) add('page', 'error', null, 'Missing <html lang>. Screen readers will guess the language.');
-    if (!AXE && !document.title.trim()) add('page', 'error', null, 'Missing <title>.');
+    if (!AXE && !document.documentElement.lang) add('page', 'error', null, 'Missing <html lang>.', null, 'lang');
+    if (!AXE && !document.title.trim()) add('page', 'error', null, 'Missing <title>.', null, 'title');
     const desc = document.querySelector('meta[name="description"]');
-    if (!desc || !desc.content.trim()) add('page', 'warn', null, 'Missing meta description.');
+    if (!desc || !desc.content.trim()) add('page', 'warn', null, 'Missing meta description.', null, 'meta-desc');
     const ids = {};
     document.querySelectorAll('[id]').forEach(e => { if (!mine(e) && e.id) (ids[e.id] = ids[e.id] || []).push(e); });
     // axe dropped duplicate-id from its WCAG set, so this always runs
-    Object.entries(ids).forEach(([id, els]) => { if (els.length > 1) add('page', 'warn', els[1], `Duplicate id "${short(id, 30)}" (${els.length}×).`, '#id×' + els.length); });
+    Object.entries(ids).forEach(([id, els]) => { if (els.length > 1) add('page', 'warn', els[1], `id "${short(id, 30)}" is used ${els.length}×.`, '#id×' + els.length, 'dup-id'); });
 
-    // headings
-    // empty headings have zero height, so they skip the size check but must still be rendered
+    // headings (info items = the outline; empty headings have zero height, so they skip the size check)
     const hs = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"][aria-level]')].filter(h => !mine(h) && !ariaHidden(h) && (vis(h) || (!text(h) && h.getClientRects().length && getComputedStyle(h).visibility !== 'hidden')));
     let last = 0, h1s = 0;
     hs.forEach(h => {
       const lvl = /^H\d$/.test(h.tagName) ? +h.tagName[1] : +h.getAttribute('aria-level');
       const t = text(h);
-      let sev = 'info', msg = 'H' + lvl + ': ' + short(t || '(empty)');
-      if (!t) { sev = 'error'; msg = `Empty H${lvl}.`; }
-      else if (lvl === 1 && ++h1s > 1) { sev = 'warn'; msg = `Extra H1: "${short(t)}". Use one H1 per page.`; }
-      else if (last && lvl > last + 1) { sev = 'warn'; msg = `H${last} → H${lvl}: skipped a level. "${short(t)}"`; }
-      add('headings', sev, h, msg, 'H' + lvl);
+      if (!t) add('headings', 'error', h, `Empty H${lvl}.`, 'H' + lvl, 'heading-empty');
+      else if (lvl === 1 && ++h1s > 1) add('headings', 'warn', h, `Extra H1: "${short(t)}"`, 'H1', 'h1-extra');
+      else if (last && lvl > last + 1) add('headings', 'warn', h, `H${last} → H${lvl}: "${short(t)}"`, 'H' + lvl, 'heading-skip');
+      add('headings', 'info', h, short(t || '(empty)', 70), 'H' + lvl, 'outline').lvl = lvl;
       last = lvl;
     });
-    if (!hs.some(h => h.tagName === 'H1' || h.getAttribute('aria-level') === '1')) add('headings', 'error', null, 'No H1 on the page.');
+    issues.forEach(i => { if (i.kind === 'outline') i.lvl = +i.tag.slice(1); });
+    if (!hs.some(h => h.tagName === 'H1' || h.getAttribute('aria-level') === '1')) add('headings', 'error', null, 'No H1 on the page.', null, 'h1-missing');
 
     // images
     document.querySelectorAll('img').forEach(img => {
       if (mine(img) || !vis(img) || ariaHidden(img)) return;
-      if (!AXE && !img.hasAttribute('alt')) add('images', 'error', img, 'Image has no alt attribute. Add alt text, or alt="" if decorative.', 'alt?'); // empty alt inside a link is reported once, as a nameless link
+      // empty alt inside a link is reported once, as a nameless link
+      const file = /^data:/.test(img.currentSrc || img.src) ? 'inline image' : short(decodeURIComponent((img.currentSrc || img.src).split('/').pop().split('?')[0]), 40);
+      if (!AXE && !img.hasAttribute('alt')) add('images', 'error', img, `No alt: ${file}`, 'alt?', 'img-alt');
       const w = img.getBoundingClientRect().width, nw = img.naturalWidth;
       if (nw && w && nw > w * 2.5 && nw - w * 2 > 400) {
         const size = (performance.getEntriesByName(img.currentSrc || img.src)[0] || {}).encodedBodySize;
-        add('images', 'warn', img, `Oversized: ${nw}px file shown at ${Math.round(w)}px${size ? ` (${Math.round(size / 1024)} KB)` : ''}. Resize to ~${Math.round(w * 2)}px.`, nw + '→' + Math.round(w));
+        add('images', 'warn', img, `${nw}px file shown at ${Math.round(w)}px${size ? ` · ${kb(size)}` : ''} → resize to ~${Math.round(w * 2)}px`, nw + '→' + Math.round(w), 'img-oversized');
       }
     });
 
     // links & buttons
     document.querySelectorAll('a, button, [role="button"], input[type="submit"], input[type="button"]').forEach(el => {
       if (mine(el) || !vis(el) || ariaHidden(el)) return;
-      if (!AXE && !accName(el)) add('links', 'error', el, `${el.tagName === 'A' ? 'Link' : 'Button'} has no accessible name (no text, aria-label or alt).`, 'no name');
+      if (!AXE && !accName(el)) add('links', 'error', el, `${el.tagName === 'A' ? 'Link' : 'Button'} with no text or aria-label`, 'no name', 'name');
       if (el.tagName === 'A' && !el.matches(PLACEHOLDER_SKIP)) {
         const href = el.getAttribute('href');
-        if (href === null || href === '' || href === '#' || /^javascript:/i.test(href)) add('links', 'warn', el, `Link goes nowhere (href="${short(href ?? '', 24)}"): "${short(accName(el) || '…')}". Add the URL, or make it a <button> if it only triggers something.`, href === '#' ? '#' : 'href?');
+        if (href === null || href === '' || href === '#' || /^javascript:/i.test(href)) add('links', 'warn', el, `href="${short(href ?? '', 24)}" · "${short(accName(el) || '…', 36)}"`, href === '#' ? '#' : 'href?', 'link-dead');
       }
     });
 
-    // forms
+    // forms — axe accepts a placeholder as a name; a vanishing hint isn't a label, so that case stays ours
     document.querySelectorAll('input, select, textarea').forEach(f => {
       if (mine(f) || !vis(f) || /^(hidden|submit|button|reset|image)$/i.test(f.type)) return;
       const labelled = (f.id && document.querySelector(`label[for="${CSS.escape(f.id)}"]`)) || f.closest('label') || f.getAttribute('aria-label') || f.getAttribute('aria-labelledby') || f.getAttribute('title');
-      // axe accepts a placeholder as a name; a vanishing hint isn't a label, so that case stays ours
-      if (!labelled && (!AXE || f.placeholder)) add('forms', 'error', f, f.placeholder ? `Field has only a placeholder ("${short(f.placeholder, 30)}"), no label.` : 'Form field has no label.', 'label?');
+      if (!labelled && (!AXE || f.placeholder)) add('forms', 'error', f, f.placeholder ? `Only a placeholder: "${short(f.placeholder, 30)}"` : 'Field with no label', 'label?', 'label');
     });
 
     // text: contrast + leftover default copy
     all.forEach(el => {
       const own = ownText(el);
       if (!own || /^(SCRIPT|STYLE|NOSCRIPT|SVG|TEMPLATE|OPTION)$/i.test(el.tagName) || !vis(el) || ariaHidden(el)) return;
-      if (DEFAULT_TEXT.includes(own) || /^lorem ipsum/i.test(own)) add('content', 'warn', el, `Leftover placeholder text: "${short(own)}".`, 'default');
+      if (DEFAULT_TEXT.includes(own) || /^lorem ipsum/i.test(own)) add('content', 'warn', el, `"${short(own)}"`, 'default', 'leftover');
       if (AXE) return; // axe does contrast with its own (stricter) background detection
       const cs = getComputedStyle(el);
       if (parseFloat(cs.opacity) === 0 || srOnly(el, cs)) return;
@@ -174,7 +233,66 @@
       if (fg[3] < 1) fg = blend(fg, bg);
       const r = ratio(fg, bg), size = parseFloat(cs.fontSize), large = size >= 24 || (size >= 18.66 && +cs.fontWeight >= 700);
       const need = large ? 3 : 4.5;
-      if (r < need) add('contrast', 'error', el, `Contrast ${r.toFixed(2)}:1, needs ${need}:1. "${short(own, 36)}"`, r.toFixed(1) + ':1');
+      if (r < need) add('contrast', 'error', el, `${r.toFixed(2)}:1, needs ${need}:1 · "${short(own, 32)}"`, r.toFixed(1) + ':1', 'contrast');
+    });
+
+    // layout: clipped text, text spilling out, overlapping text/controls, small tap targets
+    const effOpacity = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (+cs.opacity < 0.05 || cs.visibility === 'hidden') return false; } return true; };
+    const textEls = [];
+    all.forEach(el => {
+      if (!ownText(el) || /^(SCRIPT|STYLE|NOSCRIPT|SVG|TEMPLATE|OPTION|SELECT|TEXTAREA)$/i.test(el.tagName) || !vis(el) || ariaHidden(el)) return;
+      const cs = getComputedStyle(el);
+      if (srOnly(el, cs) || cs.display === 'inline') return; // inline boxes have no own width to overflow
+      const overX = el.scrollWidth - el.clientWidth, overY = el.scrollHeight - el.clientHeight;
+      const clips = /(hidden|clip)/.test(cs.overflowX + cs.overflowY) || cs.textOverflow === 'ellipsis';
+      if (clips && (overX > 2 || overY > 3) && effOpacity(el)) add('layout', 'warn', el, `Cut off by ${overX > 2 ? overX + 'px wide' : overY + 'px tall'} · "${short(ownText(el), 32)}"`, 'clipped', 'text-clipped');
+      else if (!clips && overX > 4 && cs.whiteSpace !== 'normal' && effOpacity(el)) add('layout', 'warn', el, `Text ${overX}px wider than its box · "${short(ownText(el), 32)}"`, 'spills', 'text-spill');
+      textEls.push(el);
+    });
+    // overlap: only leaf text blocks and controls that are really visible; ancestors/descendants and slides are excluded
+    const ctl = [...document.querySelectorAll('a, button, input, select, textarea, [role="button"]')].filter(el => !mine(el) && vis(el) && !ariaHidden(el));
+    const cand = [...new Set(textEls.filter(el => !textEls.some(o => o !== el && el.contains(o))).concat(ctl))]
+      .filter(el => !el.closest('.w-slide, .w-slider-mask, [role="tabpanel"][aria-hidden], .w-dropdown-list, .w-nav-overlay') && effOpacity(el));
+    // the part of an element you can actually see: clipped by every overflow:hidden/clip/auto ancestor (collapsed FAQs, sliders)
+    const seen = el => {
+      const r = el.getBoundingClientRect(); let L = r.left, T = r.top, R = r.right, B = r.bottom;
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const q = e.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom);
+        if (R - L < 2 || B - T < 2) return null;
+      }
+      return { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T };
+    };
+    const boxes = cand.map(el => ({ el, r: seen(el) })).filter(b => b.r);
+    // Overlap on purpose = something positioned or transformed between the two and their common ancestor
+    // (text swappers, marquees, cookie banners, sticky headers, decorative layers). Real bugs come from normal flow.
+    const layered = (x, y) => {
+      let common = x.parentElement; while (common && !common.contains(y)) common = common.parentElement;
+      for (const start of [x, y]) for (let e = start; e && e !== common; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.position !== 'static' && cs.position !== 'relative' || cs.transform !== 'none' || cs.float !== 'none') return true;
+      }
+      return false;
+    };
+    const reported = new Set();
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      if (reported.has(a.el) || reported.has(b.el) || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w < 4 || h < 4) continue;
+      const small = Math.min(a.r.width * a.r.height, b.r.width * b.r.height);
+      if (w * h < small * 0.15) continue; // a sliver of overlap is usually line-height or focus outlines
+      if (layered(a.el, b.el)) continue;
+      reported.add(b.el);
+      add('layout', 'warn', b.el, `Overlaps "${short(text(a.el) || a.el.tagName.toLowerCase(), 28)}"`, 'overlap', 'overlap');
+    }
+    if (!AXE) ctl.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width >= 24 || r.height >= 24 || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !/^(checkbox|radio)$/i.test(el.type)) return; // icon-sized in both directions; a 19px-tall text link is fine
+      if (el.tagName === 'A' && el.closest('p, li, td, .w-richtext') && getComputedStyle(el).display === 'inline') return; // links inside running text are exempt
+      if (/^(checkbox|radio)$/i.test(el.type) && el.closest('label')) return; // the label is the target
+      add('layout', 'warn', el, `${Math.round(r.width)}×${Math.round(r.height)}px · "${short(accName(el) || el.tagName.toLowerCase(), 28)}"`, Math.round(r.width) + '×' + Math.round(r.height), 'target-small');
     });
 
     // horizontal overflow — only when the page really scrolls sideways
@@ -190,7 +308,8 @@
         }
         if (getComputedStyle(el).position === 'fixed') return; // off-canvas menus etc.
         hit.push(el);
-        add('overflow', 'error', el, `Sticks out of the viewport by ${Math.round(Math.max(r.right - vw, -r.left))}px and causes sideways scroll.`, '↔ ' + Math.round(Math.max(r.right - vw, -r.left)) + 'px');
+        const px = Math.round(Math.max(r.right - vw, -r.left));
+        add('overflow', 'error', el, `Sticks out by ${px}px at ${vw}px wide`, '↔ ' + px + 'px', 'overflow');
       });
     }
     return issues;
@@ -203,18 +322,61 @@
       resultTypes: ['violations'], elementRef: true,
     });
     const out = [];
-    res.violations.forEach(v => v.nodes.forEach(n => {
-      const why = (n.failureSummary || '').replace(/^Fix (any|all) of the following:\s*/i, '').split('\n')[0].trim();
-      out.push({ cat: 'wcag', sev: /critical|serious/.test(n.impact || v.impact || '') ? 'error' : 'warn', el: n.element && n.element.isConnected ? n.element : null,
-        msg: v.help + (why ? ' — ' + why : ''), tag: v.id, link: v.helpUrl });
-    }));
+    res.violations.forEach(v => {
+      if (!GUIDE[v.id]) GUIDE[v.id] = { t: v.help, why: v.description, fix: 'See the rule page for fixes and examples.', wf: null, wcag: [v.id, v.helpUrl] };
+      v.nodes.forEach(n => {
+        const why = (n.failureSummary || '').replace(/^Fix (any|all) of the following:\s*/i, '').split('\n')[0].trim();
+        out.push({ cat: AXE_CAT[v.id] || (/^aria-/.test(v.id) ? 'aria' : 'wcag'), sev: /critical|serious/.test(n.impact || v.impact || '') ? 'error' : 'warn',
+          el: n.element && n.element.isConnected ? n.element : null, msg: why || v.help, tag: v.id, kind: v.id, link: v.helpUrl, axe: true });
+      });
+    });
     return out;
+  }
+
+  // ---------- page audit (Page tab) ----------
+  function pageAudit() {
+    const meta = n => ((document.querySelector(`meta[name="${n}"]`) || {}).content || '').trim();
+    const og = n => ((document.querySelector(`meta[property="${n}"]`) || {}).content || '').trim();
+    const rows = [];
+    const row = (sec, k, v, st, hint) => rows.push({ sec, k, v, st, hint });
+    const title = document.title.trim(), desc = meta('description'), robots = meta('robots');
+    row('SEO', 'Title', title ? `${short(title, 60)} · ${title.length} chars` : 'missing', !title ? 'bad' : title.length > 60 || title.length < 15 ? 'warn' : 'ok', '15–60 characters');
+    row('SEO', 'Meta description', desc ? `${desc.length} chars` : 'missing', !desc ? 'bad' : desc.length < 70 || desc.length > 160 ? 'warn' : 'ok', '70–160 characters');
+    row('SEO', 'Indexing', /noindex/i.test(robots) ? 'noindex — hidden from Google' : 'indexable', /noindex/i.test(robots) ? (/\.webflow\.io$/.test(location.hostname) ? 'info' : 'bad') : 'ok', /\.webflow\.io$/.test(location.hostname) ? 'Staging (.webflow.io) is noindex by default — fine' : 'Check this before launch');
+    const canon = (document.querySelector('link[rel="canonical"]') || {}).href || '';
+    row('SEO', 'Canonical', canon ? short(canon.replace(/^https?:\/\//, ''), 44) : 'not set', canon ? 'ok' : 'warn', 'Prevents duplicate-content issues');
+    row('SEO', 'Social image', og('og:image') ? 'set' : 'missing', og('og:image') ? 'ok' : 'warn', 'Shown when the link is shared');
+    row('SEO', 'Language', document.documentElement.lang || 'missing', document.documentElement.lang ? 'ok' : 'bad', '');
+    const h1 = [...document.querySelectorAll('h1')].filter(h => !mine(h) && vis(h));
+    row('SEO', 'H1', h1.length ? `${h1.length} · "${short(text(h1[0]), 40)}"` : 'none', h1.length === 1 ? 'ok' : h1.length ? 'warn' : 'bad', 'Exactly one');
+
+    const res = performance.getEntriesByType('resource'), nav = performance.getEntriesByType('navigation')[0];
+    const known = res.filter(r => r.transferSize > 0 || r.encodedBodySize > 0);
+    const bytes = known.reduce((s, r) => s + (r.transferSize || r.encodedBodySize || 0), 0) + ((nav && nav.transferSize) || 0);
+    row('Performance', 'Requests', String(res.length + 1), res.length > 120 ? 'warn' : 'ok', 'Fewer is faster');
+    row('Performance', 'Page weight', kb(bytes) + (known.length < res.length ? ` + ${res.length - known.length} unmeasured` : ''), bytes > 4194304 ? 'bad' : bytes > 2097152 ? 'warn' : 'ok', 'Under ~2 MB is good. Cross-origin files may not report size');
+    const big = res.filter(r => /\.(png|jpe?g|webp|avif|gif)(\?|$)/i.test(r.name) && r.encodedBodySize > 0).sort((a, b) => b.encodedBodySize - a.encodedBodySize).slice(0, 3);
+    big.forEach((r, i) => row('Performance', i ? '' : 'Heaviest images', `${kb(r.encodedBodySize)} · ${short(decodeURIComponent(r.name.split('/').pop().split('?')[0]), 34)}`, r.encodedBodySize > 512000 ? 'warn' : 'ok', ''));
+    if (nav) row('Performance', 'Load (this visit)', `DOM ready ${Math.round(nav.domContentLoadedEventEnd)} ms · full ${Math.round(nav.loadEventEnd)} ms`, nav.loadEventEnd > 4000 ? 'warn' : 'ok', 'Your connection, your cache');
+    row('Performance', 'DOM elements', String(document.getElementsByTagName('*').length), document.getElementsByTagName('*').length > 3000 ? 'warn' : 'ok', 'Over ~3000 slows rendering');
+
+    const src = [...document.scripts].map(s => s.src).concat([...document.querySelectorAll('link[href], iframe[src]')].map(l => l.href || l.src)).join(' ');
+    const LIBS = [['Webflow', () => document.documentElement.hasAttribute('data-wf-site')], ['jQuery', () => /jquery/i.test(src)], ['GSAP', () => /gsap|greensock/i.test(src)], ['ScrollTrigger', () => /ScrollTrigger/i.test(src)],
+      ['Finsweet Attributes', () => /finsweet|fs-attributes|@finsweet/i.test(src) || !!document.querySelector('[fs-list-element],[fs-cmsfilter-element],[fs-cmsload-element]')], ['Lenis', () => /lenis/i.test(src)], ['Swiper', () => /swiper/i.test(src)], ['Splide', () => /splide/i.test(src)],
+      ['Lottie', () => /lottie/i.test(src) || !!document.querySelector('[data-animation-type="lottie"]')], ['Google Tag Manager', () => /googletagmanager\.com\/gtm/i.test(src)], ['Google Analytics', () => /gtag\/js|google-analytics/i.test(src)],
+      ['HubSpot', () => /hs-scripts|hubspot/i.test(src)], ['Hotjar', () => /hotjar/i.test(src)], ['Intercom', () => /intercom/i.test(src)], ['YouTube / Vimeo', () => /youtube|vimeo/i.test(src)],
+      ['Lumos (u- classes)', () => document.querySelectorAll('[class^="u-"], [class*=" u-"]').length >= 5], ['Client-First', () => !!document.querySelector('.padding-global, .container-large')]];
+    const found = LIBS.filter(([, t]) => { try { return t(); } catch { return false; } }).map(([n]) => n);
+    row('Tech', 'Detected', found.length ? found.join(', ') : 'nothing recognisable', 'info', '');
+    const fonts = [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/["']/g, '')))];
+    row('Tech', 'Fonts loaded', fonts.length ? short(fonts.join(', '), 70) : 'system fonts only', fonts.length > 4 ? 'warn' : 'info', fonts.length > 4 ? 'Each font file is a request' : '');
+    return rows;
   }
 
   // ---------- UI ----------
   const CATS = [
-    ['wcag', 'WCAG A/AA (axe)'], ['headings', 'Headings'], ['images', 'Images'], ['links', 'Links & buttons'], ['contrast', 'Contrast'],
-    ['forms', 'Forms'], ['overflow', 'Overflow'], ['content', 'Leftover text'], ['page', 'Page'],
+    ['contrast', 'Contrast'], ['images', 'Images'], ['links', 'Links & buttons'], ['forms', 'Forms'], ['headings', 'Headings'],
+    ['layout', 'Layout'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
   ];
   const host = document.createElement('div');
   host.id = ID;
@@ -224,73 +386,156 @@
 :host{all:initial}
 *{box-sizing:border-box;margin:0}
 .layer{position:absolute;top:0;left:0;pointer-events:none}
-.m{position:absolute;border:2px solid var(--c);border-radius:3px;box-shadow:0 0 0 1px rgb(0 0 0 / .35)}
-.m.info{border-width:1px;border-style:dashed;box-shadow:none}
+.m{position:absolute;border:1.5px solid var(--c);border-radius:4px;background:color-mix(in srgb,var(--c) 7%,transparent);box-shadow:0 0 0 1px rgb(0 0 0 / .25)}
+.m.info{border-width:1px;border-style:dashed;background:none;box-shadow:none}
 .m.off{display:none}
-.m.flash{animation:flash 1.2s ease-out}
-@keyframes flash{0%,40%{box-shadow:0 0 0 6px var(--c),0 0 0 1px rgb(0 0 0 / .35)}100%{box-shadow:0 0 0 1px rgb(0 0 0 / .35)}}
-.t{zoom:var(--z,1);position:absolute;left:-2px;top:-20px;font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 5px;border-radius:4px;background:var(--c);color:#0b0b0a;white-space:nowrap;letter-spacing:.02em}
-.m.low .t{top:auto;bottom:-20px}
+.m.flash{animation:flash 1.4s cubic-bezier(.2,.8,.2,1)}
+@keyframes flash{0%,45%{box-shadow:0 0 0 8px color-mix(in srgb,var(--c) 45%,transparent)}100%{box-shadow:0 0 0 1px rgb(0 0 0 / .25)}}
+.t{zoom:var(--z,1);position:absolute;left:-1.5px;top:-19px;font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 6px 4px 5px;border-radius:4px 4px 4px 0;background:var(--c);color:#0a0a09;white-space:nowrap;letter-spacing:.01em}
+.m.low .t{top:auto;bottom:-19px;border-radius:0 4px 4px 4px}
 .error{--c:#ff5b4f}.warn{--c:#ffb020}.info{--c:#d7ff3d}
-.p{zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:#0b0b0a;color:#f3f2ec;border:1px solid #2a2a27;border-radius:14px;box-shadow:0 20px 60px rgb(0 0 0 / .45);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;pointer-events:auto;overflow:hidden}
+.p{--bg:#0a0a09;--s1:#111110;--s2:#181816;--ln:rgb(255 255 255 / .07);--tx:#f4f3ee;--mu:#8d8c85;--li:#d7ff3d;
+  zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(432px,calc(100vw - 24px));height:min(780px,calc(100vh - 24px));display:flex;flex-direction:column;
+  background:var(--bg);color:var(--tx);border:1px solid rgb(255 255 255 / .09);border-radius:20px;box-shadow:0 30px 80px rgb(0 0 0 / .55),0 0 0 1px rgb(0 0 0 / .4);
+  font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;pointer-events:auto;overflow:hidden;
+  animation:enter .5s cubic-bezier(.2,.8,.2,1)}
+.p::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes enter{from{opacity:0;transform:translateX(16px) scale(.985)}}
+.p.min{height:auto}
 .p.min .body{display:none}
-.hd{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid #2a2a27}
-.p.min .hd{border-bottom:0}
-.dot{width:8px;height:8px;border-radius:50%;background:#d7ff3d;flex:none}
-.ttl{font-weight:700;letter-spacing:-.01em;flex:1}
-.ttl small{display:block;font:500 10px/1.3 ui-monospace,Menlo,monospace;color:#8b8a83;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
-button{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid #2a2a27;border-radius:8px;padding:6px 9px}
-button:hover{border-color:#8b8a83}
-button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px;border-bottom:1px solid #2a2a27}
-.tools button{font-size:12px;padding:7px 4px}
-.tools button[aria-pressed=true]{background:#d7ff3d;color:#0b0b0a;border-color:#d7ff3d;font-weight:700}
-.tools button.ext-only{opacity:.45}
-.busy{font:500 11px/1.3 ui-monospace,Menlo,monospace;color:#d7ff3d;padding:8px 14px;border-bottom:1px solid #2a2a27}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid var(--ln);border-radius:9px;padding:6px 10px;transition:border-color .2s,background .2s,color .2s}
+button:hover{border-color:rgb(255 255 255 / .22)}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--li);outline-offset:2px}
+.hd{position:relative;display:flex;align-items:center;gap:10px;padding:12px 10px 12px 14px}
+.logo{width:22px;height:22px;border-radius:6px;border:1.5px dashed var(--li);display:grid;place-items:center;flex:none}
+.logo i{width:6px;height:6px;border-radius:50%;background:var(--li)}
+.ttl{flex:1;min-width:0;line-height:1.2}
+.ttl span{font-weight:700;letter-spacing:-.01em}
+.ttl small{display:block;font:500 10px/1.3 ui-monospace,Menlo,monospace;color:var(--mu);letter-spacing:.04em;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;gap:4px}
+.chip{font:700 10px/1 ui-monospace,Menlo,monospace;padding:5px 7px;border-radius:99px;background:var(--li);color:#0a0a09}
+.ic{width:30px;height:30px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--mu)}
+.ic:hover{color:var(--tx)}
+.body{position:relative;display:flex;flex-direction:column;min-height:0;flex:1}
+.hero{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:6px 16px;padding:6px 16px 14px;border-bottom:1px solid var(--ln)}
+.big{display:flex;align-items:baseline;gap:3px;color:var(--sc,var(--li));transition:color .6s}
+.big b{font-size:68px;line-height:.82;font-weight:800;letter-spacing:-.065em;font-variant-numeric:tabular-nums}
+.big span{font:600 12px/1 ui-monospace,Menlo,monospace;color:var(--mu)}
+.meta{padding-bottom:3px}
+.verdict{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.counts{display:flex;gap:12px;margin-top:3px;font:500 11px/1.3 ui-monospace,Menlo,monospace}
+.counts .e{color:#ff5b4f}.counts .w{color:#ffb020}
+.busy{margin-top:4px;font:500 11px/1.3 ui-monospace,Menlo,monospace;color:var(--li);display:flex;align-items:center;gap:6px}
 .busy:empty{display:none}
-.mode{font:500 11px/1.4 -apple-system,system-ui,sans-serif;color:#8b8a83;padding:8px 14px;border-bottom:1px solid #2a2a27}
+.busy::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--li);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.2}}
+.dist{grid-column:1/-1;display:flex;gap:2px;height:6px;margin-top:8px;border-radius:99px;overflow:hidden;background:var(--s2)}
+.dist i{display:block;min-width:4px;background:var(--c);opacity:.9;transition:flex-grow .6s cubic-bezier(.2,.8,.2,1)}
+.tabs{display:flex;gap:2px;margin:10px 14px 0;padding:3px;border-radius:12px;background:var(--s1);border:1px solid var(--ln)}
+.tab{flex:1;border:0;border-radius:9px;padding:7px 8px;color:var(--mu);font-weight:600;font-size:12.5px}
+.tab[aria-selected=true]{background:var(--tx);color:#0a0a09}
+.tab span{font:700 10px/1 ui-monospace,Menlo,monospace;margin-left:5px;opacity:.65}
+.main{display:grid;grid-template-columns:22px 1fr;gap:8px;min-height:0;flex:1;padding:10px 0 0 14px}
+.map{position:relative;border-radius:8px;background:var(--s1);border:1px solid var(--ln);cursor:pointer;margin-bottom:10px;overflow:hidden}
+.map .vp{position:absolute;left:0;right:0;border:1px solid rgb(255 255 255 / .35);border-radius:4px;background:rgb(255 255 255 / .05);pointer-events:none;transition:top .1s}
+.map .d{position:absolute;left:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--c);border:0;padding:0;box-shadow:0 0 0 2px var(--s1)}
+.map .d:hover{transform:scale(1.6)}
+.panes{min-height:0;display:flex;flex-direction:column}
+.pane{overflow:auto;min-height:0;flex:1;padding-right:14px;scrollbar-width:thin;scrollbar-color:#2a2a27 transparent}
+.pane[hidden]{display:none}
+.filters{display:flex;gap:4px;padding:2px 0 8px}
+.filters button{font-size:11px;padding:4px 10px;border-radius:99px;color:var(--mu)}
+.filters button[aria-pressed=true]{background:var(--s2);color:var(--tx);border-color:rgb(255 255 255 / .2)}
+.mode{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:var(--s1);border:1px dashed rgb(255 255 255 / .12);color:var(--mu);font-size:11.5px}
 .mode:empty{display:none}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#2a2a27;border-bottom:1px solid #2a2a27}
-.sum div{background:#0b0b0a;padding:10px 14px}
-.sum b{display:block;font-size:22px;line-height:1;letter-spacing:-.03em}
-.sum span{font:500 10px/1 ui-monospace,Menlo,monospace;color:#8b8a83;letter-spacing:.08em;text-transform:uppercase}
-.sum .e b{color:#ff5b4f}.sum .w b{color:#ffb020}.sum .ok b{color:#d7ff3d}
-.body{display:flex;flex-direction:column;min-height:0}
-.cats{padding:6px;border-bottom:1px solid #2a2a27;display:grid;gap:2px}
-.cat{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:0;text-align:left;width:100%}
-.cat:hover,.cat[aria-pressed=true]{background:#1a1a18}
-.cat input{accent-color:#d7ff3d;margin:0;width:14px;height:14px}
-.cat .n{flex:1}
-.pill{font:600 11px/1 ui-monospace,Menlo,monospace;padding:3px 6px;border-radius:99px;background:#1a1a18;color:#8b8a83}
-.pill.error{background:#ff5b4f;color:#0b0b0a}.pill.warn{background:#ffb020;color:#0b0b0a}.pill.zero{background:none;color:#4a4a45}
-.list{overflow:auto;padding:4px 6px;flex:1;min-height:0}
-.it{display:grid;grid-template-columns:8px 1fr;gap:9px;width:100%;text-align:left;border:0;border-radius:8px;padding:8px}
-.it:hover{background:#1a1a18}
-.it i{width:8px;height:8px;border-radius:50%;background:var(--c);margin-top:5px}
-.it small{display:block;color:#8b8a83;font:11px/1.3 ui-monospace,Menlo,monospace;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.empty{color:#8b8a83;padding:14px 8px}
-.ft{display:flex;gap:6px;padding:10px 12px;border-top:1px solid #2a2a27}
-.ft button{flex:1}
-.ft .pri{background:#d7ff3d;color:#0b0b0a;border-color:#d7ff3d;font-weight:700}
-.toast{zoom:var(--z,1);max-width:min(340px,calc(100vw - 32px));line-height:1.35;position:fixed;bottom:16px;right:16px;background:#d7ff3d;color:#0b0b0a;font:600 12px/1 -apple-system,system-ui,sans-serif;padding:10px 12px;border-radius:99px;pointer-events:none;opacity:0;transition:opacity .2s}
-.toast.on{opacity:1}
-@media (prefers-reduced-motion:reduce){.m.flash{animation:none}}
+details.g{border-top:1px solid var(--ln)}
+details.g>summary{list-style:none;display:grid;grid-template-columns:22px 1fr auto auto 12px;align-items:center;gap:8px;padding:11px 2px;cursor:pointer}
+details.g>summary::-webkit-details-marker{display:none}
+details.g>summary:hover .gn{color:var(--li)}
+.gi{font:500 10px/1 ui-monospace,Menlo,monospace;color:var(--mu)}
+.gn{font-weight:650;font-size:13.5px;letter-spacing:-.01em;transition:color .2s}
+.pill{font:700 11px/1 ui-monospace,Menlo,monospace;min-width:22px;text-align:center;padding:4px 6px;border-radius:99px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.eye{border:0;padding:2px 4px;color:var(--mu);font-size:12px;border-radius:6px}
+.eye[aria-pressed=false]{opacity:.3}
+.chev{color:var(--mu);font-size:9px;transition:transform .25s}
+details[open]>summary .chev{transform:rotate(90deg)}
+.k{margin:0 0 10px;border-radius:12px;background:var(--s1);border:1px solid var(--ln);overflow:hidden;position:relative}
+.k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--c)}
+.kh{display:flex;align-items:baseline;gap:8px;padding:10px 12px 8px 14px}
+.kt{flex:1;font-weight:650}
+.kt em{font-style:normal;color:var(--mu);font:600 11px/1 ui-monospace,Menlo,monospace;margin-left:6px}
+.axe{font:600 9.5px/1 ui-monospace,Menlo,monospace;color:var(--mu);border:1px solid var(--ln);padding:3px 5px;border-radius:5px}
+details.fix>summary{list-style:none;cursor:pointer;margin:0 12px 8px 14px;display:inline-flex;align-items:center;gap:6px;color:var(--li);font-weight:600;font-size:12px}
+details.fix>summary::-webkit-details-marker{display:none}
+details.fix>summary::before{content:"+";display:grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid color-mix(in srgb,var(--li) 50%,transparent);font-size:11px;line-height:1}
+details.fix[open]>summary::before{content:"−"}
+.guide{margin:0 12px 10px 14px;display:grid;gap:8px;font-size:12.5px;color:#d3d2cb;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(-3px)}}
+.guide b{display:block;font:600 9.5px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:2px}
+.guide .wf{background:var(--s2);border-radius:9px;padding:9px 10px;border:1px solid color-mix(in srgb,var(--li) 22%,transparent)}
+.guide .wf b{color:var(--li)}
+.guide a{color:var(--li);text-underline-offset:2px}
+.occ{display:grid;border-top:1px solid var(--ln)}
+.it{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:8px 12px 8px 14px}
+.it:last-child{border-bottom:0}
+.it:hover{background:var(--s2)}
+.it .msg{grid-column:1}
+.it small{grid-column:1;color:var(--mu);font:11px/1.3 ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .go{grid-column:2;grid-row:1/3;align-self:center;color:var(--mu);font-size:12px;opacity:0;transition:opacity .2s,transform .2s}
+.it:hover .go{opacity:1;transform:translateX(2px)}
+.more{border:0;border-radius:0;color:var(--mu);font-size:12px;padding:8px 14px;text-align:left}
+.empty{color:var(--mu);padding:28px 10px;text-align:center}
+.empty b{display:block;color:var(--li);font-size:20px;letter-spacing:-.03em;margin-bottom:6px}
+.sec{padding:14px 0 6px;font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ln)}
+.sec:first-child{padding-top:2px}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--ln);align-items:start}
+.row .k2{color:var(--mu)}
+.row .v{word-break:break-word}
+.row .v small{display:block;color:#6f6e68;font-size:11px;margin-top:1px}
+.st{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:#3a3a36;vertical-align:1px}
+.st.ok{background:var(--li)}.st.warn{background:#ffb020}.st.bad{background:#ff5b4f}.st.info{background:#7aa2ff}
+.ol{padding:6px 0 12px}
+.ol button{display:block;width:100%;text-align:left;border:0;border-radius:7px;padding:5px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol button:hover{background:var(--s2)}
+.ol button span{font:700 10px/1 ui-monospace,Menlo,monospace;color:var(--li);margin-right:7px}
+.tool{margin:0 0 10px;padding:14px;border-radius:14px;background:var(--s1);border:1px solid var(--ln);display:grid;gap:8px}
+.tool h3{font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tool h3 small{display:block;font:500 10px/1.3 ui-monospace,Menlo,monospace;color:var(--mu);letter-spacing:.06em;margin-top:2px}
+.tool p{color:#a9a8a1;font-size:12.5px}
+.tool .look{color:#d3d2cb;padding-top:8px;border-top:1px solid var(--ln)}
+.tool .look b{display:block;color:var(--mu);font:600 9.5px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.sw{position:relative;width:46px;height:26px;padding:0;border-radius:99px;background:#2a2a27;border:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--tx);transition:transform .3s cubic-bezier(.2,.8,.2,1),background .2s}
+.sw[aria-pressed=true]{background:var(--li)}
+.sw[aria-pressed=true]::after{transform:translateX(20px);background:#0a0a09}
+.sw.ext-only{opacity:.4}
+.ft{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--ln);background:linear-gradient(to top,var(--bg),transparent)}
+.ft button{flex:1;padding:10px;border-radius:11px;font-weight:600}
+.ft .pri{background:var(--li);color:#0a0a09;border-color:var(--li)}
+.ft .pri:hover{background:#e6ff7a}
+.toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;max-width:min(360px,calc(100vw - 32px));background:#d7ff3d;color:#0a0a09;font:600 12.5px/1.35 -apple-system,system-ui,sans-serif;padding:11px 14px;border-radius:12px;box-shadow:0 12px 40px rgb(0 0 0 / .35);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+.toast.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <div class="layer" id="layer"></div>
 <section class="p" role="dialog" aria-label="QA Overlay">
-  <div class="hd"><span class="dot" aria-hidden="true"></span><div class="ttl">QA Overlay<small id="url"></small></div>
-    <button id="min" aria-label="Collapse" title="Collapse">–</button><button id="x" aria-label="Close" title="Close (Esc)">✕</button></div>
+  <header class="hd"><span class="logo" aria-hidden="true"><i></i></span><div class="ttl"><span>QA Overlay</span><small id="url"></small></div><div class="chips" id="chips"></div>
+    <button class="ic" id="min" aria-label="Collapse" title="Collapse">–</button><button class="ic" id="x" aria-label="Close" title="Close (Esc)">✕</button></header>
   <div class="body">
-    <div class="tools">
-      <button id="zoom" aria-pressed="false" title="Real browser zoom on this tab, then a rescan. Sideways scroll at 400% fails WCAG 1.4.10 Reflow.">Zoom 400%</button>
-      <button id="big" aria-pressed="false" title="Chrome's 'Large' font size (20px). Applies to the whole browser while on; resets when you turn it off or leave the page.">Large text</button>
-      <button id="spacing" aria-pressed="false" title="WCAG 1.4.12 text spacing: line-height 1.5, letter 0.12em, word 0.16em, paragraphs 2em">Text spacing</button>
-    </div>
-    <p class="busy" id="busy" role="status"></p>
-    <p class="mode" id="mode"></p>
-    <div class="sum"><div class="e"><b id="ne">0</b><span>Errors</span></div><div class="w"><b id="nw">0</b><span>Warnings</span></div><div class="ok"><b id="nh">0</b><span>Headings</span></div></div>
-    <div class="cats" id="cats"></div>
-    <div class="list" id="list"></div>
+    <div class="hero"><div class="big"><b id="sc">–</b><span>/100</span></div>
+      <div class="meta"><div class="verdict" id="verdict">Scanning…</div><div class="counts"><span class="e" id="ne"></span><span class="w" id="nw"></span></div><p class="busy" id="busy" role="status"></p></div>
+      <div class="dist" id="dist" aria-hidden="true"></div></div>
+    <div class="tabs" role="tablist"><button class="tab" role="tab" id="t-issues" aria-selected="true">Issues<span id="ti">0</span></button><button class="tab" role="tab" id="t-page" aria-selected="false">Page audit</button><button class="tab" role="tab" id="t-tools" aria-selected="false">Tests</button></div>
+    <div class="main"><div class="map" id="map" title="Page map: dots are issues, the frame is your screen"><div class="vp" id="vp"></div></div>
+      <div class="panes">
+        <div class="pane" id="p-issues" role="tabpanel"><p class="mode" id="mode"></p><div class="filters" id="filters"><button data-f="all" aria-pressed="true">All</button><button data-f="error" aria-pressed="false">Errors</button><button data-f="warn" aria-pressed="false">Warnings</button></div><div id="groups"></div></div>
+        <div class="pane" id="p-page" role="tabpanel" hidden></div>
+        <div class="pane" id="p-tools" role="tabpanel" hidden>
+          <div class="tool"><h3><span>Zoom 400%<small>WCAG 1.4.10 REFLOW</small></span><button class="sw" id="zoom" aria-pressed="false" aria-label="Zoom 400%"></button></h3><p>Real browser zoom on this tab — a 1280 px window becomes 320 px wide — then a rescan.</p><p class="look"><b>Look for</b>new items under Overflow and Layout, cut-off text, a menu you can't open.</p></div>
+          <div class="tool"><h3><span>Large text<small>WCAG 1.4.4 RESIZE TEXT</small></span><button class="sw" id="big" aria-pressed="false" aria-label="Large text"></button></h3><p>Chrome's own "Large" font size, 20 px instead of 16. Moves em-based breakpoints too, like for real users. Browser-wide while on, resets when you leave the page.</p><p class="look"><b>Look for</b>text spilling out of buttons and cards, clipped headings, fixed-height boxes.</p></div>
+          <div class="tool"><h3><span>Text spacing<small>WCAG 1.4.12 TEXT SPACING</small></span><button class="sw" id="spacing" aria-pressed="false" aria-label="Text spacing"></button></h3><p>Line height 1.5, letter spacing 0.12em, word spacing 0.16em, 2em after paragraphs.</p><p class="look"><b>Look for</b>overlapping or cut-off text in nav, buttons and fixed-height cards.</p></div>
+        </div>
+      </div></div>
     <div class="ft"><button id="rescan">Rescan</button><button id="copy" class="pri">Copy report</button></div>
   </div>
 </section>
@@ -299,9 +544,11 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
 
   const $ = id => root.getElementById(id);
   const shown = Object.fromEntries(CATS.map(([k]) => [k, true]));
-  let issues = [], active = null, timer;
+  const openCats = new Set(), openFix = new Set(), expanded = new Set();
+  let issues = [], filter = 'all', tab = 'issues', timer, firstPaint = true;
 
-  function render() {
+  // markers only — cheap, runs on every resize
+  function renderMarkers() {
     const layer = $('layer');
     layer.replaceChildren();
     const sx = scrollX, sy = scrollY;
@@ -316,82 +563,214 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
       is.m = m;
       layer.append(m);
     });
+  }
+
+  function score() {
+    const kinds = {};
+    issues.forEach(i => { if (i.sev === 'info') return; const k = i.kind; (kinds[k] = kinds[k] || { sev: i.sev, n: 0 }).n++; if (i.sev === 'error') kinds[k].sev = 'error'; });
+    let s = 100;
+    Object.values(kinds).forEach(k => { s -= (k.sev === 'error' ? 7 : 2.5) + Math.min(k.n - 1, 8) * (k.sev === 'error' ? 0.8 : 0.3); });
+    return Math.max(0, Math.round(s));
+  }
+
+  let shownScore = 0, raf;
+  function countTo(v) {
+    cancelAnimationFrame(raf);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { shownScore = v; $('sc').textContent = v; return; }
+    const from = shownScore, t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 800); shownScore = Math.round(from + (v - from) * (1 - Math.pow(1 - k, 3))); $('sc').textContent = shownScore; if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+  }
+  function renderHeader() {
     const real = issues.filter(i => i.sev !== 'info');
-    $('ne').textContent = real.filter(i => i.sev === 'error').length;
-    $('nw').textContent = real.filter(i => i.sev === 'warn').length;
-    $('nh').textContent = issues.filter(i => i.cat === 'headings' && i.el).length;
+    const e = real.filter(i => i.sev === 'error').length, w = real.length - e;
+    const s = score(), busy = !!$('busy').textContent;
+    if (busy) $('sc').textContent = '··'; else countTo(s);
+    root.querySelector('.big').style.setProperty('--sc', busy ? '#8d8c85' : s >= 90 ? '#d7ff3d' : s >= 60 ? '#ffb020' : '#ff5b4f');
+    $('verdict').textContent = busy ? 'Scanning…' : s >= 90 ? 'Looks great' : s >= 75 ? 'Good, a few fixes' : s >= 50 ? 'Needs work' : 'Serious problems';
+    $('ne').textContent = e + (e === 1 ? ' error' : ' errors');
+    $('nw').textContent = w + (w === 1 ? ' warning' : ' warnings');
+    $('ti').textContent = real.length;
     $('url').textContent = location.host + location.pathname;
-
-    const cats = $('cats');
-    cats.replaceChildren();
-    CATS.forEach(([k, label]) => {
-      const list = issues.filter(i => i.cat === k);
-      const bad = list.filter(i => i.sev !== 'info');
-      const worst = bad.some(i => i.sev === 'error') ? 'error' : bad.length ? 'warn' : 'zero';
-      const b = document.createElement('div');
-      b.className = 'cat'; b.setAttribute('role', 'button'); b.tabIndex = 0; b.setAttribute('aria-pressed', String(active === k));
-      b.innerHTML = '<input type="checkbox" aria-label="Show markers"><span class="n"></span><span class="pill"></span>';
-      const cb = b.querySelector('input'); cb.checked = shown[k];
-      cb.onclick = e => { e.stopPropagation(); shown[k] = cb.checked; issues.forEach(i => i.cat === k && i.m && i.m.classList.toggle('off', !cb.checked)); };
-      b.querySelector('.n').textContent = label;
-      const pill = b.querySelector('.pill'); pill.className = 'pill ' + worst; pill.textContent = k === 'headings' && !bad.length ? list.length : bad.length;
-      const pick = () => { active = active === k ? null : k; render(); };
-      b.onclick = pick; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
-      cats.append(b);
+    $('chips').innerHTML = (tools.zoom ? '<span class="chip">400%</span>' : '') + (tools.big ? '<span class="chip">Aa+</span>' : '') + (tools.spacing ? '<span class="chip">↕</span>' : '');
+    const dist = $('dist'); dist.replaceChildren();
+    CATS.forEach(([cat, label]) => {
+      const n = real.filter(i => i.cat === cat).length; if (!n) return;
+      const seg = document.createElement('i'); seg.className = real.some(i => i.cat === cat && i.sev === 'error') ? 'error' : 'warn';
+      seg.style.flexGrow = n; seg.title = `${label}: ${n}`; dist.append(seg);
     });
+  }
 
-    const box = $('list');
+  // page map: where on the page the issues are, plus the visible screen
+  function renderMap() {
+    const map = $('map'), docH = Math.max(document.documentElement.scrollHeight, 1);
+    map.querySelectorAll('.d').forEach(d => d.remove());
+    issues.forEach(is => {
+      if (is.sev === 'info' || !is.el || !is.el.isConnected || !shown[is.cat] || (filter !== 'all' && is.sev !== filter)) return;
+      const r = is.el.getBoundingClientRect(); if (r.width < 1 && r.height < 1) return;
+      const d = document.createElement('button'); d.className = 'd ' + is.sev; d.tabIndex = -1;
+      d.style.top = Math.min(99, ((r.top + scrollY) / docH) * 100) + '%'; d.title = is.msg;
+      d.onclick = e => { e.stopPropagation(); focusIssue(is); };
+      map.append(d);
+    });
+    mapViewport();
+  }
+  function mapViewport() {
+    const docH = Math.max(document.documentElement.scrollHeight, 1), vp = $('vp');
+    vp.style.top = (scrollY / docH) * 100 + '%'; vp.style.height = Math.max(3, (innerHeight / docH) * 100) + '%';
+  }
+
+  function occRow(is) {
+    const b = document.createElement('button');
+    b.className = 'it ' + is.sev;
+    b.innerHTML = '<span class="msg"></span><small></small><span class="go" aria-hidden="true">→</span>';
+    b.querySelector('.msg').textContent = is.msg;
+    b.querySelector('small').textContent = is.el ? selector(is.el) : 'whole page';
+    b.onclick = () => focusIssue(is);
+    return b;
+  }
+
+  function guideEl(kind) {
+    const g = guideFor(kind);
+    if (!g) return null;
+    const d = document.createElement('details');
+    d.className = 'fix'; d.open = openFix.has(kind);
+    d.ontoggle = () => (d.open ? openFix.add(kind) : openFix.delete(kind));
+    d.innerHTML = `<summary>How to fix</summary><div class="guide">
+      <p><b>Why it matters</b>${esc(g.why)}</p><p><b>Fix</b>${esc(g.fix)}</p>
+      ${g.wf ? `<p class="wf"><b>In Webflow</b>${esc(g.wf)}</p>` : ''}
+      ${g.wcag ? `<p><b>Reference</b><a href="${esc(g.wcag[1])}" target="_blank" rel="noopener">${esc(g.wcag[0])} ↗</a></p>` : ''}</div>`;
+    return d;
+  }
+
+  function renderIssues() {
+    const box = $('groups');
+    const sc = $('p-issues').scrollTop;
     box.replaceChildren();
-    const rows = issues.filter(i => (active ? i.cat === active : i.sev !== 'info'));
-    rows.sort((a, b) => ({ error: 0, warn: 1, info: 2 })[a.sev] - ({ error: 0, warn: 1, info: 2 })[b.sev]);
-    if (!rows.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = active ? 'Nothing here.' : 'No problems found. Nice.'; box.append(p); }
-    rows.forEach(is => {
-      const b = document.createElement('button');
-      b.className = 'it ' + is.sev;
-      b.innerHTML = '<i></i><span><span class="msg"></span><small></small></span>';
-      b.querySelector('.msg').textContent = is.msg;
-      b.querySelector('small').textContent = (is.cat === 'wcag' ? is.tag + ' · ' : '') + (is.el ? selector(is.el) : 'page');
-      b.onclick = () => focusIssue(is);
-      box.append(b);
+    const real = issues.filter(i => i.sev !== 'info' && (filter === 'all' || i.sev === filter));
+    if (!real.length) {
+      box.innerHTML = issues.some(i => i.sev !== 'info') ? '<p class="empty">Nothing for this filter.</p>' : '<p class="empty"><b>No problems found</b>Still worth a manual pass: keyboard-only navigation and a screen reader.</p>';
+      return;
+    }
+    let idx = 0;
+    CATS.forEach(([cat, label]) => {
+      const list = real.filter(i => i.cat === cat);
+      if (!list.length) return;
+      const worst = list.some(i => i.sev === 'error') ? 'error' : 'warn';
+      const g = document.createElement('details');
+      g.className = 'g ' + worst;
+      g.open = openCats.has(cat) || (firstPaint && worst === 'error');
+      if (g.open) openCats.add(cat);
+      g.ontoggle = () => (g.open ? openCats.add(cat) : openCats.delete(cat));
+      const sm = document.createElement('summary');
+      sm.innerHTML = '<span class="gi"></span><span class="gn"></span><button class="eye" title="Show / hide markers on the page">◉</button><span class="pill"></span><span class="chev" aria-hidden="true">▶</span>';
+      sm.querySelector('.gi').textContent = String(++idx).padStart(2, '0');
+      sm.querySelector('.gn').textContent = label;
+      sm.querySelector('.pill').textContent = list.length;
+      const eye = sm.querySelector('.eye');
+      eye.setAttribute('aria-pressed', String(shown[cat])); eye.setAttribute('aria-label', 'Show markers for ' + label);
+      eye.onclick = e => { e.preventDefault(); e.stopPropagation(); shown[cat] = !shown[cat]; eye.setAttribute('aria-pressed', String(shown[cat])); issues.forEach(i => i.cat === cat && i.m && i.m.classList.toggle('off', !shown[cat])); renderMap(); };
+      g.append(sm);
+      const kinds = [...new Set(list.map(i => i.kind))];
+      kinds.sort((a, b) => (list.find(i => i.kind === b && i.sev === 'error') ? 1 : 0) - (list.find(i => i.kind === a && i.sev === 'error') ? 1 : 0));
+      kinds.forEach(kind => {
+        const occ = list.filter(i => i.kind === kind);
+        const gd = guideFor(kind);
+        const k = document.createElement('div');
+        k.className = 'k ' + (occ.some(i => i.sev === 'error') ? 'error' : 'warn');
+        const kh = document.createElement('div');
+        kh.className = 'kh';
+        kh.innerHTML = '<span class="kt"></span>' + (occ[0].axe ? '<span class="axe" title="axe-core rule">' + esc(kind) + '</span>' : '');
+        kh.querySelector('.kt').innerHTML = esc(gd ? gd.t : occ[0].msg) + (occ.length > 1 ? `<em>×${occ.length}</em>` : '');
+        k.append(kh);
+        const ge = guideEl(kind); if (ge) k.append(ge);
+        const wrap = document.createElement('div'); wrap.className = 'occ';
+        const lim = expanded.has(kind) ? occ.length : 5;
+        occ.slice(0, lim).forEach(is => wrap.append(occRow(is)));
+        if (occ.length > lim) { const m = document.createElement('button'); m.className = 'more'; m.textContent = `Show ${occ.length - lim} more`; m.onclick = () => { expanded.add(kind); renderIssues(); }; wrap.append(m); }
+        k.append(wrap);
+        g.append(k);
+      });
+      box.append(g);
     });
+    $('p-issues').scrollTop = sc;
+  }
+
+  function renderPage() {
+    const pane = $('p-page');
+    const rows = pageAudit();
+    let html = '', sec = '';
+    rows.forEach(r => {
+      if (r.sec !== sec) { sec = r.sec; html += `<p class="sec">${esc(sec)}</p>`; }
+      html += `<div class="row"><span class="k2">${esc(r.k)}</span><span class="v"><span class="st ${r.st}"></span>${esc(r.v)}${r.hint ? `<small>${esc(r.hint)}</small>` : ''}</span></div>`;
+    });
+    const outline = issues.filter(i => i.kind === 'outline');
+    html += `<p class="sec">Heading outline · ${outline.length}<button class="eye" id="ol-eye" aria-pressed="${shown.headings}" title="Show heading outline on the page">◉</button></p><div class="ol" id="ol"></div>`;
+    if (!AXE) html += `<p class="sec">Contrast coverage</p><div class="row"><span class="k2">Checked</span><span class="v">${stats.checked} text blocks<small>${stats.skipped} skipped: text over images or gradients — check those by eye</small></span></div>`;
+    pane.innerHTML = html;
+    const ol = $('ol');
+    outline.forEach(is => {
+      const b = document.createElement('button');
+      b.style.paddingLeft = 6 + (is.lvl - 1) * 12 + 'px';
+      b.innerHTML = `<span>H${is.lvl}</span>`; b.append(is.msg);
+      b.onclick = () => focusIssue(is);
+      ol.append(b);
+    });
+    if (!outline.length) ol.innerHTML = '<p class="empty">No headings found.</p>';
+    $('ol-eye').onclick = () => { shown.headings = !shown.headings; $('ol-eye').setAttribute('aria-pressed', String(shown.headings)); issues.forEach(i => i.cat === 'headings' && i.m && i.m.classList.toggle('off', !shown.headings)); };
+  }
+
+  function renderPanel() { renderHeader(); renderIssues(); renderMap(); if (tab === 'page') renderPage(); if (!axeBusy) firstPaint = false; } // keep auto-opening until axe results are in
+
+  function setTab(t) {
+    tab = t;
+    ['issues', 'page', 'tools'].forEach(x => { $('t-' + x).setAttribute('aria-selected', String(x === t)); $('p-' + x).hidden = x !== t; });
+    if (t === 'page') renderPage();
   }
 
   function focusIssue(is) {
     if (!is.el) return;
+    if (!shown[is.cat]) { shown[is.cat] = true; renderPanel(); }
     is.el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    setTimeout(() => { render(); if (is.m) { is.m.classList.remove('off'); is.m.classList.add('flash'); } }, 450);
+    setTimeout(() => { renderMarkers(); if (is.m) is.m.classList.add('flash'); }, 450);
   }
 
   function report() {
     const real = issues.filter(i => i.sev !== 'info');
-    const lines = [`QA report: ${location.href}`, `${new Date().toISOString().slice(0, 10)} · ${real.filter(i => i.sev === 'error').length} errors, ${real.filter(i => i.sev === 'warn').length} warnings`, ''];
-    CATS.forEach(([k, label]) => {
-      const list = real.filter(i => i.cat === k);
+    const lines = [`QA report: ${location.href}`, `${new Date().toISOString().slice(0, 10)} · score ${score()}/100 · ${real.filter(i => i.sev === 'error').length} errors, ${real.filter(i => i.sev === 'warn').length} warnings${AXE ? ' · WCAG 2.2 A/AA via axe-core' : ''}`, ''];
+    CATS.forEach(([cat, label]) => {
+      const list = real.filter(i => i.cat === cat);
       if (!list.length) return;
-      lines.push(`## ${label} (${list.length})`);
-      list.forEach(i => lines.push(`- [${i.sev}] ${i.msg}${i.el ? `  \`${selector(i.el)}\`` : ''}${i.link ? `  ${i.link}` : ''}`));
-      lines.push('');
+      lines.push(`## ${label} (${list.length})`, '');
+      [...new Set(list.map(i => i.kind))].forEach(kind => {
+        const occ = list.filter(i => i.kind === kind), g = guideFor(kind);
+        lines.push(`### ${g ? g.t : occ[0].msg} ×${occ.length}${occ[0].axe ? ` (axe: ${kind})` : ''}`);
+        if (g) { lines.push(`Fix: ${g.fix}`); if (g.wf) lines.push(`Webflow: ${g.wf}`); if (g.wcag) lines.push(`Ref: ${g.wcag[0]} — ${g.wcag[1]}`); }
+        occ.forEach(i => lines.push(`- [${i.sev}] ${i.msg}${i.el ? `  \`${selector(i.el)}\`` : ''}`));
+        lines.push('');
+      });
     });
     return lines.join('\n');
   }
 
-  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); }
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
 
   async function copy() {
     const t = report();
     try { await navigator.clipboard.writeText(t); }
     catch { const ta = document.createElement('textarea'); ta.value = t; root.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-    toast('Report copied');
+    toast('Report copied — paste it into a ticket or an AI assistant');
   }
 
   let axeBusy = false;
   const run = async () => {
-    issues = scan(); render();
-    if (!AXE || axeBusy) return;
-    axeBusy = true; $('busy').textContent = 'Running WCAG checks (axe)…';
-    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); render(); } }
+    const withAxe = AXE && !axeBusy;
+    if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
+    issues = scan(); renderMarkers(); renderPanel();
+    if (!withAxe) return;
+    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); renderMarkers(); } }
     catch (e) { toast('axe failed: ' + e.message); }
-    axeBusy = false; $('busy').textContent = '';
+    axeBusy = false; $('busy').textContent = ''; if (host.isConnected) renderPanel();
   };
 
   // ---------- tools: zoom 400%, large text, text spacing ----------
@@ -402,15 +781,15 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
     throw e;
   });
   const later = () => setTimeout(run, 700); // let layout settle, then rescan (overflow at 320px = reflow failures)
-  function press(id, on) { tools[id] = on; $(id).setAttribute('aria-pressed', String(on)); }
+  function press(id, on) { tools[id] = on; $(id).setAttribute('aria-pressed', String(on)); renderHeader(); }
   async function toggleZoom() {
     const on = !tools.zoom;
-    try { const r = await ask({ type: 'zoom', on }); press('zoom', on); host.style.setProperty('--z', String(1 / (r.factor || 1))); toast(on ? 'Zoom 400% — rescanning' : 'Zoom reset'); later(); }
+    try { const r = await ask({ type: 'zoom', on }); press('zoom', on); host.style.setProperty('--z', String(1 / (r.factor || 1))); toast(on ? 'Zoom 400% — rescanning. Check Issues → Overflow & reflow' : 'Zoom reset'); later(); }
     catch (e) { toast('Zoom failed: ' + e.message); }
   }
   async function toggleBig() {
     const on = !tools.big;
-    try { await ask({ type: 'font', on }); press('big', on); toast(on ? 'Large text on (whole browser)' : 'Text size reset'); later(); }
+    try { await ask({ type: 'font', on }); press('big', on); toast(on ? 'Large text on (whole browser) — look for spilled or clipped text' : 'Text size reset'); later(); }
     catch (e) { toast('Text size failed: ' + e.message); }
   }
   const SPACING_ID = '__qa-overlay-spacing';
@@ -425,7 +804,10 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
     }
     press('spacing', on); toast(on ? 'Text spacing on — look for clipped or overlapping text' : 'Text spacing off'); later();
   }
-  const reflow = () => { clearTimeout(timer); timer = setTimeout(render, 200); };
+
+  const reflow = () => { clearTimeout(timer); timer = setTimeout(() => { renderMarkers(); renderMap(); }, 200); };
+  let sTick = false;
+  const onScroll = () => { if (sTick) return; sTick = true; requestAnimationFrame(() => { sTick = false; mapViewport(); }); };
   const onKey = e => { if (e.key === 'Escape') destroy(); };
   const ro = new ResizeObserver(reflow);
 
@@ -435,25 +817,30 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
     const sp = document.getElementById(SPACING_ID); if (sp) sp.remove();
     ro.disconnect();
     removeEventListener('resize', reflow);
+    removeEventListener('scroll', onScroll);
     removeEventListener('keydown', onKey, true);
     host.remove();
   }
 
   $('x').onclick = destroy;
   $('min').onclick = () => { const p = root.querySelector('.p'); const on = p.classList.toggle('min'); $('min').textContent = on ? '+' : '–'; $('min').setAttribute('aria-label', on ? 'Expand' : 'Collapse'); };
+  ['issues', 'page', 'tools'].forEach(t => ($('t-' + t).onclick = () => setTab(t)));
+  $('filters').onclick = e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; $('filters').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderIssues(); renderMap(); };
   $('spacing').onclick = toggleSpacing;
   if (EXT) { $('zoom').onclick = toggleZoom; $('big').onclick = toggleBig; }
   else {
     // not `disabled`: a dead grey button explains nothing — clicking it says what to do instead
     for (const id of ['zoom', 'big']) { $(id).classList.add('ext-only'); $(id).setAttribute('aria-disabled', 'true'); $(id).onclick = () => toast('Needs the extension: click the QA Overlay icon in the toolbar (or Alt+Shift+Q) instead of the bookmark'); }
-    $('mode').textContent = 'Bookmarklet: basic checks. The Chrome extension adds the full WCAG rule set (axe), Zoom 400% and Large text.';
+    $('mode').textContent = 'Bookmarklet mode: basic checks. The Chrome extension adds the full WCAG 2.2 rule set (axe), Zoom 400% and Large text.';
   }
   $('rescan').onclick = () => { run(); toast('Rescanned'); };
   $('copy').onclick = copy;
   addEventListener('resize', reflow);
+  addEventListener('scroll', onScroll, { passive: true });
+  $('map').onclick = e => { const r = $('map').getBoundingClientRect(); scrollTo({ top: ((e.clientY - r.top) / r.height) * document.documentElement.scrollHeight - innerHeight / 2, behavior: 'smooth' }); };
   addEventListener('keydown', onKey, true);
   ro.observe(document.body);
-  host.__qa = { destroy, scan, report, stats: () => stats };
+  host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit };
   run();
   if (innerWidth < 600) $('min').click(); // on phones the panel would cover the page — start collapsed, markers stay visible
 })();
