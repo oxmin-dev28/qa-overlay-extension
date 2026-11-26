@@ -1,11 +1,14 @@
 <!doctype html>
 <html data-wf-site="fixture">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title>
+<script src="/test/blocking-missing.js"></script>
+<style>@font-face{font-family:"Fixture Sans";src:url(/test/fixture-sans.ttf) format("truetype")}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization",}</script>
 <link rel="alternate" hreflang="en-UK" href="/uk"><link rel="alternate" hreflang="de" href="/de">
 <style>body{font:16px/1.5 system-ui;margin:0;padding:24px;background:#fff;color:#111}section{margin:32px 0}.wide{width:140vw;height:20px;background:#eee}.clip{overflow:hidden}.hero{background:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=) #000;color:#777;padding:20px}.dark{background:#222;padding:12px}</style>
 </head>
 <body>
+<div data-w-id="ix-hero" style="opacity:0;height:20px">Hero waiting for Interactions</div>
 <!-- expected: no lang (page error), no meta description (page warn) -->
 <h2>Section heading without an H1 first</h2>
 <h4 id="skip">Skipped level</h4>
@@ -59,7 +62,7 @@
 <div id="jsok" style="width:16px;height:16px;background:#0a0;position:relative"></div>
 <script>(function(){const bad=document.getElementById('jsbad'),ok=document.getElementById('jsok'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let t=0;(function f(){t++;bad.style.left=(t%200)+'px';if(!calm)ok.style.left=(t%200)+'px';requestAnimationFrame(f)})()})()</script>
 <!-- forms (expected: sends empty, accepts bad email, required unmarked, silent error, Webflow messages not announced) -->
-<form id="f-open" name="Open"><label for="f-mail">Email</label><input id="f-mail" name="email"><button>Send</button></form>
+<form id="f-open" name="Open" data-name="Email Form"><label for="f-mail">Email</label><input id="f-mail" name="email"><button>Send</button></form>
 <form id="f-req" name="Required"><label for="f-req-mail">Your email</label><input id="f-req-mail" type="email" required><p id="f-err" hidden style="color:#c00">Please fill in your email</p><button>Send</button></form>
 <script>document.getElementById('f-req-mail').addEventListener('invalid',()=>{document.getElementById('f-err').hidden=false})</script>
 <div class="w-form"><form id="f-ok" name="Fine"><label for="f-ok-mail">Email *</label><input id="f-ok-mail" type="email" required aria-describedby="f-ok-err"><p id="f-ok-err" role="alert"></p><button>Send</button></form><div class="w-form-done" style="display:none">Thank you!</div><div class="w-form-fail" role="alert" style="display:none">Oops</div></div>
@@ -77,6 +80,14 @@
 <div id="cookiebar" style="position:fixed;bottom:0;left:0;right:0;background:#fff;padding:8px">We use cookies. <button>Accept</button></div>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>
 <footer><p>© <span>2023</span> Fixture Inc.</p></footer>
+<!-- round 4 (expected: auto classes, long class chain, &zwj; paragraph, empty CMS field, two GTM containers, jQuery twice, YouTube player) -->
+<div class="div-block-12">Auto-named</div><p class="text-block-3">Auto-named too</p>
+<div class="card wide-card card-dark card-promo card-featured">Five combo classes</div>
+<div class="w-richtext"><p>Real paragraph</p><p>‍</p></div>
+<div class="w-dyn-list"><div class="w-dyn-items"><div class="w-dyn-item"><img class="w-dyn-bind-empty" alt="" style="width:40px;height:40px"></div></div></div>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-AAAA111"></script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-BBBB222"></script>
+<script src="/test/jquery-3.5.1.min.js"></script><script src="/test/jquery.min.js"></script>
+<iframe src="https://www.youtube.com/embed/xxxxxxxxxxx" title="Demo video" width="320" height="180"></iframe>
 <!-- traps: must NOT be reported -->
 <!-- trap: Webflow-style grid footer, every item placed explicitly, columns read row by row — focus order is fine -->
 <div id="gridfoot" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">

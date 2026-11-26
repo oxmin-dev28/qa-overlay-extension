@@ -107,6 +107,8 @@ function siteChecks(ok) {
     Object.values(by).filter(p => p.length > 1).forEach(p => out.push(['w', `Same ${label} on ${p.length} pages: ${p.slice(0, 4).join(', ')}${p.length > 4 ? '…' : ''}`]));
   };
   dupes('title', 'title'); dupes('desc', 'meta description');
+  const ogs = {}; ok.forEach(r => { if (r.sum.og) ogs[r.sum.og] = (ogs[r.sum.og] || 0) + 1; }); // one share image everywhere = CMS templates not bound
+  Object.entries(ogs).forEach(([img, n]) => { if (n > 2 && n >= ok.length / 2) out.push(['w', `Same share image on ${n} of ${ok.length} pages: ${img.split('/').pop().slice(0, 50)} — bind CMS templates to an image field`]); });
   if (site.from === 'sitemap.xml') { // orphans: in the sitemap, but no audited page links to them
     const linked = new Set(); ok.forEach(r => (r.sum.links || []).forEach(l => { if (norm(l) !== norm(new URL(r.url).pathname)) linked.add(norm(l)); }));
     const orphans = ok.map(r => norm(new URL(r.url).pathname)).filter(p => p !== '/' && !linked.has(p));
@@ -140,14 +142,14 @@ $('export').onclick = () => {
   if (!ok) return;
   const host = new URL(site.origin).host;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Site audit · ${esc(host)}</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#141413;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif}.w{max-width:980px;margin:0 auto;padding:40px 24px 64px}
-.k{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#77766f}h1{font-size:32px;letter-spacing:-.03em;margin:10px 0 4px}
-.hero{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin:24px 0;padding:24px;background:#0b0b0a;color:#f4f3ee;border-radius:18px}.hero b{font-size:84px;line-height:.8;font-weight:800;letter-spacing:-.06em;color:${score >= 90 ? '#d7ff3d' : score >= 60 ? '#ffb020' : '#ff5b4f'}}.hero p{margin:0;color:#a9a8a1;font:13px ui-monospace,Menlo,monospace}
-button{margin-left:auto;font:600 13px inherit;padding:10px 14px;border-radius:10px;border:0;background:#d7ff3d;cursor:pointer}
-h2{font-size:20px;border-bottom:2px solid #141413;padding-bottom:6px;margin-top:32px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:14px}td,th{padding:9px 12px;border-bottom:1px solid #eeede7;text-align:left;vertical-align:top}th{font:600 11px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.08em;color:#77766f}
-.e{color:#c0331f}.w2{color:#b26b00}small{color:#77766f}@media print{body{background:#fff}button{display:none}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+*{box-sizing:border-box}body{margin:0;background:#f8f8f9;color:#1b1b1f;font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}.w{max-width:980px;margin:0 auto;padding:40px 24px 64px}
+.k{font-size:13px;font-weight:500;color:#6f6f7a}h1{font-size:30px;font-weight:600;letter-spacing:-.025em;margin:8px 0 4px}
+.hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:24px 0;padding:20px 24px;background:#fff;color:#1b1b1f;border-radius:12px;box-shadow:0 0 0 1px rgb(0 0 0 / .07)}.hero b{font-size:48px;line-height:1;font-weight:600;letter-spacing:-.03em;color:${score >= 90 ? '#2b8a5e' : score >= 60 ? '#b86e00' : '#d93d42'}}.hero p{margin:0;color:#6f6f7a;font-size:13px}
+button{margin-left:auto;font:500 13px inherit;padding:9px 14px;border-radius:7px;border:0;background:#1b1b1f;color:#fff;cursor:pointer}
+h2{font-size:17px;font-weight:600;border-bottom:1px solid #e6e6ea;padding-bottom:8px;margin-top:32px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;font-size:14px;box-shadow:0 0 0 1px rgb(0 0 0 / .07)}td,th{padding:9px 12px;border-bottom:1px solid #efeff2;text-align:left;vertical-align:top}th{font-size:12px;font-weight:500;color:#6f6f7a}
+.e{color:#d93d42}.w2{color:#b86e00}small{color:#6f6f7a}@media print{body{background:#fff}button{display:none}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><div class="w"><p class="k">Site accessibility &amp; quality audit</p><h1>${esc(host)}</h1><p><small>${esc(new Date().toLocaleString())} · ${ok.length} pages · WCAG 2.2 A/AA via axe-core + quality checks</small></p>
-<div class="hero"><b>${score}</b><div><p style="color:#f4f3ee;font:700 20px -apple-system,system-ui,sans-serif">Average score</p><p>${total} issues across ${ok.length} pages</p></div><button onclick="print()">Save as PDF</button></div>
+<div class="hero"><b>${score}</b><div><p style="color:#1b1b1f;font-size:17px;font-weight:600">Average score</p><p>${total} issues across ${ok.length} pages</p></div><button onclick="print()">Save as PDF</button></div>
 <h2>Most common problems</h2><table><tr><th>Problem</th><th>Pages</th><th>Times</th></tr>${list.map(c => `<tr><td class="${c.sev === 'error' ? 'e' : 'w2'}">${esc(c.t)}</td><td>${c.pages} / ${ok.length}</td><td>${c.n}</td></tr>`).join('')}</table>
 ${checks.length ? `<h2>Site checks</h2><table>${checks.map(([sev, t]) => `<tr><td class="${sev === 'e' ? 'e' : 'w2'}">${esc(t)}</td></tr>`).join('')}</table>` : ''}
 <h2>Pages</h2><table><tr><th>Page</th><th>Score</th><th>Errors</th><th>Warnings</th><th>Top problems</th></tr>${ok.map(r => `<tr><td>${esc(path(r.url))}<br><small>${esc(r.sum.title)}</small></td><td><b>${r.sum.score}</b></td><td class="e">${r.sum.errors}</td><td class="w2">${r.sum.warns}</td><td><small>${esc(topOf(r.sum) || 'clean')}</small></td></tr>`).join('')}</table>

@@ -32,18 +32,18 @@ Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an 
 | Headings | Outline, no/extra H1, skipped levels, empty headings |
 | Images | Missing alt, files far bigger than displayed, no width/height (layout shift), big files without srcset |
 | Links & buttons | No accessible name, `href="#"`, links to `.webflow.io` from the live site, same text → different pages, **broken links (404), redirects, dead external domains** |
-| Forms | Placeholder-only fields, Webflow success/error messages that aren't announced, field text under 16 px on phones (iOS zoom) |
+| Forms | Placeholder-only fields, default "Email Form" name and messages, no reCAPTCHA / Turnstile / honeypot, Webflow success/error messages that aren't announced, field text under 16 px on phones (iOS zoom) |
 | Layout | Cut-off text, text spilling out, overlapping elements, tiny tap targets |
 | Keyboard | No visible focus (tested with real Tab presses, so :focus-visible styles count), focus on invisible elements, positive tabindex, missing or broken skip link, **Tab order that doesn't follow the layout** (CSS order, row-reverse, grid placement, absolute), **menus & modals** (focus moves in, Esc closes, focus returns, aria-expanded) |
 | Motion | CSS and script animations (GSAP, Interactions, marquees) that keep moving with reduced motion on, autoplay video with no pause |
-| Performance | **Slow LCP, layout shifts** — with the actual elements; a lazy-loaded LCP image |
+| Performance | **Slow LCP, layout shifts** — with the actual elements; a lazy-loaded LCP image, TTF/OTF fonts, no font-display: swap, too many font files, blocking scripts in head, jQuery twice, YouTube / Vimeo players loaded with the page |
 | Overflow & reflow | The exact element causing sideways scroll |
 | Leftover content | Webflow default copy, Lorem ipsum, an old © year |
-| Webflow | Empty CMS lists, classes nothing styles, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
+| Webflow | Empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, classes nothing styles, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
 | Design consistency | One-off font sizes, near-identical colours (#333 vs #343434) |
 | Console & network | Failed requests, http:// on https, **JS and console errors from the first byte** (Reload & scan) |
-| Privacy & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading while the cookie banner is still open; trackers with no banner at all |
-| Page & SEO | lang, title, description, og:image, favicon & webclip, JSON-LD that doesn't parse, duplicate ids, **hreflang, robots.txt, sitemap URLs, soft 404, slash duplicates** |
+| Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading while the cookie banner is still open; trackers with no banner at all; two GTM containers, page_view sent twice |
+| Page & SEO | lang, title, description, og:image, favicon & webclip, JSON-LD that doesn't parse, duplicate ids, **hreflang, robots.txt, sitemap URLs, soft 404, Webflow's default 404 text, style guide / `-copy` pages in the sitemap, slash duplicates** |
 
 **Tabs**
 
@@ -58,7 +58,7 @@ Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an 
   - **Zoom 400%**, **Large text**, **Text spacing** — the WCAG reflow, resize-text and spacing tests.
   - **User settings** — reduced motion, dark mode, Windows forced colors, print.
   - **Vision** — colour-blindness and blur simulation.
-  - **Whole site** — audits every page from the sitemap and builds one site report: duplicate titles and descriptions, pages nothing links to, http → https and www redirects, soft 404.
+  - **Whole site** — audits every page from the sitemap and builds one site report: duplicate titles and descriptions, one share image on every page, pages nothing links to, http → https and www redirects, soft 404.
 
 **Rescan vs Reload & scan** — *Rescan* checks the page as it is now (open menus, modals and form state stay, like axe DevTools). *Reload & scan* reloads and scans the fresh page: use it after publishing and for accurate LCP / layout shift. Shift-click bypasses the cache. If Chrome drops the tab access on reload, the icon shows ↻ — one click finishes the scan. *Reload & scan* also records console errors from the first byte (Chrome shows its debugging bar for a moment).
 
