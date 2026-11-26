@@ -48,6 +48,11 @@
 <style>#nofocus:focus,#nofocus:focus-visible{outline:none}</style>
 <a id="nofocus" href="/z">Link with focus removed</a>
 <a id="ghost" href="/g" style="opacity:0">Invisible tab stop</a>
+<a id="redir" href="/test">Directory link that redirects</a>
+<a id="deadext" href="https://qa-overlay-dead-domain.invalid/">Dead external</a>
+<button id="opendlg" aria-controls="dlg" aria-expanded="false" onclick="document.getElementById('dlg').hidden=false">Open dialog</button>
+<div id="dlg" role="dialog" aria-label="Demo" hidden style="padding:12px;border:1px solid #333"><button onclick="this.parentElement.hidden=true">Close</button></div>
+<script>setTimeout(()=>{const b=document.createElement('div');b.id='latebanner';b.style.cssText='height:80px;background:#fd0';b.textContent='Late banner';document.body.prepend(b)},400)</script>
 <!-- traps: must NOT be reported -->
 <p>Inline <a id="inlinelink" href="/y">link in text</a> is exempt from target size.</p>
 <div style="width:200px"><p id="wraps">Normal wrapping text that fits fine inside a narrow box because it wraps nicely.</p></div>

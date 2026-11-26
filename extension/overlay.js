@@ -1,5 +1,5 @@
 // QA Overlay — one-click accessibility and quality audit for any page.
-// Bookmarklet or Chrome extension: click once to scan, click again (or Esc) to remove.
+// Chrome extension content script: click the icon (or Alt+Shift+Q) to scan, again (or Esc) to remove.
 (() => {
   const ID = '__qa-overlay';
   // headless: injected by the site audit (report page) — scan and hand back a summary, no UI
@@ -126,6 +126,15 @@
     'focus-hidden': { t: 'Keyboard focus lands on something invisible', why: 'Tab stops on an element you can\'t see: a closed menu, a hidden slide, an off-screen link. Keyboard users get lost in the dark.', fix: 'Hide it properly when it\'s not shown: display: none, visibility: hidden or the inert attribute, not just opacity or moving it off-screen.', wf: 'For closed menus/modals: make the interaction set Display: none (not only opacity 0). Slider/tab content: let Webflow components handle it, don\'t fake them with opacity.', wcag: ['2.4.7 Focus Visible', W + 'focus-visible'] },
     'tabindex-positive': { t: 'Positive tabindex', why: 'tabindex above 0 forces a custom Tab order that rarely matches the page. Keyboard users jump around.', fix: 'Use tabindex="0" (or none) and fix the order in the DOM instead.', wf: 'Element settings → Custom attributes: remove tabindex or set it to 0. Reorder elements in the Navigator if needed.', wcag: ['2.4.3 Focus Order', W + 'focus-order'] },
     'motion-ignored': { t: 'Animation ignores reduced motion', why: 'People with vestibular disorders or migraines turn on "reduce motion". Movement that keeps playing can cause dizziness and nausea.', fix: 'Stop or simplify looping, sliding and parallax animations under @media (prefers-reduced-motion: reduce). Fades are fine; big movement and autoplay are not.', wf: 'Only CSS animations are detected here. With Reduced motion on, also watch your Interactions and GSAP by eye: anything that still slides, parallaxes or autoplays needs a reduced version (custom code under @media (prefers-reduced-motion: reduce), or gsap.matchMedia()).', wcag: ['2.3.3 Animation from Interactions', W + 'animation-from-interactions'] },
+    'link-broken': { t: 'Broken link', why: 'Visitors land on an error page. Search engines see a neglected site.', fix: 'Point the link to the right page, or remove it. Add a 301 redirect if the page moved.', wf: 'Select the link → Link settings → choose the page. Moved pages: Site settings → Publishing → 301 redirects.', wcag: null },
+    'link-redirect': { t: 'Link goes through a redirect', why: 'Every redirect adds a round trip before the page loads, and chains of them dilute SEO.', fix: 'Link straight to the final URL shown here.', wf: 'Link settings → pick the page itself instead of an old URL (common after renaming a page slug).', wcag: null },
+    'link-unreachable': { t: 'External site not reachable', why: 'The domain didn\'t answer at all — it may be gone, expired or blocking.', fix: 'Open it yourself; replace or remove the link if it\'s dead.', wf: null, wcag: null },
+    'lcp-slow': { t: 'Slow Largest Contentful Paint', why: 'The main content (usually the hero image or heading) appears late. Users leave, Google ranks lower.', fix: 'Make the LCP element small and early: compressed, correctly sized image, not lazy-loaded, few render-blocking scripts and fonts.', wf: 'Hero image → Image settings → Load: Eager (Webflow lazy-loads by default). Prefer an Image element over a background image (no responsive sizes for backgrounds). Move heavy embeds and scripts to the end of the body.', wcag: null },
+    'cls': { t: 'Layout shift while loading', why: 'Content jumps as the page loads: people lose their place or tap the wrong thing.', fix: 'Reserve space before things load: width/height or aspect-ratio on images and video, fixed space for embeds, no banners pushed in at the top after load, font-display with a matching fallback.', wf: 'Give images and video wrappers a fixed aspect ratio (Size → Aspect ratio, or an aspect-ratio utility class). Set a min height on CMS lists and embeds that fill in late.', wcag: null },
+    'dialog-focus': { t: 'Focus doesn\'t move into the dialog', why: 'Keyboard and screen reader users stay on the page behind the modal and can\'t reach it.', fix: 'When the dialog opens, move focus into it (close button or first field). Use role="dialog" and aria-modal="true".', wf: 'Webflow interactions don\'t move focus. Add a small script on the trigger: after opening, focus the close button. Add role and aria-modal as custom attributes on the modal.', wcag: ['2.4.3 Focus Order', W + 'focus-order'] },
+    'esc-close': { t: 'Esc doesn\'t close it', why: 'Esc is how keyboard users get out of menus and dialogs. Without it they can be stuck.', fix: 'Close the menu or dialog on Escape and return focus to the button that opened it.', wf: 'Add a keydown listener for Escape that triggers the same close action (e.g. clicks the close button). The Dropdown component already supports it.', wcag: ['2.1.2 No Keyboard Trap', W + 'no-keyboard-trap'] },
+    'focus-return': { t: 'Focus isn\'t returned after closing', why: 'After closing, keyboard users are thrown back to the top of the page.', fix: 'When the dialog closes, focus the button that opened it.', wf: 'In the close script, call .focus() on the trigger.', wcag: ['2.4.3 Focus Order', W + 'focus-order'] },
+    'expanded-state': { t: 'Toggle doesn\'t say it\'s open', why: 'Screen readers announce "collapsed" while the menu is open.', fix: 'Set aria-expanded="true" on the trigger when open and "false" when closed.', wf: 'Update aria-expanded in your open/close script. Webflow\'s Dropdown component does it for you.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
     'leftover': { t: 'Leftover placeholder text', why: 'Default copy on a live site looks unfinished and hurts trust.', fix: 'Replace with real copy or delete the element.', wf: 'Search the Navigator for the element. Also check component defaults and CMS items.', wcag: null },
     'meta-desc': { t: 'Missing meta description', why: 'Google writes its own snippet from random page text. Fewer clicks from search.', fix: 'Write 120–160 characters that sell the page.', wf: 'Pages panel → page settings (gear) → SEO settings → Meta description. CMS template: bind it to a field.', wcag: null },
     'dup-id': { t: 'Duplicate id', why: 'Labels, anchor links and ARIA references point to the first match only. The others break.', fix: 'Make every id unique, or drop it and style with classes.', wf: 'Element settings (D) → ID. Duplicates usually come from a copied element or an ID set inside a component used twice.', wcag: ['4.1.2 Name, Role, Value', W + 'name-role-value'] },
@@ -401,7 +410,7 @@
   // ---------- UI ----------
   const CATS = [
     ['contrast', 'Contrast'], ['images', 'Images'], ['links', 'Links & buttons'], ['forms', 'Forms'], ['headings', 'Headings'],
-    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
+    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
   ];
 
   // compact, serialisable summary of a run — used for "compared to last run" and the site audit
@@ -585,6 +594,16 @@ details.fix[open]>summary::before{content:"−"}
 .rd .lbl small{display:block;color:var(--mu);font:11px ui-monospace,Menlo,monospace}
 .rd.flag .lbl{color:#ff5b4f}
 .rd.lm{background:var(--s1)}
+.sub2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:8px;border-top:1px solid var(--ln);color:#d3d2cb;font-size:12.5px}
+.sub2 .hint{display:block;color:var(--mu);font-size:11px;margin-top:1px}
+.lnk{display:block;border:0;padding:3px 0;color:var(--li);font-size:12px;text-align:left;text-decoration:underline;text-underline-offset:2px}
+.shnote{color:var(--mu);font-size:12px;padding:6px 0 0}.shnote:empty{display:none}
+.sh{padding:10px 0;border-bottom:1px solid var(--ln)}
+.shl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:7px}
+.slk{border-left:3px solid #d0d0d0;padding:2px 0 2px 10px;background:#fff;color:#1d1c1d;border-radius:0 6px 6px 0;padding:8px 10px;display:grid;gap:2px}
+.slk .s1{font-size:12px}.slk .s2{color:#1264a3;font-weight:700;font-size:14px}.slk .s3{font-size:13px;color:#454245;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.slk img{max-width:100%;max-height:150px;border-radius:6px;margin-top:6px;object-fit:cover}
+.lin{background:#fff;color:#000000e6;border-radius:8px;overflow:hidden;border:1px solid #e0dfdc}.lin img{display:block;width:100%;aspect-ratio:1.91;object-fit:cover;background:#eee}.lin .l2{padding:8px 12px}.lin .l3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}.lin .l4{color:#00000099;font-size:12px}
+.tg{background:#2b5278;color:#fff;border-radius:12px;padding:8px 10px 8px 14px;position:relative;display:grid;gap:2px}.tg::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;border-radius:2px;background:#6ab3f3}.tg .t1{color:#6ab3f3;font-size:13px}.tg .t2{font-size:13px}.tg .t3{font-size:13px;opacity:.9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tg img{width:100%;border-radius:8px;margin-top:6px;max-height:180px;object-fit:cover}
 .toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;max-width:min(360px,calc((100vw - 32px * var(--z,1)) / var(--z,1)));background:#d7ff3d;color:#0a0a09;font:600 12.5px/1.35 -apple-system,system-ui,sans-serif;padding:11px 14px;border-radius:12px;box-shadow:0 12px 40px rgb(0 0 0 / .35);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
 .toast.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -605,7 +624,8 @@ details.fix[open]>summary::before{content:"−"}
         <div class="pane" id="p-page" role="tabpanel" hidden></div>
         <div class="pane" id="p-reader" role="tabpanel" hidden></div>
         <div class="pane" id="p-tools" role="tabpanel" hidden>
-          <div class="tool"><h3><span>Keyboard<small>WCAG 2.1.1 · 2.4.3 · 2.4.7</small></span><button class="act" id="kbrun">Run test</button></h3><p>Tabs through every focusable element: numbers the Tab order on the page, finds elements with no visible focus and focus that lands on something invisible.</p><p class="res" id="kbres"></p><label class="opt"><span>Show Tab order on the page</span><button class="sw" id="kbshow" aria-pressed="false" aria-label="Show Tab order"></button></label><p class="look"><b>Check by hand</b>open every menu and modal, press Tab 10 times: focus must stay inside, Esc must close it, focus must return to the button that opened it.</p></div>
+          <div class="tool"><h3><span>Keyboard<small>WCAG 2.1.1 · 2.4.3 · 2.4.7</small></span><button class="act" id="kbrun">Run test</button></h3><p>Tabs through every focusable element: numbers the Tab order on the page, finds elements with no visible focus and focus that lands on something invisible.</p><p class="res" id="kbres"></p><label class="opt"><span>Show Tab order on the page</span><button class="sw" id="kbshow" aria-pressed="false" aria-label="Show Tab order"></button></label><div class="sub2"><span>Menus & modals<small class="hint">opens each one: focus inside, Esc closes, focus returns, aria-expanded</small></span><button class="act" id="poprun">Test</button></div><p class="res" id="popres"></p><p class="look"><b>Check by hand</b>open every menu and modal, press Tab 10 times: focus must stay inside, Esc must close it, focus must return to the button that opened it.</p></div>
+          <div class="tool"><h3><span>Links<small>404 · REDIRECTS · DEAD DOMAINS</small></span><button class="act" id="lkrun">Check links</button></h3><p>Checks every link on the page. Your own pages: status and redirects. External sites: whether the domain answers at all.</p><p class="res" id="lkres"></p></div>
           <div class="tool"><h3><span>Breakpoints<small>1440 · 991 · 767 · 479</small></span><button class="act" id="bprun">Run sweep</button></h3><p>Scans the page at each Webflow breakpoint using this tab's zoom — media queries respond exactly as on a real screen of that width. Only this tab changes.</p><div id="bpres"></div></div>
           <div class="tool"><h3><span>Zoom 400%<small>WCAG 1.4.10 REFLOW</small></span><button class="sw" id="zoom" aria-pressed="false" aria-label="Zoom 400%"></button></h3><p>Real browser zoom on this tab — a 1280 px window becomes 320 px wide — then a rescan.</p><p class="look"><b>Look for</b>new items under Overflow and Layout, cut-off text, a menu you can't open.</p></div>
           <div class="tool"><h3><span>Large text<small>WCAG 1.4.4 RESIZE TEXT</small></span><button class="sw" id="big" aria-pressed="false" aria-label="Large text"></button></h3><p>Chrome's own "Large" font size, 20 px instead of 16. Moves em-based breakpoints too, like for real users. Only this tab; resets when you leave the page. Chrome shows a "debugging" bar while it's on.</p><p class="look"><b>Look for</b>text spilling out of buttons and cards, clipped headings, fixed-height boxes.</p></div>
@@ -806,6 +826,7 @@ details.fix[open]>summary::before{content:"−"}
       ol.append(b);
     });
     if (!outline.length) ol.innerHTML = '<p class="empty">No headings found.</p>';
+    renderExtras(pane);
     $('ol-eye').onclick = () => { shown.headings = !shown.headings; $('ol-eye').setAttribute('aria-pressed', String(shown.headings)); issues.forEach(i => i.cat === 'headings' && i.m && i.m.classList.toggle('off', !shown.headings)); };
   }
 
@@ -856,7 +877,7 @@ details.fix[open]>summary::before{content:"−"}
   const run = async () => {
     const withAxe = AXE && !axeBusy;
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
-    issues = scan().concat(kbd.issues.filter(i => i.el.isConnected)); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
+    issues = scan().concat(kbd.issues, links.issues, pop.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues()); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
     if (!withAxe) return;
     try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); renderMarkers(); } }
     catch (e) { toast('axe failed: ' + e.message); }
@@ -1210,10 +1231,159 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     $('siterun').disabled = false;
   }
 
+
+  // ---------- broken links ----------
+  let links = { issues: [], ran: false };
+  async function linkCheck() {
+    const first = new Map();
+    document.querySelectorAll('a[href]').forEach(a => { if (mine(a)) return; const h = a.href.split('#')[0]; if (/^https?:/.test(h) && !first.has(h)) first.set(h, a); });
+    const hrefs = [...first.keys()].slice(0, 300), out = [];
+    let i = 0, done = 0;
+    const rel = h => short(h.replace(location.origin, '') || '/', 48);
+    const one = async h => {
+      const el = first.get(h), same = new URL(h).origin === location.origin;
+      try {
+        if (same) {
+          let r = await fetch(h, { method: 'HEAD', redirect: 'manual', credentials: 'same-origin' });
+          if (r.status === 405 || r.status === 501) r = await fetch(h, { redirect: 'manual', credentials: 'same-origin' }); // server refuses HEAD
+          if (r.type === 'opaqueredirect') {
+            const f = await fetch(h, { method: 'HEAD', credentials: 'same-origin' }).catch(() => null);
+            if (f && f.status >= 400) out.push({ cat: 'links', sev: 'error', el, msg: `${rel(h)} redirects to a ${f.status}`, tag: String(f.status), kind: 'link-broken' });
+            else out.push({ cat: 'links', sev: 'warn', el, msg: `${rel(h)} → ${f ? rel(f.url) : 'another URL'}`, tag: 'redirect', kind: 'link-redirect' });
+          } else if (r.status >= 400) out.push({ cat: 'links', sev: 'error', el, msg: `${r.status} · ${rel(h)}`, tag: String(r.status), kind: 'link-broken' });
+        } else if (EXT) {
+          const r = await ask({ type: 'ping', url: h });
+          if (!r.ok) out.push({ cat: 'links', sev: 'warn', el, msg: `Can't reach ${short(h.replace(/^https?:\/\//, ''), 48)}`, tag: 'dead?', kind: 'link-unreachable' });
+        }
+      } catch (e) { if (same) out.push({ cat: 'links', sev: 'error', el, msg: `Doesn't load · ${rel(h)}`, tag: '×', kind: 'link-broken' }); }
+      $('lkres').textContent = `Checked ${++done} of ${hrefs.length}…`;
+    };
+    const worker = async () => { while (i < hrefs.length) await one(hrefs[i++]); };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    const ext = hrefs.filter(h => new URL(h).origin !== location.origin).length;
+    return { issues: out, ran: true, checked: hrefs.length, ext };
+  }
+  async function runLinks() {
+    $('lkrun').disabled = true;
+    links = await linkCheck();
+    issues = issues.filter(i => !/^link-(broken|redirect|unreachable)$/.test(i.kind)).concat(links.issues);
+    const b = links.issues.filter(i => i.kind === 'link-broken').length, r = links.issues.filter(i => i.kind === 'link-redirect').length, u = links.issues.filter(i => i.kind === 'link-unreachable').length;
+    $('lkres').textContent = `${links.checked} links · ${b} broken · ${r} redirects${EXT ? ` · ${u} unreachable` : links.ext ? ` · ${links.ext} external not checked (needs the extension)` : ''}`;
+    $('lkrun').disabled = false; renderMarkers(); renderPanel();
+    toast(links.issues.length ? 'Link problems added under Issues → Links & buttons' : 'All links answer fine');
+  }
+
+  // ---------- menus & modals ----------
+  let pop = { issues: [], ran: false };
+  const TRIGGERS = '[aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded], [aria-controls], .w-nav-button, .w-dropdown-toggle, .w-lightbox, [data-modal-open], [data-open-modal], [data-modal-trigger]';
+  const OPENED = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog[open], .w-nav-overlay, .w-dropdown-list.w--open, .w-lightbox-backdrop, [role="menu"], [role="listbox"]';
+  const shown2 = el => vis(el) && effOpacity(el);
+  const openSet = () => new Set([...document.querySelectorAll(OPENED)].filter(e => !mine(e) && shown2(e)));
+  const esc27 = () => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }));
+  async function popupTest() {
+    // never click real navigation, tabs or slider arrows
+    const triggers = [...document.querySelectorAll(TRIGGERS)].filter(el => !mine(el) && vis(el) && !el.matches('[role="tab"], [class*="w-slider-"]') && !(el.tagName === 'A' && el.getAttribute('href') && !/^#/.test(el.getAttribute('href')))).slice(0, 12);
+    const out = [], sx = scrollX, sy = scrollY;
+    let tested = 0;
+    for (const t of triggers) {
+      const before = openSet(), expBefore = t.getAttribute('aria-expanded'), name = short(accName(t) || t.tagName.toLowerCase(), 30);
+      t.focus({ preventScroll: true }); t.click(); await wait(700);
+      const opened = [...openSet()].filter(e => !before.has(e));
+      const ctrl = t.getAttribute('aria-controls') && document.getElementById(t.getAttribute('aria-controls'));
+      if (ctrl && shown2(ctrl) && !opened.includes(ctrl)) opened.unshift(ctrl);
+      if (!opened.length) continue; // opened nothing we can recognise — not a popup trigger
+      tested++;
+      const box = opened[0], isDialog = box.matches('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, .w-lightbox-backdrop');
+      if (expBefore !== null && t.getAttribute('aria-expanded') !== 'true') out.push({ cat: 'keyboard', sev: 'warn', el: t, msg: `"${name}" opens something, aria-expanded stays "${t.getAttribute('aria-expanded')}"`, tag: 'expanded?', kind: 'expanded-state' });
+      if (isDialog && !box.contains(document.activeElement)) out.push({ cat: 'keyboard', sev: 'error', el: t, msg: `Focus stays behind the dialog opened by "${name}"`, tag: 'focus?', kind: 'dialog-focus' });
+      esc27(); await wait(600);
+      const stillOpen = shown2(box) && (!box.classList.contains('w-dropdown-list') || box.classList.contains('w--open'));
+      if (stillOpen) {
+        out.push({ cat: 'keyboard', sev: isDialog ? 'error' : 'warn', el: t, msg: `Esc doesn't close what "${name}" opens`, tag: 'Esc', kind: 'esc-close' });
+        t.click(); await wait(600); // put the page back the way it was
+        if (shown2(box)) { const c = box.querySelector('[aria-label*="close" i], [class*="close"]') || [...box.querySelectorAll('button, a, [role="button"]')].find(b => /^(close|×|✕|x)$/i.test(text(b))); if (c) { c.click(); await wait(500); } }
+      } else if (isDialog && document.activeElement !== t) out.push({ cat: 'keyboard', sev: 'warn', el: t, msg: `Focus doesn't return to "${name}" after closing`, tag: 'return?', kind: 'focus-return' });
+    }
+    scrollTo(sx, sy);
+    return { issues: out, ran: true, tested, found: triggers.length };
+  }
+  async function runPopups() {
+    $('poprun').disabled = true; $('popres').textContent = 'Opening menus and dialogs…';
+    pop = await popupTest();
+    issues = issues.filter(i => !['expanded-state', 'dialog-focus', 'esc-close', 'focus-return'].includes(i.kind)).concat(pop.issues);
+    $('popres').textContent = `${pop.found} possible triggers · ${pop.tested} opened something · ${pop.issues.length} problems`;
+    $('poprun').disabled = false; renderMarkers(); renderPanel();
+    toast(pop.tested ? (pop.issues.length ? 'Menu/modal problems added under Issues → Keyboard' : 'Menus and dialogs behave — still try Tab inside them by hand') : 'No menus or dialogs recognised on this page');
+  }
+
+  // ---------- Core Web Vitals of this visit ----------
+  const perf = { lcp: null, shifts: [] };
+  let perfTimer;
+  const refreshPerf = () => { clearTimeout(perfTimer); perfTimer = setTimeout(() => { if (!host.isConnected) return; issues = issues.filter(i => i.cat !== 'performance').concat(perfIssues()); renderMarkers(); renderPanel(); }, 300); };
+  try {
+    new PerformanceObserver(l => { const e = l.getEntries(); perf.lcp = e[e.length - 1]; refreshPerf(); }).observe({ type: 'largest-contentful-paint', buffered: true });
+    new PerformanceObserver(l => { l.getEntries().forEach(e => { if (!e.hadRecentInput) perf.shifts.push(e); }); refreshPerf(); }).observe({ type: 'layout-shift', buffered: true });
+  } catch (e) { /* older browser */ }
+  const lcpEl = () => perf.lcp && perf.lcp.element && perf.lcp.element.isConnected ? perf.lcp.element : null;
+  const clsTotal = () => perf.shifts.reduce((s, e) => s + e.value, 0);
+  function shiftNodes() {
+    const by = new Map();
+    perf.shifts.forEach(e => (e.sources || []).forEach(src => { let n = src.node; if (n && n.nodeType === 3) n = n.parentElement; if (n && n.nodeType === 1 && n.isConnected && !mine(n)) by.set(n, (by.get(n) || 0) + e.value); }));
+    return [...by].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }
+  function perfIssues() {
+    const out = [], t = perf.lcp && perf.lcp.startTime, el = lcpEl();
+    if (t > 2500) out.push({ cat: 'performance', sev: t > 4000 ? 'error' : 'warn', el, msg: `Largest paint after ${(t / 1000).toFixed(1)} s (good: under 2.5 s)${el ? '' : ' — element no longer on the page'}`, tag: 'LCP ' + (t / 1000).toFixed(1) + 's', kind: 'lcp-slow' });
+    const cls = clsTotal();
+    if (cls > 0.1) {
+      const nodes = shiftNodes();
+      nodes.forEach(([n, v]) => out.push({ cat: 'performance', sev: cls > 0.25 ? 'error' : 'warn', el: n, msg: `Moved while loading (${v.toFixed(3)} of page CLS ${cls.toFixed(2)})`, tag: 'shift', kind: 'cls' }));
+      if (!nodes.length) out.push({ cat: 'performance', sev: 'warn', el: null, msg: `Page CLS ${cls.toFixed(2)} (good: under 0.1)`, kind: 'cls' });
+    }
+    return out;
+  }
+
+  // ---------- Page tab extras: vitals + share preview ----------
+  function shareData() {
+    const m = (a, n) => ((document.querySelector(`meta[${a}="${n}"]`) || {}).content || '').trim();
+    const img = m('property', 'og:image') || m('name', 'twitter:image');
+    let abs = ''; try { abs = img ? new URL(img, location.href).href : ''; } catch (e) { abs = ''; }
+    return { title: m('property', 'og:title') || m('name', 'twitter:title') || document.title.trim(), desc: m('property', 'og:description') || m('name', 'twitter:description') || m('name', 'description'),
+      img: abs, site: m('property', 'og:site_name') || location.hostname.replace(/^www\./, ''), host: location.hostname.replace(/^www\./, ''), ogTitle: !!m('property', 'og:title'), ogImg: !!m('property', 'og:image') };
+  }
+  function renderExtras(pane) {
+    const t = perf.lcp ? perf.lcp.startTime / 1000 : null, cls = clsTotal(), el = lcpEl(), nodes = shiftNodes();
+    const st = (v, good, ok) => v === null ? 'info' : v <= good ? 'ok' : v <= ok ? 'warn' : 'bad';
+    const sec = document.createElement('div');
+    sec.innerHTML = `<p class="sec">Core Web Vitals · this visit</p>
+      <div class="row"><span class="k2">LCP</span><span class="v"><span class="st ${st(t, 2.5, 4)}"></span>${t === null ? 'not measured' : t.toFixed(2) + ' s'}<small>Largest paint · good under 2.5 s · your connection and cache</small><button class="lnk" id="lcpgo"${el ? '' : ' hidden'}>Show the LCP element</button></span></div>
+      <div class="row"><span class="k2">CLS</span><span class="v"><span class="st ${st(cls, 0.1, 0.25)}"></span>${cls.toFixed(3)}<small>Layout shift · good under 0.1 · ${nodes.length ? 'elements that moved:' : 'nothing moved'}</small><span id="clsl"></span></span></div>`;
+    pane.append(sec);
+    if (el) sec.querySelector('#lcpgo').onclick = () => focusEl(el);
+    nodes.forEach(([n, v]) => { const b = document.createElement('button'); b.className = 'lnk'; b.textContent = `${selector(n)} · ${v.toFixed(3)}`; b.onclick = () => focusEl(n); sec.querySelector('#clsl').append(b); });
+
+    const d = shareData();
+    const sh = document.createElement('div');
+    sh.innerHTML = `<p class="sec">Share preview</p><p class="shnote" id="shnote">${d.ogImg && d.ogTitle ? '' : 'No og:' + (d.ogTitle ? 'image' : d.ogImg ? 'title' : 'title or og:image') + ' — apps fall back to guesses.'}</p>
+      <div class="sh"><p class="shl">Slack</p><div class="slk"><b class="s1"></b><a class="s2"></a><p class="s3"></p><img class="s4" alt=""></div></div>
+      <div class="sh"><p class="shl">LinkedIn</p><div class="lin"><img class="l1" alt=""><div class="l2"><b class="l3"></b><small class="l4"></small></div></div></div>
+      <div class="sh"><p class="shl">Telegram</p><div class="tg"><b class="t1"></b><b class="t2"></b><p class="t3"></p><img class="t4" alt=""></div></div>`;
+    pane.append(sh);
+    const set = (c, v) => sh.querySelectorAll(c).forEach(e => (e.textContent = v));
+    set('.s1', d.site); set('.s2', d.title); set('.s3', d.desc); set('.l3', d.title); set('.l4', d.host); set('.t1', d.site); set('.t2', d.title); set('.t3', d.desc);
+    sh.querySelectorAll('img').forEach(i => { if (d.img) i.src = d.img; else i.remove(); });
+    if (d.img) {
+      const probe = new Image();
+      probe.onload = () => { const w = probe.naturalWidth, h = probe.naturalHeight, ok = w >= 1200 && h >= 600; sh.querySelector('#shnote').textContent = `Image ${w}×${h}${ok ? ' ✓' : ' — use 1200×630 so it stays sharp in every app'}`; };
+      probe.onerror = () => { sh.querySelector('#shnote').textContent = 'og:image doesn’t load — apps will show no image.'; };
+      probe.src = d.img;
+    }
+  }
+
   const reflow = () => { clearTimeout(timer); timer = setTimeout(() => { renderMarkers(); renderMap(); renderTabs(); }, 200); };
   let sTick = false;
   const onScroll = () => { if (sTick) return; sTick = true; requestAnimationFrame(() => { sTick = false; mapViewport(); }); };
-  const onKey = e => { if (e.key === 'Escape') destroy(); };
+  const onKey = e => { if (e.key === 'Escape' && e.isTrusted) destroy(); }; // the menus & modals test sends synthetic Esc — that must not close us
   const ro = new ResizeObserver(reflow);
 
   function destroy() {
@@ -1233,6 +1403,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   $('min').onclick = () => { const p = root.querySelector('.p'); const on = p.classList.toggle('min'); $('min').textContent = on ? '+' : '–'; $('min').setAttribute('aria-label', on ? 'Expand' : 'Collapse'); };
   ['issues', 'page', 'reader', 'tools'].forEach(t => ($('t-' + t).onclick = () => setTab(t)));
   $('kbrun').onclick = runKeyboard;
+  $('lkrun').onclick = runLinks;
+  $('poprun').onclick = runPopups;
   $('kbshow').onclick = () => { if (!kbd.ran) return runKeyboard(); showTabs = !showTabs; $('kbshow').setAttribute('aria-pressed', String(showTabs)); renderTabs(); };
   ['motion', 'dark', 'forced', 'print'].forEach(k => ($('m-' + k).onclick = () => (EXT ? toggleMedia(k) : toast('Needs the extension: a bookmarklet can’t emulate user settings'))));
   if (!EXT) ['motion', 'dark', 'forced', 'print'].forEach(k => $('m-' + k).classList.add('ext-only'));

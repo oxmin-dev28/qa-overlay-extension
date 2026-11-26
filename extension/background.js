@@ -60,6 +60,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'font') { await setTabFont(tab.id, msg.on); reply({ ok: true }); }
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
     else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }
+    else if (msg.type === 'ping') { // external link: does the domain answer at all? (no host access needed with no-cors)
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+      try { await fetch(msg.url, { method: 'HEAD', mode: 'no-cors', signal: ctl.signal, credentials: 'omit' }); reply({ ok: true }); } catch (e) { reply({ ok: false }); } finally { clearTimeout(timer); }
+    }
     else if (msg.type === 'capture') reply({ dataUrl: await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 72 }) });
     else if (msg.type === 'siteAudit') {
       await chrome.storage.session.set({ site: { origin: msg.origin, urls: msg.urls, from: msg.from, startedAt: Date.now() } });
