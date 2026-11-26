@@ -53,6 +53,9 @@
 <button id="opendlg" aria-controls="dlg" aria-expanded="false" onclick="document.getElementById('dlg').hidden=false">Open dialog</button>
 <div id="dlg" role="dialog" aria-label="Demo" hidden style="padding:12px;border:1px solid #333"><button onclick="this.parentElement.hidden=true">Close</button></div>
 <script>setTimeout(()=>{const b=document.createElement('div');b.id='latebanner';b.style.cssText='height:80px;background:#fd0';b.textContent='Late banner';document.body.prepend(b)},400)</script>
+<div id="jsbad" style="width:16px;height:16px;background:#c00;position:relative"></div>
+<div id="jsok" style="width:16px;height:16px;background:#0a0;position:relative"></div>
+<script>(function(){const bad=document.getElementById('jsbad'),ok=document.getElementById('jsok'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let t=0;(function f(){t++;bad.style.left=(t%200)+'px';if(!calm)ok.style.left=(t%200)+'px';requestAnimationFrame(f)})()})()</script>
 <!-- traps: must NOT be reported -->
 <button id="acc" aria-expanded="false" aria-controls="accp" onclick="const p=document.getElementById('accp');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden))">Accordion question</button>
 <div id="accp" hidden>Accordion answer in the page flow — Esc is not required.</div>

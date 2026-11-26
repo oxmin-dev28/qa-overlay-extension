@@ -125,7 +125,7 @@
     'focus-indicator': { t: 'No visible focus', why: 'Keyboard users can\'t see where they are on the page. Tab and they are lost.', fix: 'Give every link, button and field a clear :focus-visible style: outline or ring with 3:1 contrast. Never outline: none without a replacement.', wf: 'Select the element → state dropdown (top of Style panel) → Focused (Keyboard) → add an outline or box shadow. Do it once on the base class or on "All Links".', wcag: ['2.4.7 Focus Visible', W + 'focus-visible'] },
     'focus-hidden': { t: 'Keyboard focus lands on something invisible', why: 'Tab stops on an element you can\'t see: a closed menu, a hidden slide, an off-screen link. Keyboard users get lost in the dark.', fix: 'Hide it properly when it\'s not shown: display: none, visibility: hidden or the inert attribute, not just opacity or moving it off-screen.', wf: 'For closed menus/modals: make the interaction set Display: none (not only opacity 0). Slider/tab content: let Webflow components handle it, don\'t fake them with opacity.', wcag: ['2.4.7 Focus Visible', W + 'focus-visible'] },
     'tabindex-positive': { t: 'Positive tabindex', why: 'tabindex above 0 forces a custom Tab order that rarely matches the page. Keyboard users jump around.', fix: 'Use tabindex="0" (or none) and fix the order in the DOM instead.', wf: 'Element settings → Custom attributes: remove tabindex or set it to 0. Reorder elements in the Navigator if needed.', wcag: ['2.4.3 Focus Order', W + 'focus-order'] },
-    'motion-ignored': { t: 'Animation ignores reduced motion', why: 'People with vestibular disorders or migraines turn on "reduce motion". Movement that keeps playing can cause dizziness and nausea.', fix: 'Stop or simplify looping, sliding and parallax animations under @media (prefers-reduced-motion: reduce). Fades are fine; big movement and autoplay are not.', wf: 'Only CSS animations are detected here. With Reduced motion on, also watch your Interactions and GSAP by eye: anything that still slides, parallaxes or autoplays needs a reduced version (custom code under @media (prefers-reduced-motion: reduce), or gsap.matchMedia()).', wcag: ['2.3.3 Animation from Interactions', W + 'animation-from-interactions'] },
+    'motion-ignored': { t: 'Animation ignores reduced motion', why: 'People with vestibular disorders or migraines turn on "reduce motion". Movement that keeps playing can cause dizziness and nausea.', fix: 'Stop or simplify looping, sliding and parallax animations under @media (prefers-reduced-motion: reduce). Fades are fine; big movement and autoplay are not.', wf: 'Many scripts read the setting only at page load: turn Reduced motion on, then Reload & scan (the setting stays on). Anything still moving needs a reduced version: custom code under @media (prefers-reduced-motion: reduce), or gsap.matchMedia() for GSAP. Scroll-driven Interactions only move when you scroll — check those by hand.', wcag: ['2.3.3 Animation from Interactions', W + 'animation-from-interactions'] },
     'link-broken': { t: 'Broken link', why: 'Visitors land on an error page. Search engines see a neglected site.', fix: 'Point the link to the right page, or remove it. Add a 301 redirect if the page moved.', wf: 'Select the link → Link settings → choose the page. Moved pages: Site settings → Publishing → 301 redirects.', wcag: null },
     'link-redirect': { t: 'Link goes through a redirect', why: 'Every redirect adds a round trip before the page loads, and chains of them dilute SEO.', fix: 'Link straight to the final URL shown here.', wf: 'Link settings → pick the page itself instead of an old URL (common after renaming a page slug).', wcag: null },
     'link-unreachable': { t: 'External site not reachable', why: 'The domain didn\'t answer at all — it may be gone, expired or blocking.', fix: 'Open it yourself; replace or remove the link if it\'s dead.', wf: null, wcag: null },
@@ -632,7 +632,7 @@ details.fix[open]>summary::before{content:"−"}
           <div class="tool"><h3><span>Large text<small>WCAG 1.4.4 RESIZE TEXT</small></span><button class="sw" id="big" aria-pressed="false" aria-label="Large text"></button></h3><p>Chrome's own "Large" font size, 20 px instead of 16. Moves em-based breakpoints too, like for real users. Only this tab; resets when you leave the page. Chrome shows a "debugging" bar while it's on.</p><p class="look"><b>Look for</b>text spilling out of buttons and cards, clipped headings, fixed-height boxes.</p></div>
           <div class="tool"><h3><span>Text spacing<small>WCAG 1.4.12 TEXT SPACING</small></span><button class="sw" id="spacing" aria-pressed="false" aria-label="Text spacing"></button></h3><p>Line height 1.5, letter spacing 0.12em, word spacing 0.16em, 2em after paragraphs.</p><p class="look"><b>Look for</b>overlapping or cut-off text in nav, buttons and fixed-height cards.</p></div>
           <div class="tool"><h3><span>User settings<small>THIS TAB ONLY</small></span></h3><p>Emulates settings real users switch on, then rescans.</p>
-            <label class="opt"><span>Reduced motion<small class="hint">prefers-reduced-motion · lists CSS animations that keep playing</small></span><button class="sw" id="m-motion" aria-pressed="false" aria-label="Reduced motion"></button></label>
+            <label class="opt"><span>Reduced motion<small class="hint">prefers-reduced-motion · lists CSS and script animations that keep moving; then Reload &amp; scan</small></span><button class="sw" id="m-motion" aria-pressed="false" aria-label="Reduced motion"></button></label>
             <label class="opt"><span>Dark mode<small class="hint">prefers-color-scheme · does anything turn unreadable?</small></span><button class="sw" id="m-dark" aria-pressed="false" aria-label="Dark mode"></button></label>
             <label class="opt"><span>Forced colors<small class="hint">Windows high contrast · icons and buttons often vanish</small></span><button class="sw" id="m-forced" aria-pressed="false" aria-label="Forced colors"></button></label>
             <label class="opt"><span>Print<small class="hint">how the page prints or saves as PDF</small></span><button class="sw" id="m-print" aria-pressed="false" aria-label="Print"></button></label>
@@ -880,7 +880,7 @@ details.fix[open]>summary::before{content:"−"}
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
     issues = scan().concat(kbd.issues, links.issues, pop.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues()); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
     if (!withAxe) return;
-    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
+    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); if (motionTest) { const mv = (await motionSample()).filter(m => !issues.some(i => i.kind === 'motion-ignored' && i.el && (i.el === m.el || m.el.contains(i.el)))); issues = issues.concat(mv); } if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
     catch (e) { toast('axe failed: ' + e.message); }
     axeBusy = false; $('busy').textContent = ''; if (host.isConnected) { renderPanel(); compareAndSave(); }
   };
@@ -1076,6 +1076,19 @@ details.fix[open]>summary::before{content:"−"}
       renderHeader(); later();
       toast(next[k] ? ({ motion: 'Reduced motion on — running CSS animations show up under Motion. Watch JS animations by eye', dark: 'Dark mode on — look for unreadable text and invisible logos', forced: 'Forced colors on — look for missing icons, borders and focus', print: 'Print view on — this is roughly what a PDF/print looks like' })[k] : 'Back to normal');
     } catch (e) { toast('Emulation failed: ' + e.message); }
+  }
+
+  // JS animations (GSAP, Webflow Interactions, marquees, autoplay sliders) don't show up in getAnimations():
+  // sample what's on screen twice and list what moved by itself — no scroll, no input in between.
+  async function motionSample() {
+    const els = [...document.body.querySelectorAll('*')].filter(el => !mine(el) && el.getBoundingClientRect().height > 4 && vis(el)).slice(0, 2500);
+    const read = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return [cs.transform, cs.opacity, Math.round(r.left), Math.round(r.top + scrollY)].join('|'); };
+    const y0 = scrollY, a = els.map(read);
+    await wait(900);
+    if (Math.abs(scrollY - y0) > 2) return []; // the user scrolled: can't tell apart
+    const moved = els.filter((el, i) => read(el) !== a[i]);
+    const top = moved.filter(el => !moved.some(o => o !== el && o.contains(el))).slice(0, 12); // outermost moving element only
+    return top.map(el => ({ cat: 'motion', sev: 'warn', el, msg: 'Moves by itself (script animation) with reduced motion on', tag: 'moving', kind: 'motion-ignored' }));
   }
 
   // ---------- vision simulation (this page only) ----------
@@ -1446,13 +1459,22 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     $('mode').textContent = 'Bookmarklet mode: basic checks. The Chrome extension adds the full WCAG 2.2 rule set (axe), Zoom 400% and Large text.';
   }
   $('rescan').onclick = () => { run(); toast('Rescanned — current state of the page'); };
-  $('reload').onclick = e => ask({ type: 'reloadScan', hard: e.shiftKey }).catch(err => toast('Reload failed: ' + err.message)); // Shift-click = bypass cache
+  $('reload').onclick = e => ask({ type: 'reloadScan', hard: e.shiftKey, keep: mediaOn() || tools.big }).catch(err => toast('Reload failed: ' + err.message)); // Shift-click = bypass cache
   $('copy').onclick = copy;
   addEventListener('resize', reflow);
   addEventListener('scroll', onScroll, { passive: true });
   $('map').onclick = e => { const r = $('map').getBoundingClientRect(); scrollTo({ top: ((e.clientY - r.top) / r.height) * document.documentElement.scrollHeight - innerHeight / 2, behavior: 'smooth' }); };
   addEventListener('keydown', onKey, true);
   ro.observe(document.body);
+  if (EXT) ask({ type: 'mediaState' }).then(r => { // after "Reload & scan" the settings are still on — show it
+    if (r.font) press('big', true);
+    if (r.req) {
+      const f = n => r.req.features.some(x => x.name === n);
+      Object.assign(media, { motion: f('prefers-reduced-motion'), dark: f('prefers-color-scheme'), forced: f('forced-colors'), print: !!r.req.print });
+      motionTest = media.motion; Object.keys(media).forEach(x => $('m-' + x).setAttribute('aria-pressed', String(media[x])));
+      renderHeader(); if (motionTest) later();
+    }
+  }).catch(() => {});
   host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit };
   run();
   if (innerWidth < 600) $('min').click(); // on phones the panel would cover the page — start collapsed, markers stay visible

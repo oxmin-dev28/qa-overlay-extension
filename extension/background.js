@@ -43,14 +43,19 @@ async function setTabFont(tabId, on) {
 const MEDIA_FEATURES = ['prefers-reduced-motion', 'prefers-color-scheme', 'forced-colors'];
 const mediaParams = (features, print) => ({ media: print ? 'print' : '', features: MEDIA_FEATURES.map(name => ({ name, value: (features.find(f => f.name === name) || {}).value || '' })) });
 async function setTabMedia(tabId, features, print) {
-  if (features.length || print) { const st = await ensure(tabId); await send(tabId, 'Emulation.setEmulatedMedia', mediaParams(features, print)); st.media = true; }
+  if (features.length || print) { const st = await ensure(tabId); await send(tabId, 'Emulation.setEmulatedMedia', mediaParams(features, print)); st.media = true; st.req = { features, print }; }
   else if (dbg.has(tabId)) { try { await send(tabId, 'Emulation.setEmulatedMedia', mediaParams([], false)); } catch (e) { /* tab gone */ } dbg.get(tabId).media = false; }
 }
 chrome.debugger.onDetach.addListener(({ tabId }) => dbg.delete(tabId)); // e.g. "Cancel" on Chrome's debugging bar
 chrome.tabs.onRemoved.addListener(tabId => dbg.delete(tabId));
 chrome.tabs.onUpdated.addListener((tabId, info) => { // leaving the page resets everything
-  if (info.status === 'loading' && dbg.has(tabId)) { setTabFont(tabId, false).then(() => setTabMedia(tabId, [], false)).then(() => release(tabId)).catch(() => {}); }
+  if (info.status === 'loading' && dbg.has(tabId)) keepOrReset(tabId);
 });
+async function keepOrReset(tabId) { // "Reload & scan" with settings on keeps them, so scripts read them at load time
+  const k = 'auto:' + tabId, flag = (await chrome.storage.session.get(k))[k];
+  if (flag && flag.keep) return;
+  setTabFont(tabId, false).then(() => setTabMedia(tabId, [], false)).then(() => release(tabId)).catch(() => {});
+}
 
 // "Reload & scan": reload the tab, then run the overlay again on the fresh page.
 // activeTab may or may not survive a reload; if it doesn't, the icon asks for one click instead.
@@ -82,7 +87,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       reply({ ok: true });
     }
     else if (msg.type === 'tabDone') { await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
-    else if (msg.type === 'reloadScan') { await chrome.storage.session.set({ ['auto:' + tab.id]: true }); await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true }); }
+    else if (msg.type === 'mediaState') { const st = dbg.get(tab.id); reply({ font: !!(st && st.font), req: st && st.media ? st.req : null }); }
+    else if (msg.type === 'reloadScan') { await chrome.storage.session.set({ ['auto:' + tab.id]: { keep: !!msg.keep } }); await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true }); }
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
     else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }
     else if (msg.type === 'ping') { // external link: does the domain answer at all? (no host access needed with no-cors)

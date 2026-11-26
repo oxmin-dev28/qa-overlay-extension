@@ -35,7 +35,7 @@ Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an 
 | Forms | Placeholder-only fields |
 | Layout | Cut-off text, text spilling out, overlapping elements, tiny tap targets |
 | Keyboard | No visible focus (tested with real Tab presses, so :focus-visible styles count), focus on invisible elements, positive tabindex, **menus & modals** (focus moves in, Esc closes, focus returns, aria-expanded) |
-| Motion | CSS animations that ignore reduced motion |
+| Motion | CSS and script animations (GSAP, Interactions, marquees) that keep moving with reduced motion on |
 | Performance | **Slow LCP, layout shifts** — with the actual elements |
 | Overflow & reflow | The exact element causing sideways scroll |
 | Leftover content | Webflow default copy, Lorem ipsum |
@@ -84,7 +84,7 @@ Nothing is sent anywhere.
 ## Limits
 
 - Automated checks find part of the WCAG problems. Do a keyboard and screen-reader pass before launch.
-- Reduced motion only sees CSS animations; watch GSAP and Webflow Interactions by eye.
+- Many scripts read reduced motion only at load: turn it on, then *Reload & scan* (settings survive the reload). Scroll-driven animations only move when you scroll — check those by hand.
 - External links are checked for "does the domain answer", not for exact status codes.
 - Chrome pages (`chrome://`, Web Store) can't be audited by any extension.
 
