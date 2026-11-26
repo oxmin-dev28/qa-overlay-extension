@@ -3,7 +3,7 @@
 (() => {
   const ID = '__qa-overlay';
   const prev = document.getElementById(ID);
-  if (prev && prev.__qa) { prev.__qa.destroy(); return; }
+  if (prev) { prev.__qa ? prev.__qa.destroy() : prev.remove(); return; } // no __qa = started from another JS world (bookmarklet vs extension)
 
   // ---------- helpers ----------
   const vis = el => {

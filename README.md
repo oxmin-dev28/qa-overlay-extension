@@ -14,6 +14,21 @@ Works on any site, staging or live. Nothing to install, nothing sent anywhere.
 
 ## Install
 
+Two ways, same checks. The extension is the better one: it also works on sites with a strict Content-Security-Policy (GitHub, banks, many SaaS apps) where bookmarklets are blocked, and it has a keyboard shortcut.
+
+### Chrome extension (recommended)
+
+1. Download this repo (or `dist/qa-overlay-extension.zip` and unzip it).
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the `extension` folder.
+4. Pin it: puzzle icon in the toolbar → pin **QA Overlay**.
+5. On any page, click the icon or press **Alt+Shift+Q**. Same again to turn it off.
+
+Permissions: `activeTab` and `scripting` only. It can't see any site until you click it on that tab. Works in Chrome, Edge, Arc, Brave and other Chromium browsers.
+
+### Bookmarklet
+
+
 1. Open `index.html` (or the hosted install page).
 2. Drag the green **QA Overlay** button to your bookmarks bar. No bar? ⌘⇧B on Mac, Ctrl+Shift+B on Windows.
 3. Open any page and click the bookmark. Click it again, or press Esc, to remove it.
@@ -65,7 +80,7 @@ A full scan of a 3,600-element page takes about 35 ms.
 ## Development
 
 ```bash
-node build.mjs     # overlay.js → dist/bookmarklet.txt + index.html
+node build.mjs     # overlay.js → dist/bookmarklet.txt, index.html, extension/overlay.js, dist/qa-overlay-extension.zip
 ```
 
 `overlay.js` is the whole tool. `test/fixture.html` has the planted issues and traps. Serve the folder (for example `python3 -m http.server`) and run the overlay on it.
