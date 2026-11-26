@@ -54,6 +54,8 @@ Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an 
   - **Vision** — colour-blindness and blur simulation.
   - **Whole site** — audits every page from the sitemap and builds one site report.
 
+**Rescan vs Reload & scan** — *Rescan* checks the page as it is now (open menus, modals and form state stay, like axe DevTools). *Reload & scan* reloads and scans the fresh page: use it after publishing and for accurate LCP / layout shift. Shift-click bypasses the cache. If Chrome drops the tab access on reload, the icon shows ↻ — one click finishes the scan.
+
 **Compared with last run** — "21 → 20 · 1 fixed" under the score, per page and per site.
 
 **Export** — a standalone HTML report (score, screenshot, every issue with its fix, page audit, keyboard and breakpoint results) with a *Save as PDF* button. **Copy report** puts the same as Markdown on the clipboard for a ticket or an AI assistant.

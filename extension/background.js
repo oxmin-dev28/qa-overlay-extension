@@ -3,6 +3,7 @@
 chrome.action.onClicked.addListener(async tab => {
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['vendor/axe.min.js', 'overlay.js'] });
+    chrome.action.setBadgeText({ tabId: tab.id, text: '' });
   } catch (e) {
     // chrome://, the Web Store and PDF viewers can't be scripted by any extension
     chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#ff5b4f' });
@@ -51,6 +52,21 @@ chrome.tabs.onUpdated.addListener((tabId, info) => { // leaving the page resets 
   if (info.status === 'loading' && dbg.has(tabId)) { setTabFont(tabId, false).then(() => setTabMedia(tabId, [], false)).then(() => release(tabId)).catch(() => {}); }
 });
 
+// "Reload & scan": reload the tab, then run the overlay again on the fresh page.
+// activeTab may or may not survive a reload; if it doesn't, the icon asks for one click instead.
+const inject = tabId => chrome.scripting.executeScript({ target: { tabId }, files: ['vendor/axe.min.js', 'overlay.js'] });
+chrome.tabs.onUpdated.addListener(async (tabId, info) => {
+  if (info.status !== 'complete') return;
+  const key = 'auto:' + tabId, flag = (await chrome.storage.session.get(key))[key];
+  if (!flag) return;
+  await chrome.storage.session.remove(key);
+  setTimeout(() => inject(tabId).then(() => chrome.action.setBadgeText({ tabId, text: '' })).catch(() => {
+    chrome.action.setBadgeBackgroundColor({ tabId, color: '#d7ff3d' });
+    chrome.action.setBadgeText({ tabId, text: '↻' });
+    chrome.action.setTitle({ tabId, title: 'Page reloaded — click to finish the scan' });
+  }), 800); // let late scripts and fonts settle, like a person would
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const tab = sender.tab;
   if (!tab) return;
@@ -66,6 +82,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       reply({ ok: true });
     }
     else if (msg.type === 'tabDone') { await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
+    else if (msg.type === 'reloadScan') { await chrome.storage.session.set({ ['auto:' + tab.id]: true }); await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true }); }
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
     else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }
     else if (msg.type === 'ping') { // external link: does the domain answer at all? (no host access needed with no-cors)

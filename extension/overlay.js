@@ -555,7 +555,7 @@ details.fix[open]>summary::before{content:"−"}
 .sw[aria-pressed=true]::after{transform:translateX(20px);background:#0a0a09}
 .sw.ext-only{opacity:.4}
 .ft{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--ln);background:linear-gradient(to top,var(--bg),transparent)}
-.ft button{flex:1;padding:10px;border-radius:11px;font-weight:600}
+.ft button{flex:1 1 auto;padding:10px 8px;border-radius:11px;font-weight:600;font-size:12.5px;white-space:nowrap}
 .ft .pri{background:var(--li);color:#0a0a09;border-color:var(--li)}
 .ft .pri:hover{background:#e6ff7a}
 .tl{position:absolute;top:0;left:0;pointer-events:none}
@@ -641,7 +641,7 @@ details.fix[open]>summary::before{content:"−"}
           <div class="tool"><h3><span>Whole site<small>SITEMAP AUDIT</small></span><button class="act" id="siterun">Audit site</button></h3><p>Reads the sitemap and audits every page in background tabs, then shows one report for the whole site — and what changed since the last site audit.</p></div>
         </div>
       </div></div>
-    <div class="ft"><button id="rescan">Rescan</button><button id="export">Export</button><button id="copy" class="pri">Copy report</button></div>
+    <div class="ft"><button id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state">Rescan</button><button id="reload" title="Reload the page and scan it fresh — right after publishing, and for accurate LCP / layout shift">Reload &amp; scan</button><button id="export">Export</button><button id="copy" class="pri">Copy</button></div>
   </div>
 </section>
 <div class="toast" id="toast" role="status"></div>`;
@@ -1445,7 +1445,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     for (const id of ['zoom', 'big']) { $(id).classList.add('ext-only'); $(id).setAttribute('aria-disabled', 'true'); $(id).onclick = () => toast('Needs the extension: click the QA Overlay icon in the toolbar (or Alt+Shift+Q) instead of the bookmark'); }
     $('mode').textContent = 'Bookmarklet mode: basic checks. The Chrome extension adds the full WCAG 2.2 rule set (axe), Zoom 400% and Large text.';
   }
-  $('rescan').onclick = () => { run(); toast('Rescanned'); };
+  $('rescan').onclick = () => { run(); toast('Rescanned — current state of the page'); };
+  $('reload').onclick = e => ask({ type: 'reloadScan', hard: e.shiftKey }).catch(err => toast('Reload failed: ' + err.message)); // Shift-click = bypass cache
   $('copy').onclick = copy;
   addEventListener('resize', reflow);
   addEventListener('scroll', onScroll, { passive: true });
