@@ -14,7 +14,17 @@ Works on any site, staging or live. Nothing to install, nothing sent anywhere.
 
 ## Install
 
-Two ways, same checks. The extension is the better one: it also works on sites with a strict Content-Security-Policy (GitHub, banks, many SaaS apps) where bookmarklets are blocked, and it has a keyboard shortcut.
+Two ways. The **Chrome extension** is the full version:
+
+| | Extension | Bookmarklet |
+|---|---|---|
+| Full WCAG 2.2 A/AA rule set ([axe-core](https://github.com/dequelabs/axe-core)) | ✓ | basic checks only |
+| Quality checks (oversized images, dead links, overflow, leftover copy) | ✓ | ✓ |
+| Zoom 400% (real browser zoom) | ✓ | — |
+| Large text (Chrome's real font-size setting) | ✓ | — |
+| Text spacing (WCAG 1.4.12) | ✓ | ✓ |
+| Works on sites with a strict CSP (GitHub, banks, many SaaS apps) | ✓ | — |
+| Keyboard shortcut | Alt+Shift+Q | — |
 
 ### Chrome extension (recommended)
 
@@ -24,7 +34,7 @@ Two ways, same checks. The extension is the better one: it also works on sites w
 4. Pin it: puzzle icon in the toolbar → pin **QA Overlay**.
 5. On any page, click the icon or press **Alt+Shift+Q**. Same again to turn it off.
 
-Permissions: `activeTab` and `scripting` only. It can't see any site until you click it on that tab. Works in Chrome, Edge, Arc, Brave and other Chromium browsers.
+Permissions: `activeTab` and `scripting` (run only on the tab you click, only when you click), `fontSettings` (the Large text test) and `storage` (to remember which tab to reset). It can't see any site until you click it on that tab. Works in Chrome, Edge, Arc, Brave and other Chromium browsers.
 
 ### Bookmarklet
 
@@ -33,7 +43,19 @@ Permissions: `activeTab` and `scripting` only. It can't see any site until you c
 2. Drag the green **QA Overlay** button to your bookmarks bar. No bar? ⌘⇧B on Mac, Ctrl+Shift+B on Windows.
 3. Open any page and click the bookmark. Click it again, or press Esc, to remove it.
 
+## Test tools
+
+Buttons at the top of the panel. Each one changes the page, then rescans it.
+
+- **Zoom 400%** sets the real browser zoom on this tab (1280 px window → 320 px viewport). Anything flagged under *Overflow* now fails WCAG 1.4.10 Reflow. Only this tab, and it resets when you leave the page.
+- **Large text** switches Chrome's font size to *Large* (20 px instead of 16). Unlike a CSS trick, this also moves `em`-based media queries, exactly like it does for real users. It's a browser-wide setting, so it switches back when you turn it off, close the overlay, leave the page or close the tab.
+- **Text spacing** applies the WCAG 1.4.12 test (line height 1.5, letter spacing 0.12em, word spacing 0.16em, 2em after paragraphs). Look for clipped or overlapping text.
+
+Closing the overlay always undoes all three.
+
 ## What it checks
+
+In the extension, the full axe-core WCAG 2.2 A/AA rule set runs first (it's the engine behind axe DevTools and Lighthouse's accessibility score). The checks below add what axe doesn't cover, and replace the basic ones in the bookmarklet.
 
 | Check | What gets flagged |
 |---|---|
@@ -87,6 +109,6 @@ node build.mjs     # overlay.js → dist/bookmarklet.txt, index.html, extension/
 
 ## License
 
-MIT
+MIT. The extension bundles [axe-core](https://github.com/dequelabs/axe-core) under MPL-2.0, unmodified (`extension/vendor/`).
 
 <div align="center"><br>Built by <b>Vlad Lypystii</b></div>

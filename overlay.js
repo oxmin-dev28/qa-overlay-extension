@@ -5,6 +5,10 @@
   const prev = document.getElementById(ID);
   if (prev) { prev.__qa ? prev.__qa.destroy() : prev.remove(); return; } // no __qa = started from another JS world (bookmarklet vs extension)
 
+  // In the extension, axe-core is injected next to this file and chrome.runtime exists (zoom / font tools).
+  const AXE = typeof axe !== 'undefined' && typeof axe.run === 'function';
+  const EXT = typeof chrome !== 'undefined' && !!(chrome.runtime && chrome.runtime.id);
+
   // ---------- helpers ----------
   const vis = el => {
     const r = el.getBoundingClientRect();
@@ -102,12 +106,13 @@
     const all = [...document.body.querySelectorAll('*')].filter(el => !mine(el));
 
     // page level
-    if (!document.documentElement.lang) add('page', 'error', null, 'Missing <html lang>. Screen readers will guess the language.');
-    if (!document.title.trim()) add('page', 'error', null, 'Missing <title>.');
+    if (!AXE && !document.documentElement.lang) add('page', 'error', null, 'Missing <html lang>. Screen readers will guess the language.');
+    if (!AXE && !document.title.trim()) add('page', 'error', null, 'Missing <title>.');
     const desc = document.querySelector('meta[name="description"]');
     if (!desc || !desc.content.trim()) add('page', 'warn', null, 'Missing meta description.');
     const ids = {};
     document.querySelectorAll('[id]').forEach(e => { if (!mine(e) && e.id) (ids[e.id] = ids[e.id] || []).push(e); });
+    // axe dropped duplicate-id from its WCAG set, so this always runs
     Object.entries(ids).forEach(([id, els]) => { if (els.length > 1) add('page', 'warn', els[1], `Duplicate id "${short(id, 30)}" (${els.length}×).`, '#id×' + els.length); });
 
     // headings
@@ -129,7 +134,7 @@
     // images
     document.querySelectorAll('img').forEach(img => {
       if (mine(img) || !vis(img) || ariaHidden(img)) return;
-      if (!img.hasAttribute('alt')) add('images', 'error', img, 'Image has no alt attribute. Add alt text, or alt="" if decorative.', 'alt?'); // empty alt inside a link is reported once, as a nameless link
+      if (!AXE && !img.hasAttribute('alt')) add('images', 'error', img, 'Image has no alt attribute. Add alt text, or alt="" if decorative.', 'alt?'); // empty alt inside a link is reported once, as a nameless link
       const w = img.getBoundingClientRect().width, nw = img.naturalWidth;
       if (nw && w && nw > w * 2.5 && nw - w * 2 > 400) {
         const size = (performance.getEntriesByName(img.currentSrc || img.src)[0] || {}).encodedBodySize;
@@ -140,7 +145,7 @@
     // links & buttons
     document.querySelectorAll('a, button, [role="button"], input[type="submit"], input[type="button"]').forEach(el => {
       if (mine(el) || !vis(el) || ariaHidden(el)) return;
-      if (!accName(el)) add('links', 'error', el, `${el.tagName === 'A' ? 'Link' : 'Button'} has no accessible name (no text, aria-label or alt).`, 'no name');
+      if (!AXE && !accName(el)) add('links', 'error', el, `${el.tagName === 'A' ? 'Link' : 'Button'} has no accessible name (no text, aria-label or alt).`, 'no name');
       if (el.tagName === 'A' && !el.matches(PLACEHOLDER_SKIP)) {
         const href = el.getAttribute('href');
         if (href === null || href === '' || href === '#' || /^javascript:/i.test(href)) add('links', 'warn', el, `Link goes nowhere (href="${short(href ?? '', 24)}"): "${short(accName(el) || '…')}". Add the URL, or make it a <button> if it only triggers something.`, href === '#' ? '#' : 'href?');
@@ -151,7 +156,8 @@
     document.querySelectorAll('input, select, textarea').forEach(f => {
       if (mine(f) || !vis(f) || /^(hidden|submit|button|reset|image)$/i.test(f.type)) return;
       const labelled = (f.id && document.querySelector(`label[for="${CSS.escape(f.id)}"]`)) || f.closest('label') || f.getAttribute('aria-label') || f.getAttribute('aria-labelledby') || f.getAttribute('title');
-      if (!labelled) add('forms', 'error', f, f.placeholder ? `Field has only a placeholder ("${short(f.placeholder, 30)}"), no label.` : 'Form field has no label.', 'label?');
+      // axe accepts a placeholder as a name; a vanishing hint isn't a label, so that case stays ours
+      if (!labelled && (!AXE || f.placeholder)) add('forms', 'error', f, f.placeholder ? `Field has only a placeholder ("${short(f.placeholder, 30)}"), no label.` : 'Form field has no label.', 'label?');
     });
 
     // text: contrast + leftover default copy
@@ -159,6 +165,7 @@
       const own = ownText(el);
       if (!own || /^(SCRIPT|STYLE|NOSCRIPT|SVG|TEMPLATE|OPTION)$/i.test(el.tagName) || !vis(el) || ariaHidden(el)) return;
       if (DEFAULT_TEXT.includes(own) || /^lorem ipsum/i.test(own)) add('content', 'warn', el, `Leftover placeholder text: "${short(own)}".`, 'default');
+      if (AXE) return; // axe does contrast with its own (stricter) background detection
       const cs = getComputedStyle(el);
       if (parseFloat(cs.opacity) === 0 || srOnly(el, cs)) return;
       let fg = parseColor(cs.color), bg = bgOf(el);
@@ -189,9 +196,24 @@
     return issues;
   }
 
+  // Full WCAG 2.2 A/AA rule set from axe-core (extension only). Overlapping basic checks are skipped above.
+  async function runAxe() {
+    const res = await axe.run({ exclude: [['#' + ID], ['[data-qa-ignore]']] }, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      resultTypes: ['violations'], elementRef: true,
+    });
+    const out = [];
+    res.violations.forEach(v => v.nodes.forEach(n => {
+      const why = (n.failureSummary || '').replace(/^Fix (any|all) of the following:\s*/i, '').split('\n')[0].trim();
+      out.push({ cat: 'wcag', sev: /critical|serious/.test(n.impact || v.impact || '') ? 'error' : 'warn', el: n.element && n.element.isConnected ? n.element : null,
+        msg: v.help + (why ? ' — ' + why : ''), tag: v.id, link: v.helpUrl });
+    }));
+    return out;
+  }
+
   // ---------- UI ----------
   const CATS = [
-    ['headings', 'Headings'], ['images', 'Images'], ['links', 'Links & buttons'], ['contrast', 'Contrast'],
+    ['wcag', 'WCAG A/AA (axe)'], ['headings', 'Headings'], ['images', 'Images'], ['links', 'Links & buttons'], ['contrast', 'Contrast'],
     ['forms', 'Forms'], ['overflow', 'Overflow'], ['content', 'Leftover text'], ['page', 'Page'],
   ];
   const host = document.createElement('div');
@@ -207,10 +229,10 @@
 .m.off{display:none}
 .m.flash{animation:flash 1.2s ease-out}
 @keyframes flash{0%,40%{box-shadow:0 0 0 6px var(--c),0 0 0 1px rgb(0 0 0 / .35)}100%{box-shadow:0 0 0 1px rgb(0 0 0 / .35)}}
-.t{position:absolute;left:-2px;top:-20px;font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 5px;border-radius:4px;background:var(--c);color:#0b0b0a;white-space:nowrap;letter-spacing:.02em}
+.t{zoom:var(--z,1);position:absolute;left:-2px;top:-20px;font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 5px;border-radius:4px;background:var(--c);color:#0b0b0a;white-space:nowrap;letter-spacing:.02em}
 .m.low .t{top:auto;bottom:-20px}
 .error{--c:#ff5b4f}.warn{--c:#ffb020}.info{--c:#d7ff3d}
-.p{position:fixed;top:12px;right:12px;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:#0b0b0a;color:#f3f2ec;border:1px solid #2a2a27;border-radius:14px;box-shadow:0 20px 60px rgb(0 0 0 / .45);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;pointer-events:auto;overflow:hidden}
+.p{zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:#0b0b0a;color:#f3f2ec;border:1px solid #2a2a27;border-radius:14px;box-shadow:0 20px 60px rgb(0 0 0 / .45);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;pointer-events:auto;overflow:hidden}
 .p.min .body{display:none}
 .hd{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid #2a2a27}
 .p.min .hd{border-bottom:0}
@@ -220,6 +242,14 @@
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid #2a2a27;border-radius:8px;padding:6px 9px}
 button:hover{border-color:#8b8a83}
 button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px;border-bottom:1px solid #2a2a27}
+.tools button{font-size:12px;padding:7px 4px}
+.tools button[aria-pressed=true]{background:#d7ff3d;color:#0b0b0a;border-color:#d7ff3d;font-weight:700}
+.tools button:disabled{opacity:.4;cursor:not-allowed}
+.busy{font:500 11px/1.3 ui-monospace,Menlo,monospace;color:#d7ff3d;padding:8px 14px;border-bottom:1px solid #2a2a27}
+.busy:empty{display:none}
+.mode{font:500 11px/1.4 -apple-system,system-ui,sans-serif;color:#8b8a83;padding:8px 14px;border-bottom:1px solid #2a2a27}
+.mode:empty{display:none}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#2a2a27;border-bottom:1px solid #2a2a27}
 .sum div{background:#0b0b0a;padding:10px 14px}
 .sum b{display:block;font-size:22px;line-height:1;letter-spacing:-.03em}
@@ -251,6 +281,13 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
   <div class="hd"><span class="dot" aria-hidden="true"></span><div class="ttl">QA Overlay<small id="url"></small></div>
     <button id="min" aria-label="Collapse" title="Collapse">–</button><button id="x" aria-label="Close" title="Close (Esc)">✕</button></div>
   <div class="body">
+    <div class="tools">
+      <button id="zoom" aria-pressed="false" title="Real browser zoom on this tab, then a rescan. Sideways scroll at 400% fails WCAG 1.4.10 Reflow.">Zoom 400%</button>
+      <button id="big" aria-pressed="false" title="Chrome's 'Large' font size (20px). Applies to the whole browser while on; resets when you turn it off or leave the page.">Large text</button>
+      <button id="spacing" aria-pressed="false" title="WCAG 1.4.12 text spacing: line-height 1.5, letter 0.12em, word 0.16em, paragraphs 2em">Text spacing</button>
+    </div>
+    <p class="busy" id="busy" role="status"></p>
+    <p class="mode" id="mode"></p>
     <div class="sum"><div class="e"><b id="ne">0</b><span>Errors</span></div><div class="w"><b id="nw">0</b><span>Warnings</span></div><div class="ok"><b id="nh">0</b><span>Headings</span></div></div>
     <div class="cats" id="cats"></div>
     <div class="list" id="list"></div>
@@ -313,7 +350,7 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
       b.className = 'it ' + is.sev;
       b.innerHTML = '<i></i><span><span class="msg"></span><small></small></span>';
       b.querySelector('.msg').textContent = is.msg;
-      b.querySelector('small').textContent = is.el ? selector(is.el) : 'page';
+      b.querySelector('small').textContent = (is.cat === 'wcag' ? is.tag + ' · ' : '') + (is.el ? selector(is.el) : 'page');
       b.onclick = () => focusIssue(is);
       box.append(b);
     });
@@ -332,7 +369,7 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
       const list = real.filter(i => i.cat === k);
       if (!list.length) return;
       lines.push(`## ${label} (${list.length})`);
-      list.forEach(i => lines.push(`- [${i.sev}] ${i.msg}${i.el ? `  \`${selector(i.el)}\`` : ''}`));
+      list.forEach(i => lines.push(`- [${i.sev}] ${i.msg}${i.el ? `  \`${selector(i.el)}\`` : ''}${i.link ? `  ${i.link}` : ''}`));
       lines.push('');
     });
     return lines.join('\n');
@@ -347,12 +384,51 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
     toast('Report copied');
   }
 
-  const run = () => { issues = scan(); render(); };
+  let axeBusy = false;
+  const run = async () => {
+    issues = scan(); render();
+    if (!AXE || axeBusy) return;
+    axeBusy = true; $('busy').textContent = 'Running WCAG checks (axe)…';
+    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); render(); } }
+    catch (e) { toast('axe failed: ' + e.message); }
+    axeBusy = false; $('busy').textContent = '';
+  };
+
+  // ---------- tools: zoom 400%, large text, text spacing ----------
+  const tools = { zoom: false, big: false, spacing: false };
+  const ask = msg => chrome.runtime.sendMessage(msg).then(r => { if (r && r.error) throw new Error(r.error); return r || {}; });
+  const later = () => setTimeout(run, 700); // let layout settle, then rescan (overflow at 320px = reflow failures)
+  function press(id, on) { tools[id] = on; $(id).setAttribute('aria-pressed', String(on)); }
+  async function toggleZoom() {
+    const on = !tools.zoom;
+    try { const r = await ask({ type: 'zoom', on }); press('zoom', on); host.style.setProperty('--z', String(1 / (r.factor || 1))); toast(on ? 'Zoom 400% — rescanning' : 'Zoom reset'); later(); }
+    catch (e) { toast('Zoom failed: ' + e.message); }
+  }
+  async function toggleBig() {
+    const on = !tools.big;
+    try { await ask({ type: 'font', on }); press('big', on); toast(on ? 'Large text on (whole browser)' : 'Text size reset'); later(); }
+    catch (e) { toast('Text size failed: ' + e.message); }
+  }
+  const SPACING_ID = '__qa-overlay-spacing';
+  function toggleSpacing() {
+    const on = !tools.spacing;
+    const old = document.getElementById(SPACING_ID);
+    if (old) old.remove();
+    if (on) {
+      const st = document.createElement('style'); st.id = SPACING_ID;
+      st.textContent = `*:not(#${ID}){line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p:not(#${ID}){margin-bottom:2em!important}`;
+      document.head.append(st);
+    }
+    press('spacing', on); toast(on ? 'Text spacing on — look for clipped or overlapping text' : 'Text spacing off'); later();
+  }
   const reflow = () => { clearTimeout(timer); timer = setTimeout(render, 200); };
   const onKey = e => { if (e.key === 'Escape') destroy(); };
   const ro = new ResizeObserver(reflow);
 
   function destroy() {
+    if (tools.zoom) ask({ type: 'zoom', on: false }).catch(() => {});
+    if (tools.big) ask({ type: 'font', on: false }).catch(() => {});
+    const sp = document.getElementById(SPACING_ID); if (sp) sp.remove();
     ro.disconnect();
     removeEventListener('resize', reflow);
     removeEventListener('keydown', onKey, true);
@@ -361,6 +437,12 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
 
   $('x').onclick = destroy;
   $('min').onclick = () => { const p = root.querySelector('.p'); const on = p.classList.toggle('min'); $('min').textContent = on ? '+' : '–'; $('min').setAttribute('aria-label', on ? 'Expand' : 'Collapse'); };
+  $('spacing').onclick = toggleSpacing;
+  if (EXT) { $('zoom').onclick = toggleZoom; $('big').onclick = toggleBig; }
+  else {
+    for (const id of ['zoom', 'big']) { $(id).disabled = true; $(id).title = 'Needs the QA Overlay Chrome extension — a bookmarklet can’t change browser zoom or font settings.'; }
+    $('mode').textContent = 'Bookmarklet: basic checks. The Chrome extension adds the full WCAG rule set (axe), Zoom 400% and Large text.';
+  }
   $('rescan').onclick = () => { run(); toast('Rescanned'); };
   $('copy').onclick = copy;
   addEventListener('resize', reflow);
