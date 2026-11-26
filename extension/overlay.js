@@ -429,6 +429,7 @@
   root.innerHTML = `<style>
 :host{all:initial}
 *{box-sizing:border-box;margin:0}
+:host,*,*::before,*::after{forced-color-adjust:none} /* Tests → Forced colors must change the page, not the overlay */
 .layer{position:absolute;top:0;left:0;pointer-events:none}
 .m{position:absolute;border:1.5px solid var(--c);border-radius:4px;background:color-mix(in srgb,var(--c) 7%,transparent);box-shadow:0 0 0 1px rgb(0 0 0 / .25)}
 .m.info{border-width:1px;border-style:dashed;background:none;box-shadow:none}
@@ -879,7 +880,7 @@ details.fix[open]>summary::before{content:"−"}
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
     issues = scan().concat(kbd.issues, links.issues, pop.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues()); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
     if (!withAxe) return;
-    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); renderMarkers(); } }
+    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
     catch (e) { toast('axe failed: ' + e.message); }
     axeBusy = false; $('busy').textContent = ''; if (host.isConnected) { renderPanel(); compareAndSave(); }
   };
