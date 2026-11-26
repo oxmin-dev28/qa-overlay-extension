@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QA Overlay</title>
+<meta name="description" content="A one-click bookmarklet that highlights accessibility and quality issues on any web page: headings, alt text, contrast, empty links, overflow and leftover placeholder copy.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23d7ff3d%22/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0b0a;--panel:#121211;--raise:#1a1a18;--line:#262624;--text:#f3f2ec;--muted:#8b8a83;--accent:#d7ff3d;--err:#ff5b4f;--warn:#ffb020;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:68rem;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem)}
+.top{display:flex;justify-content:space-between;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--line);font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hero{padding:clamp(2.5rem,7vw,5rem) 0 clamp(2rem,4vw,3rem);display:grid;gap:1.75rem}
+h1{font-weight:700;font-size:clamp(2.6rem,7vw,5.25rem);line-height:.92;letter-spacing:-.05em;max-width:12ch}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{max-width:34rem;color:var(--muted);font-size:1.05rem}
+.lede b{color:var(--text);font-weight:600}
+.cta{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.bm{display:inline-flex;align-items:center;gap:.6rem;padding:.9rem 1.2rem;border-radius:12px;background:var(--accent);color:#0b0b0a;font-weight:700;text-decoration:none;cursor:grab;box-shadow:0 0 0 0 var(--accent);animation:glow 2.6s infinite}
+.bm:active{cursor:grabbing}
+.bm svg{flex:none}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgb(215 255 61 / .45)}70%{box-shadow:0 0 0 14px rgb(215 255 61 / 0)}100%{box-shadow:0 0 0 0 rgb(215 255 61 / 0)}}
+.try{padding:.9rem 1.2rem;border-radius:12px;border:1px solid var(--text);background:none;color:var(--text);font:600 15px/1 var(--sans);cursor:pointer}
+.try:hover{background:var(--text);color:var(--bg)}
+.hint{font:500 12px/1.4 var(--mono);color:var(--muted)}
+.bm:focus-visible,.try:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h2{font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.03em;line-height:1.1;margin-bottom:1.25rem}
+section{padding:clamp(2rem,5vw,3.5rem) 0;border-top:1px solid var(--line)}
+.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;counter-reset:s}
+.steps li{background:var(--panel);padding:1.25rem;counter-increment:s}
+.steps li::before{content:"0" counter(s);display:block;font:500 11px/1 var(--mono);color:var(--muted);letter-spacing:.1em;margin-bottom:.75rem}
+.steps b{display:block;margin-bottom:.25rem}
+.steps p,.grid p{color:var(--muted);font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.grid div{background:var(--panel);padding:1.1rem}
+.grid b{display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem;font-size:.95rem}
+.grid i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--accent))}
+.demo{background:#f6f5f0;color:#141413;border-radius:16px;padding:clamp(1.25rem,3vw,2rem);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1.5rem;align-items:start}
+.demo h4{font-size:1.5rem;letter-spacing:-.02em;line-height:1.15;margin-bottom:.5rem}
+.demo .faint{color:#b9b8b2;margin-bottom:1rem}
+.demo .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.demo .link{color:#141413;font-weight:600}
+.demo .ico{width:40px;height:40px;border-radius:50%;border:1px solid #d0cfc8;background:#fff;display:grid;place-items:center;cursor:pointer}
+.demo input{padding:.65rem .8rem;border:1px solid #d0cfc8;border-radius:10px;font:inherit;background:#fff;color:#141413;min-width:0;flex:1}
+.demo img{width:100%;height:auto;border-radius:12px;display:block;background:#ddd}
+.demo .note{font-size:.85rem;color:#6a6963;margin-top:.75rem}
+.limits{list-style:none;padding:0;display:grid;gap:.6rem;color:var(--muted);max-width:44rem}
+.limits b{color:var(--text);font-weight:600}
+code{font:500 .85em var(--mono);background:var(--raise);padding:.1em .35em;border-radius:5px;color:var(--text)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;padding:2rem 0;border-top:1px solid var(--line);font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+footer b{color:var(--text);font-weight:600}
+@media (max-width:62em){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.demo{grid-template-columns:1fr}}
+@media (max-width:30em){.steps,.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><span>QA Overlay</span><span>Bookmarklet · runs in your browser</span></header>
+
+  <main>
+    <div class="hero">
+      <h1>See every issue. <em>One click.</em></h1>
+      <p class="lede">A bookmarklet that marks <b>accessibility and quality problems right on the page</b>: heading order, missing alt text, low contrast, links that go nowhere, sideways scroll, leftover placeholder copy. Works on any site, staging or live. Nothing to install, nothing sent anywhere.</p>
+      <div class="cta">
+        <a class="bm" data-qa-ignore href="__BOOKMARKLET__" title="Drag me to your bookmarks bar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h10v13l-5-3.5-5 3.5z" fill="currentColor"/></svg>QA Overlay</a>
+        <button class="try" type="button" id="try">Try it on this page</button>
+      </div>
+      <p class="hint">Drag the green button to your bookmarks bar. No bar? Press ⌘⇧B (Mac) or Ctrl+Shift+B (Windows).</p>
+    </div>
+
+    <section aria-labelledby="how">
+      <h2 id="how">How to use it</h2>
+      <ol class="steps">
+        <li><b>Install once</b><p>Drag the green button into your bookmarks bar.</p></li>
+        <li><b>Click on any page</b><p>Problems get outlined in place. Red is an error, amber a warning, green dashed shows the heading structure.</p></li>
+        <li><b>Fix and share</b><p>Click an item to jump to it. "Copy report" gives a Markdown list for a ticket, a PR or an AI assistant.</p></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="checks">
+      <h2 id="checks">What it checks</h2>
+      <div class="grid">
+        <div style="--c:var(--accent)"><b><i></i>Headings</b><p>Outline of H1–H6, missing or extra H1, skipped levels, empty headings.</p></div>
+        <div style="--c:var(--err)"><b><i></i>Images</b><p>Missing alt, and files far bigger than their displayed size.</p></div>
+        <div style="--c:var(--err)"><b><i></i>Links & buttons</b><p>No accessible name, or <code>href="#"</code> that goes nowhere.</p></div>
+        <div style="--c:var(--err)"><b><i></i>Contrast</b><p>Text below WCAG AA. Skips text over images instead of guessing.</p></div>
+        <div style="--c:var(--err)"><b><i></i>Forms</b><p>Fields with only a placeholder and no label.</p></div>
+        <div style="--c:var(--err)"><b><i></i>Overflow</b><p>The exact elements that cause sideways scroll.</p></div>
+        <div style="--c:var(--warn)"><b><i></i>Leftover text</b><p>Webflow defaults like "This is some text inside of a div block." and Lorem ipsum.</p></div>
+        <div style="--c:var(--warn)"><b><i></i>Page</b><p>Missing <code>lang</code>, title, meta description, duplicate ids.</p></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="demo-h">
+      <h2 id="demo-h">A page with problems</h2>
+      <div class="demo">
+        <div>
+          <h4>Launch faster with a better workflow</h4>
+          <p class="faint">This grey line is too light to read comfortably.</p>
+          <div>This is some text inside of a div block.</div>
+          <div class="row">
+            <a class="link" href="#">Learn more</a>
+            <button class="ico" type="button"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10M8 3v10" stroke="#141413" stroke-width="1.6"/></svg></button>
+          </div>
+          <div class="row"><input type="email" placeholder="Your email"></div>
+          <p class="note">Press "Try it on this page" above to see the problems in this block.</p>
+        </div>
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3200' height='2000' viewBox='0 0 3200 2000'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23d7ff3d'/%3E%3Cstop offset='1' stop-color='%23202020'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='3200' height='2000' fill='url(%23g)'/%3E%3C/svg%3E">
+      </div>
+    </section>
+
+    <section aria-labelledby="limits">
+      <h2 id="limits">Good to know</h2>
+      <ul class="limits">
+        <li><b>It's a fast first pass, not a full audit.</b> It catches the common problems in seconds. Keep using axe and a real screen reader before launch.</li>
+        <li><b>Contrast over images and gradients is skipped</b> on purpose, so you don't get false alarms. Check those by eye.</li>
+        <li><b>Some sites block bookmarklets</b> with a strict Content-Security-Policy. Webflow sites don't.</li>
+        <li><b>Click it again or press Esc</b> to remove it. It never changes the page.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer><span>Built by <b>Vlad Lypystii</b></span><span>Free · MIT</span></footer>
+</div>
+<script>
+function runQA(){
+__OVERLAY_JS__
+}
+document.getElementById('try').addEventListener('click', runQA);
+document.querySelector('.bm').addEventListener('click', e => { e.preventDefault(); runQA(); }); // clicking instead of dragging still works here
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<div align="center">
+
+# QA Overlay
+
+**See every issue on a page. One click.**
+
+A bookmarklet that outlines accessibility and quality problems right on the page:
+heading order, missing alt text, low contrast, links that go nowhere, sideways scroll, leftover placeholder copy.
+Works on any site, staging or live. Nothing to install, nothing sent anywhere.
+
+<img src="docs/overlay.png" alt="QA Overlay panel next to a page with problems outlined in red and amber" width="100%">
+
+</div>
+
+## Install
+
+1. Open `index.html` (or the hosted install page).
+2. Drag the green **QA Overlay** button to your bookmarks bar. No bar? ⌘⇧B on Mac, Ctrl+Shift+B on Windows.
+3. Open any page and click the bookmark. Click it again, or press Esc, to remove it.
+
+## What it checks
+
+| Check | What gets flagged |
+|---|---|
+| **Headings** | Outline of H1–H6 on the page, no H1, extra H1, skipped levels (H2 → H4), empty headings |
+| **Images** | Missing `alt`, and files far bigger than their displayed size (a 2880 px file shown at 640 px) |
+| **Links & buttons** | No accessible name (icon-only, empty), `href="#"` or empty links that go nowhere |
+| **Contrast** | Text below WCAG AA (4.5:1, or 3:1 for large text) |
+| **Forms** | Fields with only a placeholder and no label |
+| **Overflow** | The exact elements that cause sideways scroll, only when the page really scrolls sideways |
+| **Leftover text** | Webflow defaults ("This is some text inside of a div block.", "Button Text"…) and Lorem ipsum |
+| **Page** | Missing `lang`, `<title>`, meta description, duplicate ids |
+
+Red is an error, amber a warning, the green dashed outline shows heading structure.
+Click an item in the panel to scroll to it. **Copy report** puts a Markdown list on your clipboard, ready for a ticket, a PR or an AI assistant:
+
+```
+QA report: https://example.webflow.io/
+2026-11-26 · 4 errors, 4 warnings
+
+## Images (2)
+- [error] Image has no alt attribute. Add alt text, or alt="" if decorative.  `section > div.demo > img`
+- [warn] Oversized: 3200px file shown at 418px. Resize to ~836px.  `section > div.demo > img`
+```
+
+## Built to avoid false alarms
+
+A checker people stop trusting is worse than none. So:
+
+- **Contrast is skipped, not guessed,** when text sits on a background image, gradient, video, a `::before` overlay or an absolutely positioned image layer (the usual Webflow pattern).
+- **Screen-reader-only text** (`sr-only`, clipped) is ignored for contrast.
+- **Overflow** is only reported when the page actually scrolls sideways, and only the outermost culprit, not every child.
+- **Webflow tabs, sliders, lightboxes and dropdowns** are not reported as placeholder links.
+- Add `data-qa-ignore` to any element to exclude it and everything inside.
+
+Tested on a fixture page with 17 planted issues and 8 traps (all 17 found, no traps hit) and on live Webflow sites.
+A full scan of a 3,600-element page takes about 35 ms.
+
+## Good to know
+
+- It's a fast first pass, not a full audit. Keep using axe and a real screen reader before launch.
+- Sites with a strict Content-Security-Policy can block bookmarklets. Webflow sites don't.
+- It never changes the page. The panel and markers live in a Shadow DOM, so the site's CSS can't break them and they can't break the site.
+
+## Development
+
+```bash
+node build.mjs     # overlay.js → dist/bookmarklet.txt + index.html
+```
+
+`overlay.js` is the whole tool. `test/fixture.html` has the planted issues and traps. Serve the folder (for example `python3 -m http.server`) and run the overlay on it.
+
+## License
+
+MIT
+
+<div align="center"><br>Built by <b>Vlad Lypystii</b></div>

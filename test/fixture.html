@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title>
+<style>body{font:16px/1.5 system-ui;margin:0;padding:24px;background:#fff;color:#111}section{margin:32px 0}.wide{width:140vw;height:20px;background:#eee}.clip{overflow:hidden}.hero{background:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=) #000;color:#777;padding:20px}.dark{background:#222;padding:12px}</style>
+</head>
+<body>
+<!-- expected: no lang (page error), no meta description (page warn) -->
+<h2>Section heading without an H1 first</h2>
+<h4 id="skip">Skipped level</h4>
+<h3></h3>
+<section>
+  <img id="noalt" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3000' height='1000'/%3E" style="width:300px;height:100px">
+  <img id="okalt" alt="ok" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='100'/%3E" style="width:300px;height:100px">
+  <a id="emptylink" href="/x"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'/%3E" style="width:20px;height:20px"></a>
+</section>
+<section>
+  <a id="hash" href="#">Learn more</a>
+  <button id="iconbtn"><svg width="16" height="16"></svg></button>
+  <button id="okbtn" aria-label="Close menu"><svg width="16" height="16"></svg></button>
+  <a class="w-tab-link" href="#">Tab (must be skipped)</a>
+</section>
+<section>
+  <p id="lowc" style="color:#bbb">Light grey text on white fails contrast</p>
+  <p id="okc" style="color:#111">Dark text is fine</p>
+  <div class="hero"><p id="onimg">Grey on image — must be skipped</p></div>
+  <div class="dark"><p id="darkok" style="color:#eee">Light on dark is fine</p></div>
+</section>
+<section>
+  <input id="phonly" placeholder="Your email">
+  <label for="named">Name</label><input id="named">
+</section>
+<section>
+  <div id="def">This is some text inside of a div block.</div>
+  <p id="lorem">Lorem ipsum dolor sit amet.</p>
+</section>
+<div class="wide" id="wide"></div>
+<div class="clip"><div class="wide" id="clipped"></div></div>
+<div id="dup1"></div><div id="dup1"></div>
+<!-- traps: must NOT be reported -->
+<div style="position:relative;padding:24px"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E" style="position:absolute;inset:0;width:100%;height:100%"><p id="onsibling" style="position:relative;color:#fff">White text on an absolute image layer</p></div>
+<div class="u-sr-only" id="sronly" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);color:#fff">Screen reader only</div>
+<style>.pseudo{position:relative;padding:20px}.pseudo::before{content:"";position:absolute;inset:0;background:#000}</style>
+<div class="pseudo"><p id="onpseudo" style="position:relative;color:#fff">White on ::before overlay</p></div>
+</body>
+</html>
