@@ -245,7 +245,7 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
 .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px;border-bottom:1px solid #2a2a27}
 .tools button{font-size:12px;padding:7px 4px}
 .tools button[aria-pressed=true]{background:#d7ff3d;color:#0b0b0a;border-color:#d7ff3d;font-weight:700}
-.tools button:disabled{opacity:.4;cursor:not-allowed}
+.tools button.ext-only{opacity:.45}
 .busy{font:500 11px/1.3 ui-monospace,Menlo,monospace;color:#d7ff3d;padding:8px 14px;border-bottom:1px solid #2a2a27}
 .busy:empty{display:none}
 .mode{font:500 11px/1.4 -apple-system,system-ui,sans-serif;color:#8b8a83;padding:8px 14px;border-bottom:1px solid #2a2a27}
@@ -272,7 +272,7 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
 .ft{display:flex;gap:6px;padding:10px 12px;border-top:1px solid #2a2a27}
 .ft button{flex:1}
 .ft .pri{background:#d7ff3d;color:#0b0b0a;border-color:#d7ff3d;font-weight:700}
-.toast{position:fixed;bottom:16px;right:16px;background:#d7ff3d;color:#0b0b0a;font:600 12px/1 -apple-system,system-ui,sans-serif;padding:10px 12px;border-radius:99px;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast{zoom:var(--z,1);max-width:min(340px,calc(100vw - 32px));line-height:1.35;position:fixed;bottom:16px;right:16px;background:#d7ff3d;color:#0b0b0a;font:600 12px/1 -apple-system,system-ui,sans-serif;padding:10px 12px;border-radius:99px;pointer-events:none;opacity:0;transition:opacity .2s}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.m.flash{animation:none}}
 </style>
@@ -440,7 +440,8 @@ button:focus-visible{outline:2px solid #d7ff3d;outline-offset:2px}
   $('spacing').onclick = toggleSpacing;
   if (EXT) { $('zoom').onclick = toggleZoom; $('big').onclick = toggleBig; }
   else {
-    for (const id of ['zoom', 'big']) { $(id).disabled = true; $(id).title = 'Needs the QA Overlay Chrome extension — a bookmarklet can’t change browser zoom or font settings.'; }
+    // not `disabled`: a dead grey button explains nothing — clicking it says what to do instead
+    for (const id of ['zoom', 'big']) { $(id).classList.add('ext-only'); $(id).setAttribute('aria-disabled', 'true'); $(id).onclick = () => toast('Needs the extension: click the QA Overlay icon in the toolbar (or Alt+Shift+Q) instead of the bookmark'); }
     $('mode').textContent = 'Bookmarklet: basic checks. The Chrome extension adds the full WCAG rule set (axe), Zoom 400% and Large text.';
   }
   $('rescan').onclick = () => { run(); toast('Rescanned'); };
