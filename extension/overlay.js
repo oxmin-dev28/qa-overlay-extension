@@ -164,6 +164,49 @@
     'link-in-text-block': { t: 'Link only distinguished by colour', why: 'People who can\'t see the colour difference can\'t find links in text.', fix: 'Underline links in body text, or give them 3:1 contrast against the text plus a hover/focus cue.', wf: 'Rich Text → All links: add Text decoration: underline.', wcag: ['1.4.1 Use of Color', W + 'use-of-color'] },
     'scrollable-region-focusable': { t: 'Scrollable area not reachable by keyboard', why: 'Keyboard users can\'t scroll the content inside.', fix: 'Add tabindex="0" to the scrollable container, or make sure it contains focusable elements.', wf: 'Element settings → Custom attributes → tabindex = 0 on the overflow: auto/scroll element.', wcag: ['2.1.1 Keyboard', W + 'keyboard'] },
     'autocomplete-valid': { t: 'Invalid autocomplete value', why: 'Browsers and password managers can\'t fill the field for people who rely on autofill.', fix: 'Use a valid token: name, email, tel, street-address…', wf: 'Field settings → Custom attributes → autocomplete with a valid value.', wcag: ['1.3.5 Identify Input Purpose', W + 'identify-input-purpose'] },
+    // Webflow
+    'cms-empty': { t: 'Empty CMS list on the page', why: 'Visitors see "No items found." — or a blank gap where content should be.', fix: 'Add items, fix the list filter, or hide the whole section when the list is empty.', wf: 'Check the Collection List filter and limit. Hide the section with conditional visibility, or delete the "Empty state" text and style the block so an empty list leaves no gap.', wcag: null },
+    'class-unstyled': { t: 'Class without styles', why: 'Empty classes clutter the project, confuse whoever edits the site next and often mean a style was lost (renamed or deleted class).', fix: 'Remove the class, or restore its styles. Keep it only if a script needs it — then name it js-… or use a data attribute.', wf: 'Select the element → Selector field → remove the class. Then Style manager → "Clean up" removes unused styles.', wcag: null },
+    'og-image': { t: 'No social share image', why: 'Shared links in Slack, LinkedIn, Telegram and Messenger show no picture — fewer clicks.', fix: 'Add an og:image, 1200×630 px.', wf: 'Page settings → Open Graph settings → Open Graph image URL. CMS template: bind it to an image field. Site-wide default: Site settings → SEO.', wcag: null },
+    'canonical-staging': { t: 'Canonical points to the staging domain', why: 'Google is told the real page lives on .webflow.io — the live domain can drop out of search.', fix: 'Canonical must point to the live domain.', wf: 'Site settings → SEO → Global canonical tag URL: set your live domain (https://www.example.com). Check custom code in Head for a hard-coded canonical.', wcag: null },
+    'bp-hidden': { t: 'Content hidden at some breakpoints', why: 'Content that exists at one width and disappears at another is easy to forget. Google indexes the mobile version: text hidden on mobile may not count.', fix: 'Intentional (a menu or image swap)? Fine. Otherwise show the same content at every width — restyle instead of hiding.', wf: 'Select the element at the breakpoint where it\'s missing → Layout → Display: it\'s set to None there. Clear it, or adjust the layout instead.', wcag: null },
+    // forms test
+    'form-no-validation': { t: 'Form sends with every field empty', why: 'Empty submissions reach the inbox; users who missed a field get no hint.', fix: 'Mark the fields you need as required, so the browser stops the form and points at the empty field.', wf: 'Select each field → Field settings → tick "Required".', wcag: ['3.3.1 Error Identification', W + 'error-identification'] },
+    'form-invalid-accepted': { t: 'Form accepts an invalid email', why: 'Typos like "name@gmail" go through: you can\'t reply, the lead is lost.', fix: 'Use type="email" on email fields: the browser checks the format and phones show the @ keyboard.', wf: 'Select the field → Field settings → Text type: Email.', wcag: ['3.3.1 Error Identification', W + 'error-identification'] },
+    'form-error-silent': { t: 'Error message isn\'t announced', why: 'An error appears on screen, but screen readers say nothing — blind users don\'t know why the form didn\'t send.', fix: 'Put error text in a role="alert" (or aria-live="assertive") container, or link it to the field with aria-describedby, and set aria-invalid="true" on the field.', wf: 'Custom attributes on the error block: role = alert. On the field: aria-describedby = the error block\'s ID.', wcag: ['3.3.1 Error Identification', W + 'error-identification'] },
+    'form-required-unmarked': { t: 'Required field isn\'t marked', why: 'Users only learn a field is required after they fail to send.', fix: 'Show it in the label: an asterisk with "* required" explained at the top, or the word "required".', wf: 'Add " *" to the Form Label text, and a line "Fields marked * are required" above the form.', wcag: ['3.3.2 Labels or Instructions', W + 'labels-or-instructions'] },
+    'form-status-silent': { t: 'Form success/error message isn\'t announced', why: 'After sending, Webflow swaps the form for "Thank you" or "Oops" — screen readers don\'t notice the change.', fix: 'Give the success and error blocks role="status" / role="alert" so the change is announced.', wf: 'Select Success Message → Custom attributes → role = status. Error Message → role = alert.', wcag: ['4.1.3 Status Messages', W + 'status-messages'] },
+    // keyboard
+    'focus-order': { t: 'Tab order doesn\'t follow the layout', why: 'Focus jumps around the screen: keyboard users lose their place, and screen readers read the content in a different order than people see it.', fix: 'Make the HTML order match the visual order. CSS order, row-reverse, grid placement and absolute positioning move things visually but not for the keyboard.', wf: 'Reorder elements in the Navigator instead of using Flex child → Order, Direction: reverse or manual grid placement. Different order per breakpoint? Duplicate the block and show one per breakpoint only as a last resort.', wcag: ['2.4.3 Focus Order', W + 'focus-order'] },
+    // SEO files test
+    'hreflang': { t: 'hreflang problem', why: 'Google shows the wrong language version in search, or ignores the hreflang tags altogether.', fix: 'Every version lists all versions including itself, with valid codes (en, en-GB, x-default), absolute URLs, and every alternate links back.', wf: 'Webflow Localization adds hreflang for you. Hand-written tags live in Page settings → Custom code → Head.', wcag: null },
+    'robots': { t: 'robots.txt problem', why: 'robots.txt tells search engines what they may crawl. A wrong line can hide the whole site.', fix: 'Allow the pages you want found, and add a Sitemap: line with the live sitemap URL.', wf: 'Site settings → SEO → robots.txt. Webflow staging (.webflow.io) blocks crawling on its own — the live domain must not.', wcag: null },
+    'sitemap-broken': { t: 'Sitemap lists a broken URL', why: 'Search engines waste crawl budget on dead pages and trust the sitemap less.', fix: 'Remove the URL, restore the page, or add a 301 redirect.', wf: 'Webflow builds the sitemap: unpublish, redirect or exclude the page (Page settings → Sitemap indexing). Manual sitemap: Site settings → SEO.', wcag: null },
+    'sitemap-redirect': { t: 'Sitemap lists a redirecting URL', why: 'A sitemap should list final URLs only; redirects send mixed signals.', fix: 'List the final URL.', wf: 'Usually an old slug: check Site settings → Publishing → 301 redirects, and the slug in Page/CMS settings.', wcag: null },
+    'sitemap-host': { t: 'Sitemap lists another domain', why: 'URLs on a different host (often .webflow.io) are ignored or index the wrong site.', fix: 'All sitemap URLs must be on the live domain.', wf: 'Set the default domain in Site settings → Publishing (make it the primary one), then publish again.', wcag: null },
+    // round 3: things that slip through before launch
+    'year-old': { t: 'Old year in the footer', why: 'An old copyright year makes the site look abandoned.', fix: 'Update the year, or let a script write the current one.', wf: 'Wrap the year in a span with a class (e.g. js-year) and add to Site settings → Custom code → Footer: <script>document.querySelectorAll(\'.js-year\').forEach(e=>e.textContent=new Date().getFullYear())</script>', wcag: null },
+    'link-staging': { t: 'Link to the staging site', why: 'Visitors land on the .webflow.io copy, which may be outdated or noindex, and search engines see links to a duplicate site.', fix: 'Link to pages on the live domain, or use relative links.', wf: 'Link settings → choose the Page instead of pasting a URL. Search Rich Text and CMS fields for "webflow.io" — pasted links hide there.', wcag: null },
+    'wf-badge': { t: '"Made in Webflow" badge is showing', why: 'On a client site it looks unfinished, and it covers content in the corner on mobile.', fix: 'Turn the badge off (needs a paid site plan).', wf: 'Site settings → General → Webflow badge → Off, then publish. Free plan: the badge can\'t be removed.', wcag: null },
+    'input-zoom': { t: 'Form text smaller than 16 px on mobile', why: 'iPhone zooms the page in when you tap a field with text under 16 px, and doesn\'t zoom back out. The layout jumps sideways.', fix: 'Set font-size: 16px (1rem) on inputs, selects and textareas at mobile widths.', wf: 'Select a field at the Mobile breakpoint → Typography → Size 16px. Do it on the shared field class so every form is fixed.', wcag: null },
+    'net-failed': { t: 'Failed request', why: 'Something the page asked for is missing: a script, font, image or API call. Parts of the page may not work.', fix: 'Fix the URL, restore the file, or remove the reference.', wf: 'Usually custom code (Site settings or Page settings → Custom code, Embeds) pointing to a deleted file or an old CDN version.', wcag: null },
+    'mixed-content': { t: 'http:// resource on an https page', why: 'Browsers block or warn on insecure scripts, frames and forms. Images get upgraded or show a "Not secure" mark.', fix: 'Use https:// for every resource and form action.', wf: 'Search custom code, Embeds and Rich Text for "http://" and change it to "https://".', wcag: null },
+    'js-error': { t: 'JavaScript error', why: 'A script crashed: sliders, forms, animations or tracking after it may not run.', fix: 'Open DevTools → Console, find the file and line, fix or remove the script.', wf: 'Check custom code in Site settings, Page settings and Embeds. Common: code that runs before the element exists, or a library loaded twice or not at all.', wcag: null },
+    'console-error': { t: 'Error logged in the console', why: 'A script reported a problem. Often harmless noise, sometimes a broken integration.', fix: 'Read the message; fix or remove the script that logs it.', wf: 'Custom code and third-party embeds are the usual source.', wcag: null },
+    'tracker-before-consent': { t: 'Tracking starts before cookie consent', why: 'Under GDPR / ePrivacy, analytics and ad pixels may run only after the visitor agrees. Fines and complaints start here.', fix: 'Load trackers only after consent: block them in the consent tool, or use Google Consent Mode v2 with "denied" by default.', wf: 'Move GA / Pixel / Hotjar out of Site settings → Custom code into the consent tool (Finsweet Cookie Consent: type="fs-cc" and fs-cc-categories on each script). Test in a private window: nothing should fire until you click Accept.', wcag: null },
+    'no-consent': { t: 'Trackers run, no cookie banner found', why: 'Visitors from the EU/UK must be asked before tracking. No banner = no consent.', fix: 'Add a consent banner and load trackers through it. Not targeting the EU? You may not need one — check with the client.', wf: 'Finsweet Cookie Consent (free) or a CMP like Cookiebot; Webflow has a built-in Consent API for its own analytics.', wcag: null },
+    'img-no-size': { t: 'Image without width/height', why: 'The browser doesn\'t know how tall the image is until it loads, so the content below jumps (layout shift).', fix: 'Give the image width and height attributes, or an aspect-ratio in CSS, so its space is reserved.', wf: 'Size → Aspect ratio on the image (or its wrapper), or a fixed height with object-fit: cover.', wcag: null },
+    'lcp-lazy': { t: 'Main image is lazy-loaded', why: 'The largest image on screen waits until layout is done before it starts downloading. LCP gets much slower.', fix: 'Load the hero / LCP image eagerly (loading="eager", or fetchpriority="high").', wf: 'Select the image → Image settings → Load: Eager. Webflow lazy-loads everything by default.', wcag: null },
+    'img-no-srcset': { t: 'Large image without srcset', why: 'Phones download the full desktop file.', fix: 'Serve responsive sizes with srcset/sizes.', wf: 'Webflow adds srcset to Image elements under 4000 px (not to SVG, GIF or background images). Re-upload smaller, or use an Image element instead of a background.', wcag: null },
+    'skip-link': { t: 'No skip link', why: 'Keyboard and screen reader users tab through the whole menu on every page before reaching the content.', fix: 'Add a "Skip to content" link as the first element, visible on focus, pointing to the main content id.', wf: 'Add a Link Block at the very top of the body: URL #main, class sr-only that becomes visible on Focused state; give the main section the ID main. Make it a Component so every page has it.', wcag: ['2.4.1 Bypass Blocks', W + 'bypass-blocks'] },
+    'link-ambiguous': { t: 'Same link text, different pages', why: 'Screen reader users list links by name: five "Learn more" that go to five places are useless.', fix: 'Make the text unique ("Learn more about pricing"), or add an aria-label with the full purpose.', wf: 'Change the text, or Custom attributes → aria-label. In CMS cards bind aria-label to the item name ("Read: " + Name).', wcag: ['2.4.4 Link Purpose', W + 'link-purpose-in-context'] },
+    'autoplay-no-pause': { t: 'Autoplay video with no pause', why: 'Moving video that can\'t be stopped distracts people with attention or vestibular disorders and fails WCAG after 5 seconds.', fix: 'Add a visible pause/play button, or show controls.', wf: 'Background Video element → settings: turn on the Play/Pause button (Webflow added it for this). Custom video: add controls.', wcag: ['2.2.2 Pause, Stop, Hide', W + 'pause-stop-hide'] },
+    'favicon': { t: 'Missing site icon', why: 'The tab, bookmarks and the phone home screen show a blank or generic icon.', fix: 'Add a 32×32 favicon and a 180×180 apple-touch-icon.', wf: 'Site settings → General → Favicon (32×32) and Webclip (256×256).', wcag: null },
+    'jsonld': { t: 'Broken structured data', why: 'Google ignores JSON-LD it can\'t parse: no rich results (stars, FAQ, breadcrumbs).', fix: 'Fix the JSON (missing commas, quotes, unescaped CMS text) and give every item a @type.', wf: 'Page settings → Custom code: CMS fields with quotes break the JSON — test the live page in Google\'s Rich Results Test.', wcag: null },
+    'site-404': { t: 'Missing pages don\'t answer 404', why: 'A "soft 404" (status 200 for a page that doesn\'t exist) makes Google index junk URLs.', fix: 'Missing URLs must return status 404 with a helpful page.', wf: 'Webflow does this by itself with the 404 page in Pages → Utility pages. Seeing 200? Check a proxy/CDN or a catch-all redirect in Site settings → Publishing.', wcag: null },
+    'url-duplicate': { t: 'Two URLs serve the same page', why: 'Search engines see duplicate content and split ranking between the copies.', fix: 'Pick one spelling and 301-redirect the other.', wf: 'Webflow serves pages without a trailing slash; a duplicate usually comes from a proxy or custom routing in front of the site.', wcag: null },
+    'font-offscale': { t: 'One-off font size', why: 'A size used once or twice is usually a mistake: an unstyled element, a forgotten override or a missing class. The type scale falls apart.', fix: 'Use a size from the type scale.', wf: 'Select the element → replace the custom size with a typography class or a size variable. Style manager shows all classes with that size.', wcag: null },
+    'color-near': { t: 'Two almost identical colours', why: '#333 and #343434 look the same but are two values — someone picked a colour by eye instead of the variable. Changes to the palette will miss one of them.', fix: 'Use one colour variable for both.', wf: 'Select the element → swap the raw colour for a Variable (Color) from the palette.', wcag: null },
   };
   const guideFor = kind => { let g = GUIDE[kind]; if (g && g.alias) g = GUIDE[g.alias]; return g || null; };
   const AXE_CAT = { 'color-contrast': 'contrast', 'link-in-text-block': 'contrast', 'image-alt': 'images', 'svg-img-alt': 'images', 'role-img-alt': 'images', 'input-image-alt': 'images',
@@ -175,6 +218,47 @@
   const DEFAULT_TEXT = ['This is some text inside of a div block.', 'Button Text', 'Text Link', 'Heading', 'Heading 1', 'Heading 2', 'Heading 3', 'Paragraph', 'Field Label', 'Thank you! Your submission has been received!', 'Oops! Something went wrong while submitting the form.'];
   const PLACEHOLDER_SKIP = '.w-lightbox, .w-tab-link, [class*="w-slider-"], .w-nav-button, .w-dropdown-toggle, [role="button"], [role="tab"], [aria-controls], [data-w-tab]';
   const mine = el => host.contains(el) || !!el.closest('[data-qa-ignore]'); // data-qa-ignore: opt an element out
+
+  // Every class name some stylesheet styles. Webflow CSS sits on its CDN (cross-origin, so cssRules throws):
+  // those are re-fetched as text. One unreadable sheet = null, and the "class without styles" check stays off.
+  const WF = document.documentElement.hasAttribute('data-wf-site');
+  const STAGING = /\.webflow\.io$/.test(location.hostname);
+  const T0 = performance.now(); // requests after this are the overlay's own tests, not the page's
+  let pageLogs = null, design = null; // console errors from Reload & scan (null = not captured) · type scale stats
+  let cssClasses = null;
+  async function loadCssClasses() {
+    const set = new Set();
+    const walk = rules => { for (const r of rules) { if (r.selectorText) for (const m of r.selectorText.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) set.add(m[1]); if (r.cssRules) walk(r.cssRules); } };
+    for (const sh of document.styleSheets) {
+      if (sh.ownerNode && host.contains(sh.ownerNode)) continue;
+      try { walk(sh.cssRules); continue; } catch (e) { /* cross-origin */ }
+      if (!sh.href) return null;
+      if (/fonts\.googleapis|use\.typekit|fonts\.bunny/i.test(sh.href)) continue; // font CSS has no classes
+      const r = await fetch(sh.href, { credentials: 'omit' }).catch(() => null);
+      if (!r || !r.ok) return null;
+      const c = new CSSStyleSheet(); c.replaceSync((await r.text()).replace(/@import[^;]+;/g, '')); walk(c.cssRules);
+    }
+    return set;
+  }
+  const cssLoad = WF ? loadCssClasses().then(s => (cssClasses = s), () => null) : Promise.resolve();
+
+  // ---------- ignore list (per site, extension storage) ----------
+  const IGN_KEY = 'qa-ignore:' + location.host;
+  let ignore = []; // { k: kind, s?: selector } — no s = the whole type on this site
+  const ignLoad = EXT && chrome.storage ? chrome.storage.local.get(IGN_KEY).then(r => { ignore = r[IGN_KEY] || []; }, () => {}) : Promise.resolve();
+  const where = i => (i.el ? selector(i.el) : i.msg); // page-level issues: the message is the identity (sitemap URL, robots rule…)
+  const ignored = i => i.sev !== 'info' && ignore.some(x => x.k === i.kind && (!x.s || x.s === where(i)));
+  const unignored = list => list.filter(i => !ignored(i));
+  const saveIgnore = () => (EXT && chrome.storage ? chrome.storage.local.set({ [IGN_KEY]: ignore }).catch(() => {}) : null);
+
+  const TRACKERS = [['Google Analytics', /google-analytics\.com\/(g\/)?collect|analytics\.google\.com\/g\/collect|googletagmanager\.com\/gtag\/js/], ['Google Ads', /googleads\.g\.doubleclick\.net|googleadservices\.com|google\.com\/pagead/],
+    ['Meta Pixel', /connect\.facebook\.net\/.*fbevents|facebook\.com\/tr[/?]/], ['Hotjar', /static\.hotjar\.com|script\.hotjar\.com/], ['Microsoft Clarity', /clarity\.ms\//], ['LinkedIn Insight', /snap\.licdn\.com|px\.ads\.linkedin\.com/], ['TikTok Pixel', /analytics\.tiktok\.com/]];
+  const CMP_SRC = /cookiebot|onetrust|cookielaw|osano|termly|cookieyes|iubenda|usercentrics|complianz|cookie-script|cookiefirst|didomi|axeptio|@finsweet\/cookie-consent|finsweet.*consent/i;
+  const CMP = '#CybotCookiebotDialog, #onetrust-banner-sdk, [fs-cc="banner"], [fs-consent-element="banner"], .osano-cm-dialog, .cky-consent-container, #iubenda-cs-banner, .cmplz-cookiebanner, #cookie-law-info-bar, .cc-window, #cookiescript_injected, #axeptio_overlay, #didomi-notice';
+  function consentBanner() { // known consent tools first, then any fixed/sticky box that talks about cookies and has a button
+    const known = [...document.querySelectorAll(CMP)].find(e => vis(e) && effOpacity(e)); if (known) return known;
+    return [...document.body.querySelectorAll('div, section, aside, dialog')].find(e => !mine(e) && /fixed|sticky/.test(getComputedStyle(e).position) && vis(e) && effOpacity(e) && /cookie|consent|gdpr/i.test(text(e).slice(0, 600)) && e.querySelector('button, a, [role="button"]')) || null;
+  }
 
   let stats = { checked: 0, skipped: 0 };
   function scan() {
@@ -215,6 +299,9 @@
       const file = /^data:/.test(img.currentSrc || img.src) ? 'inline image' : short(decodeURIComponent((img.currentSrc || img.src).split('/').pop().split('?')[0]), 40);
       if (!AXE && !img.hasAttribute('alt')) add('images', 'error', img, `No alt: ${file}`, 'alt?', 'img-alt');
       const w = img.getBoundingClientRect().width, nw = img.naturalWidth;
+      const ics = getComputedStyle(img);
+      if (!img.hasAttribute('width') && !img.hasAttribute('height') && ics.aspectRatio === 'auto' && !/absolute|fixed/.test(ics.position) && ics.objectFit === 'fill' && !img.style.height && !img.style.aspectRatio) add('images', 'warn', img, `No width/height or aspect-ratio: ${file}`, 'size?', 'img-no-size');
+      if (!img.srcset && !img.closest('picture') && nw >= 1000 && /\.(jpe?g|png|webp|avif)(\?|$)/i.test(img.currentSrc || img.src)) add('images', 'warn', img, `${nw}px file, no srcset: ${file}`, 'srcset?', 'img-no-srcset');
       if (nw && w && nw > w * 2.5 && nw - w * 2 > 400) {
         const size = (performance.getEntriesByName(img.currentSrc || img.src)[0] || {}).encodedBodySize;
         add('images', 'warn', img, `${nw}px file shown at ${Math.round(w)}px${size ? ` · ${kb(size)}` : ''} → resize to ~${Math.round(w * 2)}px`, nw + '→' + Math.round(w), 'img-oversized');
@@ -346,6 +433,115 @@
         add('overflow', 'error', el, `Sticks out by ${px}px at ${vw}px wide`, '↔ ' + px + 'px', 'overflow');
       });
     }
+
+    // Webflow: empty CMS lists, classes nothing styles, staging canonical, share image
+    document.querySelectorAll('.w-dyn-empty').forEach(e => { if (!mine(e) && vis(e)) add('webflow', 'warn', e.closest('.w-dyn-list') || e, `Empty list: "${short(text(e) || 'no items', 30)}"`, 'CMS 0', 'cms-empty'); });
+    if (WF && cssClasses) {
+      const firstUse = new Map();
+      all.forEach(el => el.classList.forEach(c => { if (!/^(w-|w--)/.test(c) && !cssClasses.has(c)) { const f = firstUse.get(c); f ? f.n++ : firstUse.set(c, { el, n: 1 }); } }));
+      [...firstUse].slice(0, 60).forEach(([c, f]) => add('webflow', 'warn', f.el, `.${c} has no styles${f.n > 1 ? ` · used ${f.n}×` : ''}`, '.' + short(c, 18), 'class-unstyled'));
+    }
+    const canon = (document.querySelector('link[rel="canonical"]') || {}).href || '', ogUrl = (document.querySelector('meta[property="og:url"]') || {}).content || '';
+    if (!/\.webflow\.io$/.test(location.hostname)) for (const [k, u] of [['canonical', canon], ['og:url', ogUrl]]) if (/\.webflow\.io/i.test(u)) add('webflow', 'error', null, `${k} → ${short(u.replace(/^https?:\/\//, ''), 44)}`, null, 'canonical-staging');
+    if (!document.querySelector('meta[property="og:image"][content]:not([content=""]), meta[name="twitter:image"][content]:not([content=""])')) add('page', 'warn', null, 'No og:image — shared links show no picture.', null, 'og-image');
+
+    // Webflow form messages swap in after sending: announced only with a live region
+    document.querySelectorAll('.w-form-done, .w-form-fail').forEach(e => {
+      if (mine(e) || e.closest('[role="status"], [role="alert"], [aria-live]')) return;
+      add('forms', 'warn', e.closest('.w-form') || e, `${e.classList.contains('w-form-done') ? 'Success' : 'Error'} message has no role="${e.classList.contains('w-form-done') ? 'status' : 'alert'}"`, 'live?', 'form-status-silent');
+    });
+
+    // footer year: "© 2023" (the year may sit in its own span, so the parent's text is read)
+    const year = new Date().getFullYear();
+    for (const el of all) {
+      if (!/\b(19|20)\d{2}\b/.test(ownText(el)) || !vis(el)) continue;
+      const box = el.parentElement && text(el.parentElement).length < 300 ? el.parentElement : el;
+      const m = /(?:©|\(c\)|copyright)\D{0,40}?((?:19|20)\d{2})(?:\s*[-–—]\s*((?:19|20)\d{2}))?/i.exec(text(box));
+      if (!m) continue;
+      const y = +(m[2] || m[1]); if (y < year) add('content', 'warn', el, `© ${y} — it's ${year}`, '© ' + y, 'year-old');
+      break;
+    }
+
+    // production pages linking to staging; the Webflow badge on a live site
+    if (!STAGING) {
+      document.querySelectorAll('a[href*=".webflow.io"]').forEach(a => { if (!mine(a) && /\.webflow\.io$/i.test(a.hostname)) add('links', 'error', a, `Links to staging: ${short(a.hostname + a.pathname, 44)}`, 'staging', 'link-staging'); });
+      document.querySelectorAll('.w-webflow-badge').forEach(b => { if (vis(b)) add('webflow', 'warn', b, '"Made in Webflow" badge is showing', 'badge', 'wf-badge'); });
+    }
+
+    // iPhone zooms into fields with text under 16px (only matters at phone widths)
+    if (innerWidth <= 767) document.querySelectorAll('input, select, textarea').forEach(f => {
+      if (mine(f) || !vis(f) || /^(hidden|checkbox|radio|range|color|submit|button|reset|image|file)$/i.test(f.type)) return;
+      const fs = parseFloat(getComputedStyle(f).fontSize); if (fs < 16) add('forms', 'warn', f, `${fs}px text at ${innerWidth}px — iPhone zooms in on focus`, fs + 'px', 'input-zoom');
+    });
+
+    // skip link, and link names that lead to different places
+    const skips = [...document.querySelectorAll('a[href^="#"]')].filter(a => !mine(a) && /skip (to|nav|main)|jump to|перейти к (контент|содерж|основн)|пропустить (меню|навиг)|zum inhalt|aller au contenu/i.test(accName(a)));
+    const menuLinks = [...document.querySelectorAll('nav a[href], header a[href], .w-nav a[href]')].filter(a => !mine(a)).length;
+    if (!skips.length && menuLinks >= 5) add('keyboard', 'warn', null, `No skip link — keyboard users tab through ${menuLinks} menu links on every page`, null, 'skip-link');
+    skips.forEach(a => { const id = decodeURIComponent(a.getAttribute('href').slice(1)); if (id && !document.getElementById(id)) add('keyboard', 'warn', a, `Skip link points to #${short(id, 24)}, which doesn't exist`, 'skip?', 'skip-link'); });
+    const byName = new Map();
+    document.querySelectorAll('a[href]').forEach(a => {
+      if (mine(a) || !vis(a) || ariaHidden(a) || !/^https?:/.test(a.href) || a.href.split('#')[0] === location.href.split('#')[0]) return; // in-page anchors aren't destinations
+      const n = accName(a).toLowerCase().replace(/\s+/g, ' ').trim(); if (!n) return;
+      (byName.get(n) || byName.set(n, []).get(n)).push({ a, h: a.href.split('#')[0].replace(/\/$/, '') });
+    });
+    byName.forEach((list, n) => { const dests = new Set(list.map(x => x.h)).size; if (dests > 1) list.forEach(x => add('links', 'warn', x.a, `"${short(n, 30)}" → ${dests} different pages`, 'same text', 'link-ambiguous')); });
+
+    // autoplaying video nobody can stop (WCAG 2.2.2: anything moving over 5 s)
+    document.querySelectorAll('video').forEach(v => {
+      if (mine(v) || !vis(v) || v.controls || !(v.autoplay || (!v.paused && v.muted)) || !(v.loop || v.duration > 5)) return;
+      const box = v.closest('.w-background-video') || (v.parentElement && v.parentElement.parentElement) || v.parentElement;
+      const ctl = box && [...box.querySelectorAll('button, [role="button"], [class*="playpause"]')].some(b => /pause|play|stop|пауз/i.test(accName(b) + ' ' + b.className));
+      if (!ctl) add('motion', 'warn', v, `Autoplays ${v.loop ? 'in a loop' : Math.round(v.duration) + ' s'} with no pause button`, 'autoplay', 'autoplay-no-pause');
+    });
+
+    // icons and structured data
+    if (!document.querySelector('link[rel~="icon"]')) add('page', 'warn', null, 'No favicon — tabs and bookmarks show a blank icon', null, 'favicon');
+    if (!document.querySelector('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]')) add('page', 'warn', null, 'No apple-touch-icon (Webflow: Webclip) — the iPhone home screen shows a screenshot', null, 'favicon');
+    document.querySelectorAll('script[type="application/ld+json"]').forEach(sc => {
+      try { const j = JSON.parse(sc.textContent); if ([].concat(j['@graph'] || j).some(x => !x || !x['@type'])) add('page', 'warn', null, 'JSON-LD item without @type', null, 'jsonld'); }
+      catch (e) { add('page', 'error', null, `JSON-LD doesn't parse: ${short(e.message, 60)}`, null, 'jsonld'); }
+    });
+
+    // requests that failed (Resource Timing status), http:// on https, errors captured by Reload & scan
+    const failed = new Set();
+    performance.getEntriesByType('resource').forEach(r => {
+      if (!(r.responseStatus >= 400) || failed.has(r.name) || (r.startTime > T0 && /^(fetch|xmlhttprequest|other)$/.test(r.initiatorType))) return;
+      failed.add(r.name); add('errors', r.responseStatus >= 500 || r.initiatorType === 'script' ? 'error' : 'warn', null, `${r.responseStatus} · ${short(r.name.replace(location.origin, ''), 70)}`, null, 'net-failed');
+    });
+    if (location.protocol === 'https:') document.querySelectorAll('img[src^="http:"], script[src^="http:"], iframe[src^="http:"], source[src^="http:"], video[src^="http:"], audio[src^="http:"], link[rel~="stylesheet"][href^="http:"], form[action^="http:"]').forEach(e => {
+      if (!mine(e)) add('errors', /^(SCRIPT|IFRAME|LINK|FORM)$/.test(e.tagName) ? 'error' : 'warn', e.tagName === 'LINK' || e.tagName === 'SCRIPT' ? null : e, `${e.tagName.toLowerCase()} → ${short(e.getAttribute('src') || e.getAttribute('href') || e.getAttribute('action'), 60)}`, 'http:', 'mixed-content');
+    });
+    (pageLogs || []).forEach(l => {
+      if (l.type === 'net' && [...failed].some(u => l.text.includes(u) || (l.url && failed.has(l.url)))) return;
+      add('errors', l.type === 'js' ? 'error' : 'warn', null, short(l.text, 120) + (l.url ? ` · ${short(l.url.replace(location.origin, ''), 50)}` : ''), null, l.type === 'js' ? 'js-error' : l.type === 'net' ? 'net-failed' : 'console-error');
+    });
+
+    // trackers firing while the cookie banner is still waiting for an answer
+    const res = performance.getEntriesByType('resource').map(r => r.name).concat([...document.scripts].map(x => x.src).filter(Boolean));
+    const fired = TRACKERS.filter(([, rx]) => res.some(u => rx.test(u) && !/[?&]gcs=G100/.test(u))).map(([n]) => n); // Consent Mode "denied" pings are allowed
+    if (fired.length) {
+      const banner = consentBanner();
+      if (banner) add('privacy', 'error', banner, `${fired.join(', ')} already loaded — the banner is still waiting for an answer`, 'consent', 'tracker-before-consent');
+      else if (!res.some(u => CMP_SRC.test(u)) && !document.querySelector('[fs-cc], [fs-consent-element]')) add('privacy', 'warn', null, `${fired.join(', ')} run, no cookie banner found`, null, 'no-consent');
+    }
+
+    // design drift: one-off font sizes and near-identical colours
+    const sizes = new Map(), colors = new Map();
+    const put = (m, k, el) => (m.get(k) || m.set(k, []).get(k)).push(el);
+    textEls.forEach(el => { const cs = getComputedStyle(el); put(sizes, Math.round(parseFloat(cs.fontSize) * 10) / 10, el); const c = parseColor(cs.color); if (c && c[3] === 1) put(colors, c.slice(0, 3).join(','), el); });
+    all.forEach(el => { const c = parseColor(getComputedStyle(el).backgroundColor); if (c && c[3] === 1 && vis(el)) put(colors, c.slice(0, 3).join(','), el); });
+    design = { sizes: [...sizes.keys()].sort((a, b) => a - b), colors: colors.size };
+    if (sizes.size > 10) [...sizes].filter(([, els]) => els.length <= 2).sort((a, b) => a[0] - b[0]).slice(0, 15)
+      .forEach(([fs, els]) => add('design', 'warn', els[0], `${fs}px used ${els.length === 1 ? 'once' : 'twice'} · ${sizes.size} sizes on the page`, fs + 'px', 'font-offscale'));
+    const hex = k => '#' + k.split(',').map(v => (+v).toString(16).padStart(2, '0')).join('');
+    const ck = [...colors.keys()], done = new Set();
+    for (let i = 0; i < ck.length; i++) for (let j = i + 1; j < ck.length; j++) {
+      const a = ck[i].split(',').map(Number), b = ck[j].split(',').map(Number), d = Math.max(...a.map((v, n) => Math.abs(v - b[n])));
+      if (d === 0 || d > 6 || done.has(ck[i]) || done.has(ck[j])) continue;
+      const [rare, other] = colors.get(ck[i]).length <= colors.get(ck[j]).length ? [ck[i], ck[j]] : [ck[j], ck[i]];
+      done.add(rare); add('design', 'warn', colors.get(rare)[0], `${hex(rare)} ≈ ${hex(other)} (used ${colors.get(rare).length}× vs ${colors.get(other).length}×)`, hex(rare), 'color-near');
+    }
     return issues;
   }
 
@@ -403,6 +599,11 @@
     const found = LIBS.filter(([, t]) => { try { return t(); } catch { return false; } }).map(([n]) => n);
     row('Tech', 'Detected', found.length ? found.join(', ') : 'nothing recognisable', 'info', '');
     const fonts = [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/["']/g, '')))];
+    if (design) {
+      row('Design', 'Font sizes', `${design.sizes.length} · ${short(design.sizes.join(', '), 80)}`, design.sizes.length > 10 ? 'warn' : 'ok', 'A tidy type scale has about 6–10');
+      row('Design', 'Colours', `${design.colors} text and background colours`, design.colors > 16 ? 'warn' : 'ok', 'Near-identical ones are listed under Issues → Design consistency');
+    }
+    row('Tech', 'Console errors', pageLogs ? (pageLogs.length ? `${pageLogs.length} while loading` : 'none while loading') : 'not captured', pageLogs ? (pageLogs.some(l => l.type === 'js') ? 'bad' : pageLogs.length ? 'warn' : 'ok') : 'info', pageLogs ? '' : 'Reload & scan records errors from the first byte');
     row('Tech', 'Fonts loaded', fonts.length ? short(fonts.join(', '), 70) : 'system fonts only', fonts.length > 4 ? 'warn' : 'info', fonts.length > 4 ? 'Each font file is a request' : '');
     return rows;
   }
@@ -410,7 +611,7 @@
   // ---------- UI ----------
   const CATS = [
     ['contrast', 'Contrast'], ['images', 'Images'], ['links', 'Links & buttons'], ['forms', 'Forms'], ['headings', 'Headings'],
-    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
+    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['webflow', 'Webflow'], ['design', 'Design consistency'], ['errors', 'Console & network'], ['privacy', 'Privacy & cookies'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
   ];
 
   // compact, serialisable summary of a run — used for "compared to last run" and the site audit
@@ -418,10 +619,12 @@
     const real = list.filter(i => i.sev !== 'info'), kinds = {};
     real.forEach(i => { const k = kinds[i.kind] || (kinds[i.kind] = { n: 0, sev: i.sev, cat: i.cat, t: (guideFor(i.kind) || {}).t || i.msg }); k.n++; if (i.sev === 'error') k.sev = 'error'; });
     return { url: location.href, path: location.pathname, title: document.title, at: Date.now(), score: score(list), errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, kinds,
-      seo: pageAudit().filter(r => r.sec === 'SEO' && (r.st === 'bad' || r.st === 'warn')).map(r => `${r.k}: ${r.v}`) };
+      seo: pageAudit().filter(r => r.sec === 'SEO' && (r.st === 'bad' || r.st === 'warn')).map(r => `${r.k}: ${r.v}`),
+    desc: ((document.querySelector('meta[name="description"]') || {}).content || '').trim(),
+    links: [...new Set([...document.querySelectorAll('a[href]')].filter(a => !mine(a) && a.origin === location.origin).map(a => a.pathname.replace(/\/$/, '') || '/'))].slice(0, 800) };
   }
   if (HEADLESS) {
-    self.__qaScan = async () => { let list = scan(); if (AXE) list = list.concat(await runAxe()); return summary(list); };
+    self.__qaScan = async () => { await cssLoad; await ignLoad; let list = scan(); if (AXE) list = list.concat(await runAxe()); return summary(unignored(list)); };
     return;
   }
   host.style.cssText = 'all:initial;position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647'; // all:initial first, or it wipes the rest
@@ -528,6 +731,13 @@ details.fix[open]>summary::before{content:"−"}
 .it small{grid-column:1;color:var(--mu);font:11px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .it .go{grid-column:2;grid-row:1/3;align-self:center;color:var(--mu);font-size:12px;opacity:0;transition:opacity .2s,transform .2s}
 .it:hover .go{opacity:1;transform:translateX(2px)}
+.itw{display:flex;border-bottom:1px solid var(--ln)}.itw:last-child{border-bottom:0}.itw .it{flex:1;min-width:0}
+.ig{border:0;border-radius:0;color:var(--mu);padding:0 12px;font-size:11px;opacity:0;flex:none}
+.itw:hover .ig,.ig:focus-visible{opacity:1}.ig:hover{color:var(--tx)}
+.kh .ig{opacity:1;padding:3px 6px;border:1px solid var(--ln);border-radius:5px;font:600 9.5px/1 ui-monospace,Menlo,monospace}
+.ignl{margin:6px 0 14px;color:var(--mu);font-size:12px}.ignl summary{cursor:pointer;padding:6px 0}
+.ignl .row2{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--ln)}.ignl .row2 span{overflow-wrap:anywhere}.ignl .row2 small{display:block;font:11px ui-monospace,Menlo,monospace}
+.ignl button{font-size:11px;padding:3px 8px;flex:none}
 .more{border:0;border-radius:0;color:var(--mu);font-size:12px;padding:8px 14px;text-align:left}
 .empty{color:var(--mu);padding:28px 10px;text-align:center}
 .empty b{display:block;color:var(--li);font-size:20px;letter-spacing:-.03em;margin-bottom:6px}
@@ -625,8 +835,10 @@ details.fix[open]>summary::before{content:"−"}
         <div class="pane" id="p-page" role="tabpanel" hidden></div>
         <div class="pane" id="p-reader" role="tabpanel" hidden></div>
         <div class="pane" id="p-tools" role="tabpanel" hidden>
-          <div class="tool"><h3><span>Keyboard<small>WCAG 2.1.1 · 2.4.3 · 2.4.7</small></span><button class="act" id="kbrun">Run test</button></h3><p>Tabs through every focusable element: numbers the Tab order on the page, finds elements with no visible focus and focus that lands on something invisible.</p><p class="res" id="kbres"></p><label class="opt"><span>Show Tab order on the page</span><button class="sw" id="kbshow" aria-pressed="false" aria-label="Show Tab order"></button></label><div class="sub2"><span>Menus & modals<small class="hint">opens each one: focus inside, Esc closes, focus returns, aria-expanded</small></span><button class="act" id="poprun">Test</button></div><p class="res" id="popres"></p><p class="look"><b>Check by hand</b>open every menu and modal, press Tab 10 times: focus must stay inside, Esc must close it, focus must return to the button that opened it.</p></div>
+          <div class="tool"><h3><span>Keyboard<small>WCAG 2.1.1 · 2.4.3 · 2.4.7</small></span><button class="act" id="kbrun">Run test</button></h3><p>Tabs through every focusable element: numbers the Tab order on the page, finds elements with no visible focus, focus that lands on something invisible, and jumps where CSS moved things out of the HTML order.</p><p class="res" id="kbres"></p><label class="opt"><span>Show Tab order on the page</span><button class="sw" id="kbshow" aria-pressed="false" aria-label="Show Tab order"></button></label><div class="sub2"><span>Menus & modals<small class="hint">opens each one: focus inside, Esc closes, focus returns, aria-expanded</small></span><button class="act" id="poprun">Test</button></div><p class="res" id="popres"></p><p class="look"><b>Check by hand</b>open every menu and modal, press Tab 10 times: focus must stay inside, Esc must close it, focus must return to the button that opened it.</p></div>
           <div class="tool"><h3><span>Links<small>404 · REDIRECTS · DEAD DOMAINS</small></span><button class="act" id="lkrun">Check links</button></h3><p>Checks every link on the page. Your own pages: status and redirects. External sites: whether the domain answers at all.</p><p class="res" id="lkres"></p></div>
+          <div class="tool"><h3><span>Forms<small>WCAG 3.3.1 · 3.3.2 · 4.1.3</small></span><button class="act" id="fmrun">Test forms</button></h3><p>Tries to send every form empty, then with a wrong email. Sending is always blocked — nothing reaches anyone's inbox. Checks the form stops it, the error is announced and required fields are marked.</p><p class="res" id="fmres"></p></div>
+          <div class="tool"><h3><span>SEO files<small>HREFLANG · ROBOTS.TXT · SITEMAP</small></span><button class="act" id="seorun">Check</button></h3><p>hreflang codes, self-reference and return links; robots.txt rules for this page and its Sitemap line; that missing pages answer 404; every sitemap URL for 404s, redirects and other domains.</p><p class="res" id="seores"></p></div>
           <div class="tool"><h3><span>Breakpoints<small>1440 · 991 · 767 · 479</small></span><button class="act" id="bprun">Run sweep</button></h3><p>Scans the page at each Webflow breakpoint using this tab's zoom — media queries respond exactly as on a real screen of that width. Only this tab changes.</p><div id="bpres"></div></div>
           <div class="tool"><h3><span>Zoom 400%<small>WCAG 1.4.10 REFLOW</small></span><button class="sw" id="zoom" aria-pressed="false" aria-label="Zoom 400%"></button></h3><p>Real browser zoom on this tab — a 1280 px window becomes 320 px wide — then a rescan.</p><p class="look"><b>Look for</b>new items under Overflow and Layout, cut-off text, a menu you can't open.</p></div>
           <div class="tool"><h3><span>Large text<small>WCAG 1.4.4 RESIZE TEXT</small></span><button class="sw" id="big" aria-pressed="false" aria-label="Large text"></button></h3><p>Chrome's own "Large" font size, 20 px instead of 16. Moves em-based breakpoints too, like for real users. Only this tab; resets when you leave the page. Chrome shows a "debugging" bar while it's on.</p><p class="look"><b>Look for</b>text spilling out of buttons and cards, clipped headings, fixed-height boxes.</p></div>
@@ -726,13 +938,33 @@ details.fix[open]>summary::before{content:"−"}
   }
 
   function occRow(is) {
+    const w = document.createElement('div'); w.className = 'itw';
     const b = document.createElement('button');
     b.className = 'it ' + is.sev;
     b.innerHTML = '<span class="msg"></span><small></small><span class="go" aria-hidden="true">→</span>';
     b.querySelector('.msg').textContent = is.msg;
     b.querySelector('small').textContent = is.el ? selector(is.el) : 'whole page';
     b.onclick = () => focusIssue(is);
-    return b;
+    const ig = document.createElement('button'); ig.className = 'ig'; ig.textContent = 'Ignore'; ig.title = 'Not a problem — hide this one on ' + location.host;
+    ig.onclick = () => addIgnore({ k: is.kind, s: where(is) }, 'Ignored on this site — restore it at the bottom of Issues');
+    w.append(b, ig);
+    return w;
+  }
+  function addIgnore(x, msg) { ignore.push(x); saveIgnore(); issues = unignored(issues); renderMarkers(); renderPanel(); toast(msg); }
+  function ignoreList() {
+    if (!ignore.length) return null;
+    const d = document.createElement('details'); d.className = 'ignl';
+    d.innerHTML = `<summary>${ignore.length} ignored on ${esc(location.host)}</summary>`;
+    ignore.forEach((x, n) => {
+      const r = document.createElement('div'); r.className = 'row2';
+      r.innerHTML = `<span>${esc((guideFor(x.k) || {}).t || x.k)}<small>${esc(x.s || 'every occurrence')}</small></span><button>Restore</button>`;
+      r.querySelector('button').onclick = () => { ignore.splice(n, 1); saveIgnore(); run(); };
+      d.append(r);
+    });
+    const all = document.createElement('button'); all.textContent = 'Restore all'; all.style.marginTop = '6px';
+    all.onclick = () => { ignore = []; saveIgnore(); run(); };
+    d.append(all);
+    return d;
   }
 
   function guideEl(kind) {
@@ -760,6 +992,7 @@ details.fix[open]>summary::before{content:"−"}
     }
     if (!real.length) {
       box.innerHTML = issues.some(i => i.sev !== 'info') ? '<p class="empty">Nothing for this filter.</p>' : '<p class="empty"><b>No problems found</b>Still worth a manual pass: keyboard-only navigation and a screen reader.</p>';
+      const il = ignoreList(); if (il) box.append(il);
       return;
     }
     let idx = 0;
@@ -790,7 +1023,8 @@ details.fix[open]>summary::before{content:"−"}
         k.className = 'k ' + (occ.some(i => i.sev === 'error') ? 'error' : 'warn');
         const kh = document.createElement('div');
         kh.className = 'kh';
-        kh.innerHTML = '<span class="kt"></span>' + (occ[0].axe ? '<span class="axe" title="axe-core rule">' + esc(kind) + '</span>' : '');
+        kh.innerHTML = '<span class="kt"></span>' + (occ[0].axe ? '<span class="axe" title="axe-core rule">' + esc(kind) + '</span>' : '') + `<button class="ig" title="Ignore this type everywhere on ${esc(location.host)}">Ignore all</button>`;
+        kh.querySelector('.ig').onclick = () => addIgnore({ k: kind }, `"${(gd && gd.t) || kind}" ignored on this site`);
         kh.querySelector('.kt').innerHTML = esc(gd ? gd.t : occ[0].msg) + (occ.length > 1 ? `<em>×${occ.length}</em>` : '');
         k.append(kh);
         const ge = guideEl(kind); if (ge) k.append(ge);
@@ -803,6 +1037,7 @@ details.fix[open]>summary::before{content:"−"}
       });
       box.append(g);
     });
+    const il = ignoreList(); if (il) box.append(il);
     $('p-issues').scrollTop = sc;
   }
 
@@ -878,9 +1113,10 @@ details.fix[open]>summary::before{content:"−"}
   const run = async () => {
     const withAxe = AXE && !axeBusy;
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
-    issues = scan().concat(kbd.issues, links.issues, pop.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues()); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
+    await cssLoad; await ignLoad; // both cached after the first run
+    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues())); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
     if (!withAxe) return;
-    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(a); if (motionTest) { const mv = (await motionSample()).filter(m => !issues.some(i => i.kind === 'motion-ignored' && i.el && (i.el === m.el || m.el.contains(i.el)))); issues = issues.concat(mv); } if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
+    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(unignored(a)); if (motionTest) { const mv = (await motionSample()).filter(m => !issues.some(i => i.kind === 'motion-ignored' && i.el && (i.el === m.el || m.el.contains(i.el)))); issues = issues.concat(unignored(mv)); } if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
     catch (e) { toast('axe failed: ' + e.message); }
     axeBusy = false; $('busy').textContent = ''; if (host.isConnected) { renderPanel(); compareAndSave(); }
   };
@@ -962,11 +1198,46 @@ details.fix[open]>summary::before{content:"−"}
         if (before !== undefined && !ringOf(el) && snapAround(el) === before) out.push({ cat: 'keyboard', sev: 'error', el, msg: `Tab stop ${order.length} shows no focus · "${name}"`, tag: 'no focus', kind: 'focus-indicator' });
       }
     } catch (e) { real = false; toast('Real Tab failed (' + e.message + ') — reload the extension and try again'); }
+    out.push(...focusOrder(order));
     start.remove(); still.remove();
     if (back && back !== document.body && back !== host && back.focus) back.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     scrollTo(sx, sy);
     await ask({ type: 'tabDone' }).catch(() => {});
     return { issues: out, order, ran: real };
+  }
+  // Reading order is rows, left to right. Compare the two blocks the stops sit in (children of their common ancestor),
+  // not the stops: in a multi-column footer the last link of one column sits lower than the first link of the next — fine.
+  // Flagged only when the later block in the HTML is shown first (fully above, or before it in the same row) AND CSS did it.
+  function reorderCause(a, b) {
+    let common = a.parentElement; while (common && !common.contains(b)) common = common.parentElement;
+    for (const start of [a, b]) for (let e = start; e && e !== common; e = e.parentElement) {
+      const cs = getComputedStyle(e), pcs = e.parentElement && getComputedStyle(e.parentElement);
+      if (cs.order !== '0' && pcs && /flex|grid/.test(pcs.display)) return `order: ${cs.order}`;
+      if (pcs && /grid/.test(pcs.display) && (cs.gridRowStart !== 'auto' || cs.gridColumnStart !== 'auto')) return 'grid placement';
+      if (pcs && /reverse/.test(pcs.flexDirection) && /flex/.test(pcs.display)) return `flex-direction: ${pcs.flexDirection}`;
+      if (pcs && /dense/.test(pcs.gridAutoFlow)) return 'grid-auto-flow: dense';
+      if (cs.position === 'absolute') return 'position: absolute';
+    }
+    return '';
+  }
+  const pinned = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true; return false; };
+  function focusOrder(order) {
+    const out = [], rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+    const stops = order.filter(o => o.ok && o.el.isConnected && !pinned(o.el)); // sticky headers / cookie bars sit anywhere on screen
+    for (let i = 1; i < stops.length; i++) {
+      const a = stops[i - 1].el, b = stops[i].el;
+      if (a.contains(b) || b.contains(a) || a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING) continue; // tabindex order isn't ours to judge here
+      let common = a.parentElement; while (common && !common.contains(b)) common = common.parentElement;
+      const blockOf = el => { let e = el; while (e.parentElement !== common) e = e.parentElement; return e; };
+      const ra = blockOf(a).getBoundingClientRect(), rb = blockOf(b).getBoundingClientRect();
+      const vOver = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top), sameRow = vOver > Math.min(ra.height, rb.height) / 2;
+      const up = rb.bottom <= ra.top + 2, back = sameRow && (rtl ? rb.left >= ra.right - 2 : rb.right <= ra.left + 2);
+      if (!up && !back) continue;
+      const cause = reorderCause(a, b); if (!cause) continue;
+      const n = order.indexOf(stops[i]) + 1;
+      out.push({ cat: 'keyboard', sev: 'warn', el: b, msg: `Tab ${n - 1} → ${n} jumps ${up ? 'back up' : 'backwards'} · ${cause} · "${short(accName(b) || b.tagName.toLowerCase(), 26)}"`, tag: 'order', kind: 'focus-order' });
+    }
+    return out;
   }
   let showTabs = false;
   function renderTabs() {
@@ -985,10 +1256,10 @@ details.fix[open]>summary::before{content:"−"}
     $('kbrun').disabled = true; $('kbres').textContent = 'Pressing Tab through the page…';
     kbd = await keyboardTest();
     $('kbrun').disabled = false;
-    issues = issues.filter(i => !['focus-hidden', 'focus-indicator'].includes(i.kind)).concat(kbd.issues);
+    issues = issues.filter(i => !['focus-hidden', 'focus-indicator', 'focus-order'].includes(i.kind)).concat(unignored(kbd.issues));
     showTabs = true; $('kbshow').setAttribute('aria-pressed', 'true');
     const nf = kbd.issues.filter(i => i.kind === 'focus-indicator').length, hid = kbd.issues.filter(i => i.kind === 'focus-hidden').length;
-    $('kbres').textContent = `${kbd.order.length} Tab stops · ${nf} without visible focus · ${hid} invisible`;
+    $('kbres').textContent = `${kbd.order.length} Tab stops · ${nf} without visible focus · ${hid} invisible · ${kbd.issues.filter(i => i.kind === 'focus-order').length} out of visual order`;
     renderMarkers(); renderTabs(); renderPanel();
     toast(kbd.issues.length ? 'Keyboard issues added under Issues → Keyboard' : 'Keyboard test passed — check menus and modals by hand');
   }
@@ -1110,7 +1381,17 @@ details.fix[open]>summary::before{content:"−"}
 
   // ---------- breakpoint sweep (extension: this tab's zoom makes the CSS viewport exactly N px wide) ----------
   const BPS = [[1440, 'Desktop'], [991, 'Tablet'], [767, 'Mobile landscape'], [479, 'Mobile portrait']];
-  let bp = { results: [], active: 0, busy: false };
+  let bp = { results: [], active: 0, busy: false, issues: [] };
+  // content (not navigation, menus or sliders — those swap per width on purpose) visible at this width
+  const BP_CONTENT = 'h1, h2, h3, h4, h5, h6, p, li, img, video, button, a.w-button';
+  const BP_SKIP = 'nav, header, footer, .w-nav, [role="navigation"], [role="dialog"], .w-slider, .w-tab-pane, .w-dropdown-list, .w-condition-invisible';
+  const contentNow = () => new Set([...document.querySelectorAll(BP_CONTENT)].filter(el => !mine(el) && !ariaHidden(el) && !el.closest(BP_SKIP) && (/^(IMG|VIDEO)$/.test(el.tagName) || text(el)) && vis(el)));
+  function bpHidden(seen) { // seen: [[width, Set]]
+    const every = new Set(seen.flatMap(([, s]) => [...s])), flagged = [];
+    every.forEach(el => { const off = seen.filter(([, s]) => !s.has(el)).map(([w]) => w); if (off.length && el.isConnected) flagged.push({ el, off }); });
+    return flagged.filter(f => !flagged.some(o => o !== f && o.el.contains(f.el))).slice(0, 40).map(({ el, off }) => ({ cat: 'layout', sev: 'warn', el,
+      msg: `Hidden at ${off.join(', ')} px · ${/^H\d$/.test(el.tagName) ? el.tagName : el.tagName.toLowerCase()} "${short(text(el) || el.getAttribute('alt') || (el.currentSrc || '').split('/').pop() || '', 34)}"`, tag: 'hidden @' + off[off.length - 1], kind: 'bp-hidden' }));
+  }
   async function zoomTo(factor) { const r = await ask({ type: 'zoomTo', factor }); host.style.setProperty('--z', String(1 / (r.factor || 1))); return r.factor || 1; }
   const topKinds = list => { const m = {}; list.forEach(i => { const t = (guideFor(i.kind) || {}).t || i.kind; m[t] = (m[t] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t, n]) => `${t} ×${n}`).join(' · '); };
   async function widthFactor(w) { const d = await zoomTo(0); await wait(250); return Math.min(5, Math.max(0.25, (innerWidth * d) / w)); }
@@ -1118,16 +1399,18 @@ details.fix[open]>summary::before{content:"−"}
     if (bp.busy) return;
     bp.busy = true; $('bprun').disabled = true;
     if (tools.zoom) press('zoom', false);
-    const results = [];
+    const results = [], seen = [], zoomed = [];
     for (const [w, label] of BPS) {
       $('bpres').innerHTML = `<p class="res">Scanning ${w}px…</p>`;
       await zoomTo(await widthFactor(w)); await wait(900);
-      const real = scan().filter(i => i.sev !== 'info');
+      seen.push([w, contentNow()]);
+      const all = unignored(scan()), real = all.filter(i => i.sev !== 'info');
+      all.forEach(i => { if (i.kind === 'input-zoom' && !zoomed.some(z => z.el === i.el)) zoomed.push(i); });
       results.push({ w, label, actual: innerWidth, errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, top: topKinds(real) });
     }
-    await zoomTo(0); bp = { results, active: 0, busy: false }; $('bprun').disabled = false;
+    await zoomTo(0); bp = { results, active: 0, busy: false, issues: bpHidden(seen).concat(zoomed) }; $('bprun').disabled = false;
     renderBp(); renderHeader(); later();
-    toast('Sweep done — click a width to open its issues');
+    toast(bp.issues.length ? `Sweep done — ${bp.issues.length} blocks hidden at some widths, see Issues → Layout` : 'Sweep done — click a width to open its issues');
   }
   function renderBp() {
     const box = $('bpres');
@@ -1238,11 +1521,15 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   }
 
   // ---------- whole-site audit (extension): sitemap → report page ----------
-  async function sitemapUrls() {
+  async function sitemapLocs(start = location.origin + '/sitemap.xml') { // [] when there's no sitemap
     const get = async u => { const r = await fetch(u, { credentials: 'omit' }); if (!r.ok) return []; const x = new DOMParser().parseFromString(await r.text(), 'application/xml'); return [...x.querySelectorAll('loc')].map(l => l.textContent.trim()); };
-    let locs = await get(location.origin + '/sitemap.xml');
+    let locs = await get(start);
     const nested = locs.filter(u => /\.xml(\?|$)/i.test(u)); // sitemap index
-    if (nested.length) { locs = locs.filter(u => !nested.includes(u)); for (const n of nested.slice(0, 5)) locs = locs.concat(await get(n)); }
+    if (nested.length) { locs = locs.filter(u => !nested.includes(u)); for (const n of nested.slice(0, 5)) locs = locs.concat(await get(n).catch(() => [])); }
+    return locs;
+  }
+  async function sitemapUrls() {
+    const locs = await sitemapLocs();
     // staging sitemaps often list production URLs: keep the path, audit it on this host
     return locs.map(u => { try { const x = new URL(u); return location.origin + x.pathname + x.search; } catch { return null; } }).filter(Boolean);
   }
@@ -1259,23 +1546,30 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
 
 
   // ---------- broken links ----------
+  // same-origin URL → { status } or { redirect: true, status of the final page, to }
+  async function headStatus(u) {
+    let r = await fetch(u, { method: 'HEAD', redirect: 'manual', credentials: 'same-origin' });
+    if (r.status === 405 || r.status === 501) r = await fetch(u, { redirect: 'manual', credentials: 'same-origin' }); // server refuses HEAD
+    if (r.type !== 'opaqueredirect') return { status: r.status };
+    const f = await fetch(u, { method: 'HEAD', credentials: 'same-origin' }).catch(() => null);
+    return { redirect: true, status: f ? f.status : 0, to: f ? f.url : '' };
+  }
+  const pool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); })); };
   let links = { issues: [], ran: false };
   async function linkCheck() {
     const first = new Map();
     document.querySelectorAll('a[href]').forEach(a => { if (mine(a)) return; const h = a.href.split('#')[0]; if (/^https?:/.test(h) && !first.has(h)) first.set(h, a); });
     const hrefs = [...first.keys()].slice(0, 300), out = [];
-    let i = 0, done = 0;
+    let done = 0;
     const rel = h => short(h.replace(location.origin, '') || '/', 48);
     const one = async h => {
       const el = first.get(h), same = new URL(h).origin === location.origin;
       try {
         if (same) {
-          let r = await fetch(h, { method: 'HEAD', redirect: 'manual', credentials: 'same-origin' });
-          if (r.status === 405 || r.status === 501) r = await fetch(h, { redirect: 'manual', credentials: 'same-origin' }); // server refuses HEAD
-          if (r.type === 'opaqueredirect') {
-            const f = await fetch(h, { method: 'HEAD', credentials: 'same-origin' }).catch(() => null);
-            if (f && f.status >= 400) out.push({ cat: 'links', sev: 'error', el, msg: `${rel(h)} redirects to a ${f.status}`, tag: String(f.status), kind: 'link-broken' });
-            else out.push({ cat: 'links', sev: 'warn', el, msg: `${rel(h)} → ${f ? rel(f.url) : 'another URL'}`, tag: 'redirect', kind: 'link-redirect' });
+          const r = await headStatus(h);
+          if (r.redirect) {
+            if (r.status >= 400) out.push({ cat: 'links', sev: 'error', el, msg: `${rel(h)} redirects to a ${r.status}`, tag: String(r.status), kind: 'link-broken' });
+            else out.push({ cat: 'links', sev: 'warn', el, msg: `${rel(h)} → ${r.to ? rel(r.to) : 'another URL'}`, tag: 'redirect', kind: 'link-redirect' });
           } else if (r.status >= 400) out.push({ cat: 'links', sev: 'error', el, msg: `${r.status} · ${rel(h)}`, tag: String(r.status), kind: 'link-broken' });
         } else if (EXT) {
           const r = await ask({ type: 'ping', url: h });
@@ -1284,15 +1578,14 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
       } catch (e) { if (same) out.push({ cat: 'links', sev: 'error', el, msg: `Doesn't load · ${rel(h)}`, tag: '×', kind: 'link-broken' }); }
       $('lkres').textContent = `Checked ${++done} of ${hrefs.length}…`;
     };
-    const worker = async () => { while (i < hrefs.length) await one(hrefs[i++]); };
-    await Promise.all(Array.from({ length: 6 }, worker));
+    await pool(hrefs, 6, one);
     const ext = hrefs.filter(h => new URL(h).origin !== location.origin).length;
     return { issues: out, ran: true, checked: hrefs.length, ext };
   }
   async function runLinks() {
     $('lkrun').disabled = true;
     links = await linkCheck();
-    issues = issues.filter(i => !/^link-(broken|redirect|unreachable)$/.test(i.kind)).concat(links.issues);
+    issues = issues.filter(i => !/^link-(broken|redirect|unreachable)$/.test(i.kind)).concat(unignored(links.issues));
     const b = links.issues.filter(i => i.kind === 'link-broken').length, r = links.issues.filter(i => i.kind === 'link-redirect').length, u = links.issues.filter(i => i.kind === 'link-unreachable').length;
     $('lkres').textContent = `${links.checked} links · ${b} broken · ${r} redirects${EXT ? ` · ${u} unreachable` : links.ext ? ` · ${links.ext} external not checked (needs the extension)` : ''}`;
     $('lkrun').disabled = false; renderMarkers(); renderPanel();
@@ -1347,16 +1640,175 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   async function runPopups() {
     $('poprun').disabled = true; $('popres').textContent = 'Opening menus and dialogs…';
     pop = await popupTest();
-    issues = issues.filter(i => !['expanded-state', 'dialog-focus', 'esc-close', 'focus-return'].includes(i.kind)).concat(pop.issues);
+    issues = issues.filter(i => !['expanded-state', 'dialog-focus', 'esc-close', 'focus-return'].includes(i.kind)).concat(unignored(pop.issues));
     $('popres').textContent = `${pop.found} possible triggers · ${pop.tested - pop.disclosures} popups · ${pop.disclosures} accordions/disclosures (no Esc needed) · ${pop.issues.length} problems`;
     $('poprun').disabled = false; renderMarkers(); renderPanel();
     toast(pop.tested ? (pop.issues.length ? 'Menu/modal problems added under Issues → Keyboard' : 'Menus and dialogs behave — still try Tab inside them by hand') : 'No menus or dialogs recognised on this page');
   }
 
+  // ---------- forms: try to send empty and with a wrong email — the submit event is always swallowed ----------
+  let forms = { issues: [], ran: false };
+  const FIELD = 'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select, textarea';
+  const labelOf = f => { const l = (f.id && document.querySelector(`label[for="${CSS.escape(f.id)}"]`)) || f.closest('label'); return (l ? text(l) : '') || f.getAttribute('aria-label') || ''; };
+  const emailish = f => f.type === 'email' || (/^(text|)$/.test(f.type) && /e-?mail/i.test([f.name, f.id, f.placeholder, f.getAttribute('autocomplete'), labelOf(f)].join(' ')));
+  const required = f => f.required || f.getAttribute('aria-required') === 'true';
+  const textsIn = box => new Set([...box.querySelectorAll('*')].filter(e => !mine(e) && ownText(e) && vis(e) && effOpacity(e)));
+  const announced = (e, fields) => !!e.closest('[role="alert"], [role="status"], [aria-live]:not([aria-live="off"])')
+    || fields.some(f => `${f.getAttribute('aria-describedby') || ''} ${f.getAttribute('aria-errormessage') || ''}`.split(/\s+/).some(id => { const r = id && document.getElementById(id); return r && r.contains(e); }));
+  async function attempt(form, box, fields, fill) {
+    let sent = false;
+    const block = e => { if (e.target === form) { sent = true; e.preventDefault(); e.stopImmediatePropagation(); } }; // capture on window runs before every page handler
+    addEventListener('submit', block, true);
+    const before = textsIn(box);
+    fields.forEach(fill);
+    try { form.requestSubmit(); } catch (e) { /* nothing to submit with */ }
+    await wait(500);
+    removeEventListener('submit', block, true);
+    return { sent, fresh: [...textsIn(box)].filter(e => !before.has(e)) };
+  }
+  async function formTest() {
+    const list = [...document.forms].filter(f => !mine(f) && vis(f) && f.querySelector(FIELD) && !f.matches('[role="search"], [action*="search"]') && ![...f.querySelectorAll(FIELD)].every(x => x.type === 'search')).slice(0, 10);
+    const out = [], sx = scrollX, sy = scrollY, back = document.activeElement;
+    for (const form of list) {
+      const box = form.closest('.w-form') || form, fields = [...form.querySelectorAll(FIELD)].filter(f => !f.disabled && vis(f));
+      const name = short(form.getAttribute('aria-label') || form.getAttribute('name') || form.getAttribute('data-name') || form.id || 'form', 24);
+      const saved = fields.map(f => [f.value, f.checked, f.selectedIndex]);
+      const restore = () => fields.forEach((f, i) => { if (f.tagName === 'SELECT') f.selectedIndex = saved[i][2]; else if (/^(checkbox|radio)$/.test(f.type)) f.checked = saved[i][1]; else if (f.type !== 'file') f.value = saved[i][0]; });
+      fields.filter(required).forEach(f => { if (!/\*|required|обязат|обов|pflicht|requis|obligator/i.test(labelOf(f) + ' ' + (f.placeholder || ''))) out.push({ cat: 'forms', sev: 'warn', el: f, msg: `Required, but the label doesn't say so · "${short(labelOf(f) || f.name || f.type, 28)}"`, tag: 'req?', kind: 'form-required-unmarked' }); });
+      const silent = (r, fs) => r.fresh.filter(e => !announced(e, fs)).slice(0, 3).forEach(e => out.push({ cat: 'forms', sev: 'error', el: e, msg: `Error shown but not announced · "${short(ownText(e), 34)}"`, tag: 'silent', kind: 'form-error-silent' }));
+      // 1 · everything empty
+      const empty = await attempt(form, box, fields, f => { if (f.tagName === 'SELECT') f.selectedIndex = 0; else if (/^(checkbox|radio)$/.test(f.type)) f.checked = false; else if (f.type !== 'file') f.value = ''; });
+      if (empty.sent) out.push({ cat: 'forms', sev: 'warn', el: form, msg: `"${name}" sends with every field empty${form.noValidate ? ' (novalidate — check the script by hand)' : ''}`, tag: 'empty ok', kind: 'form-no-validation' });
+      else silent(empty, fields);
+      restore();
+      // 2 · required fields filled, emails wrong
+      const mails = fields.filter(emailish);
+      if (mails.length) {
+        const bad = await attempt(form, box, fields, f => {
+          if (emailish(f)) f.value = 'not-an-email';
+          else if (!required(f)) return;
+          else if (f.tagName === 'SELECT') f.selectedIndex = f.options.length - 1;
+          else if (/^(checkbox|radio)$/.test(f.type)) f.checked = true;
+          else if (f.type !== 'file') f.value = ({ number: '1', tel: '123456789', url: 'https://example.com', date: '2026-01-01' })[f.type] || 'QA test';
+        });
+        if (bad.sent) mails.forEach(f => out.push({ cat: 'forms', sev: 'error', el: f, msg: `Accepts "not-an-email"${f.type === 'email' ? '' : ` · field is type="${f.type || 'text'}"`}`, tag: 'bad email', kind: 'form-invalid-accepted' }));
+        else silent(bad, fields);
+        restore();
+      }
+    }
+    if (back && back.focus && back !== document.body) back.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    scrollTo(sx, sy);
+    return { issues: out, ran: true, tested: list.length };
+  }
+  async function runForms() {
+    $('fmrun').disabled = true; $('fmres').textContent = 'Trying the forms…';
+    forms = await formTest();
+    issues = issues.filter(i => !/^form-(no-validation|invalid-accepted|error-silent|required-unmarked)$/.test(i.kind)).concat(unignored(forms.issues));
+    $('fmres').textContent = forms.tested ? `${forms.tested} forms · ${forms.issues.length} problems · nothing was sent` : 'No forms on this page';
+    $('fmrun').disabled = false; renderMarkers(); renderPanel();
+    toast(forms.issues.length ? 'Form problems added under Issues → Forms' : forms.tested ? 'Forms stop empty and invalid input' : 'No forms on this page');
+  }
+
+  // ---------- SEO files: hreflang, robots.txt, sitemap ----------
+  let seo = { issues: [], ran: false };
+  const bare = u => u.split('#')[0].replace(/\/$/, '');
+  function robotsBlocks(txt, path) { // Google rules: group for *, longest matching pattern wins, Allow wins a tie
+    const groups = [], maps = []; let g = null, ua = false;
+    txt.split(/\r?\n/).forEach(line => {
+      const m = /^\s*([\w-]+)\s*:\s*([^#]*?)\s*(#.*)?$/.exec(line); if (!m) return;
+      const k = m[1].toLowerCase(), v = m[2];
+      if (k === 'user-agent') { if (!ua) groups.push(g = { ua: [], rules: [] }); g.ua.push(v.toLowerCase()); ua = true; return; }
+      ua = false;
+      if (k === 'sitemap') maps.push(v); else if (g && (k === 'allow' || k === 'disallow') && v) g.rules.push({ allow: k === 'allow', p: v });
+    });
+    const rx = p => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+    const hit = groups.filter(x => x.ua.includes('*')).flatMap(x => x.rules).filter(r => rx(r.p).test(path)).sort((a, b) => b.p.length - a.p.length || b.allow - a.allow)[0];
+    return { block: hit && !hit.allow ? hit.p : '', maps };
+  }
+  async function seoTest() {
+    const out = [], P = (kind, sev, msg) => out.push({ cat: 'page', sev, el: null, msg, kind });
+    const note = t => ($('seores').textContent = t);
+    // hreflang
+    const alts = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(l => ({ lang: l.getAttribute('hreflang').trim(), href: l.href }));
+    const here = bare((document.querySelector('link[rel="canonical"]') || {}).href || location.href);
+    let altOther = 0;
+    if (alts.length) {
+      note('hreflang…');
+      const langs = alts.map(a => a.lang.toLowerCase());
+      alts.forEach(a => { if (!/^(x-default|[a-z]{2,3}(-[a-z]{4})?(-([a-z]{2}|\d{3}))?)$/i.test(a.lang)) P('hreflang', 'error', `Invalid code "${a.lang}"`); else if (/-uk$/i.test(a.lang)) P('hreflang', 'error', `"${a.lang}" — the UK region code is GB`); });
+      [...new Set(langs.filter((l, i) => langs.indexOf(l) !== i))].forEach(l => P('hreflang', 'warn', `"${l}" is listed more than once`));
+      if (!alts.some(a => bare(a.href) === here)) P('hreflang', 'warn', 'This page is missing from its own hreflang list');
+      if (!langs.includes('x-default')) P('hreflang', 'warn', 'No x-default for visitors in other languages');
+      await pool(alts.filter(a => bare(a.href) !== here), 4, async a => {
+        if (new URL(a.href).origin !== location.origin) { altOther++; return; } // other domains: CORS blocks reading them
+        try {
+          const r = await fetch(a.href, { credentials: 'omit' });
+          if (!r.ok) return P('hreflang', 'error', `${a.lang} version returns ${r.status} · ${short(a.href.replace(location.origin, ''), 40)}`);
+          const d = new DOMParser().parseFromString(await r.text(), 'text/html');
+          const backs = [...d.querySelectorAll('link[rel="alternate"][hreflang]')].map(l => bare(new URL(l.getAttribute('href'), a.href).href));
+          if (!backs.includes(here) && !backs.includes(bare(location.href))) P('hreflang', 'error', `${a.lang} version doesn't link back to this page`);
+        } catch (e) { P('hreflang', 'error', `${a.lang} version doesn't load`); }
+      });
+    }
+    // robots.txt
+    note('robots.txt…');
+    let maps = [];
+    const rr = await fetch(location.origin + '/robots.txt', { credentials: 'omit' }).catch(() => null);
+    if (!rr || !rr.ok) P('robots', 'warn', `No robots.txt (${rr ? rr.status : 'no answer'})`);
+    else if (!STAGING) { // staging is blocked on purpose
+      const rb = robotsBlocks(await rr.text(), location.pathname + location.search); maps = rb.maps;
+      if (rb.block === '/') P('robots', 'error', 'robots.txt blocks the whole site (Disallow: /)');
+      else if (rb.block) P('robots', 'error', `This page is blocked by Disallow: ${rb.block}`);
+      if (!maps.length) P('robots', 'warn', 'No Sitemap: line in robots.txt');
+      maps.forEach(m => { try { if (new URL(m).host !== location.host) P('robots', 'warn', `Sitemap: points to ${new URL(m).host}`); } catch (e) { P('robots', 'warn', `Sitemap: "${short(m, 40)}" isn't a full URL`); } });
+    }
+    // a page that can't exist must answer 404; the other trailing-slash spelling must redirect, not serve a copy
+    note('404 page…');
+    const miss = await fetch(location.origin + '/qa-overlay-missing-' + Date.now(), { credentials: 'omit' }).catch(() => null);
+    if (miss && miss.ok) P('site-404', 'error', `A page that doesn't exist answers ${miss.status} (soft 404)`);
+    else if (miss && miss.status !== 404 && miss.status !== 410) P('site-404', 'warn', `Missing pages answer ${miss.status}, not 404`);
+    if (location.pathname !== '/') {
+      const other = location.pathname.endsWith('/') ? location.pathname.slice(0, -1) : location.pathname + '/';
+      const r = await fetch(location.origin + other + location.search, { credentials: 'omit' }).catch(() => null);
+      if (r && r.ok && !r.redirected) P('url-duplicate', 'warn', `Both ${short(location.pathname, 30)} and ${short(other, 30)} answer 200`);
+    }
+    // sitemap
+    note('sitemap…');
+    const start = maps.find(m => { try { return new URL(m).origin === location.origin; } catch (e) { return false; } });
+    const locs = await sitemapLocs(start).catch(() => []);
+    if (!locs.length) P('sitemap-broken', 'warn', 'No sitemap.xml (or it lists no URLs)');
+    const own = [];
+    let foreign = 0;
+    locs.forEach(u => { let x; try { x = new URL(u); } catch (e) { return P('sitemap-broken', 'error', `Not a URL: "${short(u, 40)}"`); }
+      if (x.host === location.host) own.push(u);
+      else if (STAGING) own.push(location.origin + x.pathname + x.search); // staging lists the live domain: check the path here
+      else if (++foreign <= 10) P('sitemap-host', 'warn', `${short(u.replace(/^https?:\/\//, ''), 50)}`); });
+    if (foreign > 10) P('sitemap-host', 'warn', `…and ${foreign - 10} more on other domains`);
+    const urls = [...new Set(own)].slice(0, 500);
+    let done = 0;
+    await pool(urls, 6, async u => {
+      const rel = short(u.replace(location.origin, '') || '/', 48);
+      try { const r = await headStatus(u);
+        if (r.redirect && r.status < 400) P('sitemap-redirect', 'warn', `${rel} → ${r.to ? short(r.to.replace(location.origin, ''), 40) : 'another URL'}`);
+        else if (r.status >= 400) P('sitemap-broken', 'error', `${r.status} · ${rel}`);
+      } catch (e) { P('sitemap-broken', 'error', `Doesn't load · ${rel}`); }
+      note(`Sitemap: ${++done} of ${urls.length}…`);
+    });
+    return { issues: out, ran: true, alts: alts.length, altOther, sitemap: urls.length, capped: own.length > 500 };
+  }
+  async function runSeo() {
+    $('seorun').disabled = true;
+    seo = await seoTest();
+    issues = issues.filter(i => !/^(hreflang|robots|sitemap-(broken|redirect|host)|site-404|url-duplicate)$/.test(i.kind)).concat(unignored(seo.issues));
+    $('seores').textContent = `${seo.alts ? `${seo.alts} hreflang${seo.altOther ? ` (${seo.altOther} on other domains not fetched)` : ''} · ` : 'no hreflang · '}${seo.sitemap} sitemap URLs${seo.capped ? ' (first 500)' : ''} · ${seo.issues.length} problems`;
+    $('seorun').disabled = false; renderMarkers(); renderPanel();
+    toast(seo.issues.length ? 'SEO file problems added under Issues → Page & SEO' : 'hreflang, robots.txt and sitemap look fine');
+  }
+
   // ---------- Core Web Vitals of this visit ----------
   const perf = { lcp: null, shifts: [] };
   let perfTimer;
-  const refreshPerf = () => { clearTimeout(perfTimer); perfTimer = setTimeout(() => { if (!host.isConnected) return; issues = issues.filter(i => i.cat !== 'performance').concat(perfIssues()); renderMarkers(); renderPanel(); }, 300); };
+  const refreshPerf = () => { clearTimeout(perfTimer); perfTimer = setTimeout(() => { if (!host.isConnected) return; issues = issues.filter(i => i.cat !== 'performance').concat(unignored(perfIssues())); renderMarkers(); renderPanel(); }, 300); };
   try {
     new PerformanceObserver(l => { const e = l.getEntries(); perf.lcp = e[e.length - 1]; refreshPerf(); }).observe({ type: 'largest-contentful-paint', buffered: true });
     new PerformanceObserver(l => { l.getEntries().forEach(e => { if (!e.hadRecentInput) perf.shifts.push(e); }); refreshPerf(); }).observe({ type: 'layout-shift', buffered: true });
@@ -1371,6 +1823,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   function perfIssues() {
     const out = [], t = perf.lcp && perf.lcp.startTime, el = lcpEl();
     if (t > 2500) out.push({ cat: 'performance', sev: t > 4000 ? 'error' : 'warn', el, msg: `Largest paint after ${(t / 1000).toFixed(1)} s (good: under 2.5 s)${el ? '' : ' — element no longer on the page'}`, tag: 'LCP ' + (t / 1000).toFixed(1) + 's', kind: 'lcp-slow' });
+    if (el && el.tagName === 'IMG' && el.loading === 'lazy') out.push({ cat: 'performance', sev: 'error', el, msg: 'The largest image on screen has loading="lazy"', tag: 'lazy LCP', kind: 'lcp-lazy' });
     const cls = clsTotal();
     if (cls > 0.1) {
       const nodes = shiftNodes();
@@ -1442,6 +1895,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   $('kbrun').onclick = runKeyboard;
   $('lkrun').onclick = runLinks;
   $('poprun').onclick = runPopups;
+  $('fmrun').onclick = runForms;
+  $('seorun').onclick = runSeo;
   $('kbshow').onclick = () => { if (!kbd.ran) return runKeyboard(); showTabs = !showTabs; $('kbshow').setAttribute('aria-pressed', String(showTabs)); renderTabs(); };
   ['motion', 'dark', 'forced', 'print'].forEach(k => ($('m-' + k).onclick = () => (EXT ? toggleMedia(k) : toast('Needs the extension: a bookmarklet can’t emulate user settings'))));
   if (!EXT) ['motion', 'dark', 'forced', 'print'].forEach(k => $('m-' + k).classList.add('ext-only'));
@@ -1475,7 +1930,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
       renderHeader(); if (motionTest) later();
     }
   }).catch(() => {});
-  host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit };
-  run();
+  host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit, focusOrder };
+  (EXT ? ask({ type: 'logs' }).then(r => { pageLogs = r.logs; }, () => {}) : Promise.resolve()).then(run);
   if (innerWidth < 600) $('min').click(); // on phones the panel would cover the page — start collapsed, markers stay visible
 })();

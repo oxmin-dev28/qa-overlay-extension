@@ -1,6 +1,8 @@
 <!doctype html>
-<html>
+<html data-wf-site="fixture">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization",}</script>
+<link rel="alternate" hreflang="en-UK" href="/uk"><link rel="alternate" hreflang="de" href="/de">
 <style>body{font:16px/1.5 system-ui;margin:0;padding:24px;background:#fff;color:#111}section{margin:32px 0}.wide{width:140vw;height:20px;background:#eee}.clip{overflow:hidden}.hero{background:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=) #000;color:#777;padding:20px}.dark{background:#222;padding:12px}</style>
 </head>
 <body>
@@ -56,7 +58,34 @@
 <div id="jsbad" style="width:16px;height:16px;background:#c00;position:relative"></div>
 <div id="jsok" style="width:16px;height:16px;background:#0a0;position:relative"></div>
 <script>(function(){const bad=document.getElementById('jsbad'),ok=document.getElementById('jsok'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let t=0;(function f(){t++;bad.style.left=(t%200)+'px';if(!calm)ok.style.left=(t%200)+'px';requestAnimationFrame(f)})()})()</script>
+<!-- forms (expected: sends empty, accepts bad email, required unmarked, silent error, Webflow messages not announced) -->
+<form id="f-open" name="Open"><label for="f-mail">Email</label><input id="f-mail" name="email"><button>Send</button></form>
+<form id="f-req" name="Required"><label for="f-req-mail">Your email</label><input id="f-req-mail" type="email" required><p id="f-err" hidden style="color:#c00">Please fill in your email</p><button>Send</button></form>
+<script>document.getElementById('f-req-mail').addEventListener('invalid',()=>{document.getElementById('f-err').hidden=false})</script>
+<div class="w-form"><form id="f-ok" name="Fine"><label for="f-ok-mail">Email *</label><input id="f-ok-mail" type="email" required aria-describedby="f-ok-err"><p id="f-ok-err" role="alert"></p><button>Send</button></form><div class="w-form-done" style="display:none">Thank you!</div><div class="w-form-fail" role="alert" style="display:none">Oops</div></div>
+<!-- Webflow (expected: empty CMS list, class without styles) -->
+<div class="w-dyn-list"><div class="w-dyn-empty"><div>No items found.</div></div></div>
+<div class="qa-unstyled-class" id="unstyled">Has a class nothing styles</div>
+<!-- focus order (expected with Keyboard test: jump backwards via row-reverse) -->
+<div style="display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:12px"><a id="ord1" href="/o1">First in HTML</a><a id="ord2" href="/o2">Second in HTML</a></div>
+<!-- round 3 (expected: old year, staging link, same text → different pages, no skip link, tracker before consent, one-off sizes, near colours) -->
+<nav><a href="/n1">One</a><a href="/n2">Two</a><a href="/n3">Three</a><a href="/n4">Four</a><a href="/n5">Five</a></nav>
+<a id="lm1" href="/a">Learn more</a> <a id="lm2" href="/b">Learn more</a>
+<a id="stg" href="https://example.webflow.io/about">Old staging link</a>
+<p style="font-size:13.3px">Odd size one</p><p style="font-size:17.5px">Odd size two</p><p style="font-size:11px">a</p><p style="font-size:12px">b</p><p style="font-size:14px">c</p><p style="font-size:15px">d</p><p style="font-size:18px">e</p><p style="font-size:19px">f</p><p style="font-size:21px">g</p>
+<p style="color:#333333">Grey one</p><p style="color:#343434">Grey almost the same</p>
+<div id="cookiebar" style="position:fixed;bottom:0;left:0;right:0;background:#fff;padding:8px">We use cookies. <button>Accept</button></div>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>
+<footer><p>© <span>2023</span> Fixture Inc.</p></footer>
 <!-- traps: must NOT be reported -->
+<!-- trap: Webflow-style grid footer, every item placed explicitly, columns read row by row — focus order is fine -->
+<div id="gridfoot" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+  <div style="grid-area:1/1/2/2"><a href="/g1">Program</a><br><a href="/g2">Program 2</a><br><a href="/g3">Program 3</a><br><a href="/g4">Program 4</a></div>
+  <div style="grid-area:1/2/2/3"><a href="/g5">Partner</a></div>
+  <div style="grid-area:1/3/2/4"><a href="/g6">Company</a></div>
+  <div style="grid-area:2/1/3/2"><a href="/g7">Tools</a></div>
+</div>
+
 <button id="acc" aria-expanded="false" aria-controls="accp" onclick="const p=document.getElementById('accp');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden))">Accordion question</button>
 <div id="accp" hidden>Accordion answer in the page flow — Esc is not required.</div>
 <style>

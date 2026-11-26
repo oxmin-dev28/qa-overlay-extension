@@ -19,7 +19,7 @@ const CONCURRENCY = 2, MAX_WAIT = 30000;
 
 $('start').onclick = async () => {
   // asked at click time, for this one site only — the extension has no standing access to any site
-  const ok = await chrome.permissions.request({ origins: [site.origin + '/*'] });
+  const ok = await chrome.permissions.request({ origins: [site.origin + '/*', ...variants().map(v => v + '/*')] }); // + http / www spellings for the domain check
   if (!ok) { $('sub').textContent = 'Access wasn’t granted — the audit needs to open this site’s pages.'; return; }
   $('start').disabled = true; $('start').textContent = 'Auditing…';
   const win = await chrome.windows.create({ focused: false, state: 'minimized', url: 'about:blank' });
@@ -80,6 +80,41 @@ function renderRows() {
   }).join('');
 }
 
+// http://, www and bare-domain spellings of the audited site (staging has no www)
+function variants() {
+  const u = new URL(site.origin), bare = u.host.replace(/^www\./, ''), hosts = /\.webflow\.io$/.test(bare) ? [u.host] : [bare, 'www.' + bare];
+  return hosts.flatMap(h => ['https://' + h, 'http://' + h]).filter(o => o !== site.origin);
+}
+// Each spelling must land on one https host. Extension pages with host access see where redirects end.
+async function domainChecks() {
+  const out = [], end = {};
+  for (const o of variants()) { try { const r = await fetch(o + '/', { credentials: 'omit', cache: 'no-store' }); end[o] = new URL(r.url).origin; } catch (e) { end[o] = null; } }
+  const home = await fetch(site.origin + '/', { credentials: 'omit', cache: 'no-store' }).then(r => new URL(r.url).origin, () => site.origin);
+  Object.entries(end).forEach(([o, f]) => {
+    if (!f) { if (o.startsWith('http://') && o.replace('http://', 'https://') === site.origin) out.push(['e', `${o} doesn't answer`]); return; } // a missing www is fine
+    if (f.startsWith('http://')) out.push(['e', `${o} stays on http — no redirect to https`]);
+    else if (f !== home) out.push(['e', `${o} serves the site without redirecting to ${home} — two copies of the site`]);
+  });
+  const miss = await fetch(site.origin + '/qa-overlay-missing-' + Date.now(), { credentials: 'omit' }).catch(() => null);
+  if (miss && miss.ok) out.push(['e', `Missing pages answer ${miss.status} instead of 404 (soft 404)`]);
+  return out;
+}
+const norm = p => p.replace(/\/$/, '') || '/';
+function siteChecks(ok) {
+  const out = [];
+  const dupes = (key, label) => {
+    const by = {}; ok.forEach(r => { const v = (r.sum[key] || '').trim().toLowerCase(); if (v) (by[v] = by[v] || []).push(path(r.url)); });
+    Object.values(by).filter(p => p.length > 1).forEach(p => out.push(['w', `Same ${label} on ${p.length} pages: ${p.slice(0, 4).join(', ')}${p.length > 4 ? '…' : ''}`]));
+  };
+  dupes('title', 'title'); dupes('desc', 'meta description');
+  if (site.from === 'sitemap.xml') { // orphans: in the sitemap, but no audited page links to them
+    const linked = new Set(); ok.forEach(r => (r.sum.links || []).forEach(l => { if (norm(l) !== norm(new URL(r.url).pathname)) linked.add(norm(l)); }));
+    const orphans = ok.map(r => norm(new URL(r.url).pathname)).filter(p => p !== '/' && !linked.has(p));
+    if (orphans.length) out.push(['w', `${orphans.length} page${orphans.length > 1 ? 's' : ''} no other page links to: ${orphans.slice(0, 6).join(', ')}${orphans.length > 6 ? '…' : ''}`]);
+  }
+  return out;
+}
+
 async function finish() {
   const ok = results.filter(r => r.sum);
   done = true; $('start').textContent = 'Done'; $('export').disabled = !ok.length;
@@ -89,17 +124,19 @@ async function finish() {
   ok.forEach(r => Object.entries(r.sum.kinds).forEach(([k, v]) => { const c = common[k] || (common[k] = { t: v.t, sev: v.sev, pages: 0, n: 0 }); c.pages++; c.n += v.n; if (v.sev === 'error') c.sev = 'error'; }));
   const list = Object.values(common).sort((a, b) => b.pages - a.pages || b.n - a.n).slice(0, 12);
   $('common').innerHTML = list.map(c => `<div class="row" style="--c:${c.sev === 'error' ? 'var(--er)' : 'var(--wa)'}"><div>${esc(c.t)}<small>${c.n} times on ${c.pages} of ${ok.length} pages${c.pages === ok.length && ok.length > 2 ? ' — probably a shared component: fix once' : ''}</small></div><span class="pill">${c.pages}</span></div>`).join('') || '<p class="empty">Nothing common.</p>';
+  const checks = siteChecks(ok).concat(await domainChecks().catch(() => []));
+  $('site').innerHTML = checks.map(([sev, t]) => `<div class="row" style="--c:${sev === 'e' ? 'var(--er)' : 'var(--wa)'}"><div>${esc(t)}</div><span class="pill">${sev === 'e' ? 'error' : 'warn'}</span></div>`).join('') || '<p class="empty">Titles, descriptions, internal links, http/www redirects and 404 look fine.</p>';
   const seo = ok.filter(r => r.sum.seo.length);
   $('seo').innerHTML = seo.map(r => `<div class="row"><div>${esc(path(r.url))}<small>${esc(r.sum.seo.join(' · '))}</small></div></div>`).join('') || '<p class="empty">No SEO warnings.</p>';
   const score = Math.round(ok.reduce((a, r) => a + r.sum.score, 0) / ok.length), total = ok.reduce((a, r) => a + r.sum.errors + r.sum.warns, 0);
   if (prevRun) $('delta').innerHTML = `Since ${esc(new Date(prevRun.at).toLocaleString())}: score ${prevRun.score} → <b>${score}</b> · issues ${prevRun.total} → <b>${total}</b>`;
   const pages = {}; ok.forEach(r => (pages[r.url] = { score: r.sum.score, errors: r.sum.errors, warns: r.sum.warns }));
   await chrome.storage.local.set({ ['site:' + site.origin]: { at: Date.now(), score, total, pages } });
-  window.__report = { score, total, list, seo, ok };
+  window.__report = { score, total, list, seo, ok, checks };
 }
 
 $('export').onclick = () => {
-  const { score, total, list, seo, ok } = window.__report || {};
+  const { score, total, list, seo, ok, checks } = window.__report || {};
   if (!ok) return;
   const host = new URL(site.origin).host;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Site audit · ${esc(host)}</title><style>
@@ -112,6 +149,7 @@ h2{font-size:20px;border-bottom:2px solid #141413;padding-bottom:6px;margin-top:
 </style></head><body><div class="w"><p class="k">Site accessibility &amp; quality audit</p><h1>${esc(host)}</h1><p><small>${esc(new Date().toLocaleString())} · ${ok.length} pages · WCAG 2.2 A/AA via axe-core + quality checks</small></p>
 <div class="hero"><b>${score}</b><div><p style="color:#f4f3ee;font:700 20px -apple-system,system-ui,sans-serif">Average score</p><p>${total} issues across ${ok.length} pages</p></div><button onclick="print()">Save as PDF</button></div>
 <h2>Most common problems</h2><table><tr><th>Problem</th><th>Pages</th><th>Times</th></tr>${list.map(c => `<tr><td class="${c.sev === 'error' ? 'e' : 'w2'}">${esc(c.t)}</td><td>${c.pages} / ${ok.length}</td><td>${c.n}</td></tr>`).join('')}</table>
+${checks.length ? `<h2>Site checks</h2><table>${checks.map(([sev, t]) => `<tr><td class="${sev === 'e' ? 'e' : 'w2'}">${esc(t)}</td></tr>`).join('')}</table>` : ''}
 <h2>Pages</h2><table><tr><th>Page</th><th>Score</th><th>Errors</th><th>Warnings</th><th>Top problems</th></tr>${ok.map(r => `<tr><td>${esc(path(r.url))}<br><small>${esc(r.sum.title)}</small></td><td><b>${r.sum.score}</b></td><td class="e">${r.sum.errors}</td><td class="w2">${r.sum.warns}</td><td><small>${esc(topOf(r.sum) || 'clean')}</small></td></tr>`).join('')}</table>
 ${seo.length ? `<h2>SEO warnings</h2><table>${seo.map(r => `<tr><td>${esc(path(r.url))}</td><td><small>${esc(r.sum.seo.join(' · '))}</small></td></tr>`).join('')}</table>` : ''}
 <p><small>Automated checks catch part of WCAG problems; keyboard and screen reader passes are still needed. Generated by QA Overlay.</small></p></div></body></html>`;

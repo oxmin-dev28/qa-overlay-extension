@@ -33,7 +33,7 @@ async function ensure(tabId) {
 }
 async function release(tabId) {
   const st = dbg.get(tabId);
-  if (st && !st.font && !st.media) { dbg.delete(tabId); try { await chrome.debugger.detach({ tabId }); } catch (e) { /* already detached */ } }
+  if (st && !st.font && !st.media && !st.logging) { dbg.delete(tabId); try { await chrome.debugger.detach({ tabId }); } catch (e) { /* already detached */ } }
 }
 async function setTabFont(tabId, on) {
   if (on) { const st = await ensure(tabId); await send(tabId, 'Page.setFontSizes', { fontSizes: { standard: 20, fixed: 16 } }); st.font = true; }
@@ -47,6 +47,25 @@ async function setTabMedia(tabId, features, print) {
   else if (dbg.has(tabId)) { try { await send(tabId, 'Emulation.setEmulatedMedia', mediaParams([], false)); } catch (e) { /* tab gone */ } dbg.get(tabId).media = false; }
 }
 chrome.debugger.onDetach.addListener(({ tabId }) => dbg.delete(tabId)); // e.g. "Cancel" on Chrome's debugging bar
+// Console errors during "Reload & scan": recorded from the first byte until the overlay is injected again.
+chrome.debugger.onEvent.addListener(({ tabId }, method, p) => {
+  const st = dbg.get(tabId);
+  if (!st || !st.logging || st.logs.length >= 60) return;
+  const first = t => String(t || '').split('\n')[0];
+  if (method === 'Runtime.exceptionThrown') { const d = p.exceptionDetails; st.logs.push({ type: 'js', text: first((d.exception && d.exception.description) || d.text), url: d.url || '' }); }
+  else if (method === 'Runtime.consoleAPICalled' && p.type === 'error') st.logs.push({ type: 'console', text: first(p.args.map(a => a.value ?? a.description ?? '').join(' ')), url: '' });
+  else if (method === 'Log.entryAdded' && p.entry.level === 'error') st.logs.push({ type: p.entry.source === 'network' ? 'net' : 'console', text: first(p.entry.text), url: p.entry.url || '' });
+});
+async function stopLogs(tabId) {
+  const st = dbg.get(tabId);
+  if (!st || !st.logging) return;
+  const seen = new Set(), logs = st.logs.filter(l => !seen.has(l.text + l.url) && seen.add(l.text + l.url));
+  const { url } = await chrome.tabs.get(tabId).catch(() => ({}));
+  await chrome.storage.session.set({ ['logs:' + tabId]: { logs, url } });
+  st.logging = false;
+  await send(tabId, 'Runtime.disable').catch(() => {}); await send(tabId, 'Log.disable').catch(() => {});
+  await release(tabId);
+}
 chrome.tabs.onRemoved.addListener(tabId => dbg.delete(tabId));
 chrome.tabs.onUpdated.addListener((tabId, info) => { // leaving the page resets everything
   if (info.status === 'loading' && dbg.has(tabId)) keepOrReset(tabId);
@@ -65,11 +84,11 @@ chrome.tabs.onUpdated.addListener(async (tabId, info) => {
   const key = 'auto:' + tabId, flag = (await chrome.storage.session.get(key))[key];
   if (!flag) return;
   await chrome.storage.session.remove(key);
-  setTimeout(() => inject(tabId).then(() => chrome.action.setBadgeText({ tabId, text: '' })).catch(() => {
+  setTimeout(async () => { await stopLogs(tabId).catch(() => {}); inject(tabId).then(() => chrome.action.setBadgeText({ tabId, text: '' })).catch(() => {
     chrome.action.setBadgeBackgroundColor({ tabId, color: '#d7ff3d' });
     chrome.action.setBadgeText({ tabId, text: '↻' });
     chrome.action.setTitle({ tabId, title: 'Page reloaded — click to finish the scan' });
-  }), 800); // let late scripts and fonts settle, like a person would
+  }); }, 800); // let late scripts and fonts settle, like a person would
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -88,7 +107,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }
     else if (msg.type === 'tabDone') { await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
     else if (msg.type === 'mediaState') { const st = dbg.get(tab.id); reply({ font: !!(st && st.font), req: st && st.media ? st.req : null }); }
-    else if (msg.type === 'reloadScan') { await chrome.storage.session.set({ ['auto:' + tab.id]: { keep: !!msg.keep } }); await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true }); }
+    else if (msg.type === 'reloadScan') {
+      await chrome.storage.session.set({ ['auto:' + tab.id]: { keep: !!msg.keep } });
+      try { const st = await ensure(tab.id); st.logging = true; st.logs = []; await send(tab.id, 'Runtime.enable'); await send(tab.id, 'Log.enable'); } catch (e) { /* DevTools open on this tab: scan without logs */ }
+      await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true });
+    }
+    else if (msg.type === 'logs') { const k = 'logs:' + tab.id, v = (await chrome.storage.session.get(k))[k]; await chrome.storage.session.remove(k); reply({ logs: v && v.url === tab.url ? v.logs : null }); } // another page since then: those logs aren't this page's
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
     else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }
     else if (msg.type === 'ping') { // external link: does the domain answer at all? (no host access needed with no-cors)

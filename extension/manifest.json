@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "QA Overlay",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "description": "One click: full WCAG A/AA check (axe-core) plus quality checks, outlined on the page. Zoom 400%, Large text and Text spacing tests.",
   "permissions": [
     "activeTab",
