@@ -22,9 +22,15 @@ Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an 
 
 ## What you get
 
-**Score and page map.** A score out of 100, a bar of problems by category, and a strip down the panel showing where on the page each issue sits. Click a dot to jump there.
+**What to fix first.** Every problem type lands in one of three groups: **Blockers** (breaks something for real users or search — fix before launch), **Should fix**, and **Polish** (design consistency, Webflow hygiene, leftovers). *Overview* lists the top ones and the status of every check.
 
-**Issues, grouped and explained.** Category → type ("Low colour contrast ×12") → each element. Every type has *How to fix*: why it matters, the fix, **where to fix it in Webflow**, and the WCAG reference.
+**One problem at a time.** Open a type to see why it matters, how to fix it, **where to fix it in Webflow**, the WCAG reference, and every place it occurs. Hover a place and the page dims around that element; click to scroll to it. Copy the selector, copy the whole issue for a ticket, or ignore it on this site.
+
+**Inspect.** Press the crosshair (or `I`) and point at the page: each element shows its problems; click to open them.
+
+**A quiet page.** Nothing is drawn on the site until you ask: the open issue type is outlined, or everything with *On page*.
+
+**Keyboard.** `J`/`K` or arrows move through rows, `Enter` opens, `Esc` or `←` goes back, `/` searches, `I` inspects. The panel moves to either side (⇆), collapses to a bar with the counts, and follows the system light/dark setting.
 
 | Category | Catches |
 |---|---|
@@ -47,24 +53,24 @@ Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an 
 
 **Tabs**
 
-- **Page** — SEO (title/description length, a forgotten `noindex`, canonical, H1), requests, weight, heaviest images, detected libraries (Webflow, GSAP, Finsweet, Lumos, Client-First, GTM…), **Core Web Vitals of this visit** with the LCP element and what shifted, **share preview** as Slack, LinkedIn and Telegram would show the link, heading outline.
-- **Reader** — the page as a screen reader announces it: landmarks, headings, links, buttons, fields, images, in order, with rotor-style filters.
-- **Tests**
-  - **Keyboard** — numbers the Tab order on the page; **Menus & modals** opens each one and checks it.
+- **Overview** — the counts, what to fix first, every check with its status and a *Run all*.
+- **Issues** — every problem type, grouped by priority, with search and filters.
+- **Checks**
+  - **Keyboard** — real Tab presses; numbers the Tab order on the page. **Menus & modals** opens each one and checks it.
   - **Links** — checks every link on the page.
   - **Forms** — tries to send each form empty and with a wrong email (sending is always blocked): does it stop, is the error announced, are required fields marked.
   - **SEO files** — hreflang (codes, self-reference, return links), robots.txt (is this page blocked, Sitemap line), every sitemap URL (404, redirect, other domain).
   - **Breakpoints** — scans at 1440 / 991 / 767 / 479 and lists content that disappears at some widths; click a width to open it.
-  - **Zoom 400%**, **Large text**, **Text spacing** — the WCAG reflow, resize-text and spacing tests.
-  - **User settings** — reduced motion, dark mode, Windows forced colors, print.
-  - **Vision** — colour-blindness and blur simulation.
+  - **Simulate** — Zoom 400%, Large text, Text spacing, reduced motion, dark mode, Windows forced colors, print, and colour-blindness / blur.
+  - **Screen reader view** — the page as a screen reader announces it: landmarks, headings, links, buttons, fields, images, in order.
   - **Whole site** — audits every page from the sitemap and builds one site report: duplicate titles and descriptions, one share image on every page, pages nothing links to, http → https and www redirects, soft 404.
+- **Page** — SEO (title/description length, a forgotten `noindex`, canonical, H1), requests, weight, heaviest images, detected libraries (Webflow, GSAP, Finsweet, Lumos, Client-First, GTM…), **Core Web Vitals of this visit** with the LCP element and what shifted, **share preview** as Slack, LinkedIn and Telegram would show the link, heading outline.
 
 **Rescan vs Reload & scan** — *Rescan* checks the page as it is now (open menus, modals and form state stay, like axe DevTools). *Reload & scan* reloads and scans the fresh page: use it after publishing and for accurate LCP / layout shift. Shift-click bypasses the cache. If Chrome drops the tab access on reload, the icon shows ↻ — one click finishes the scan. *Reload & scan* also records console errors from the first byte (Chrome shows its debugging bar for a moment).
 
-**Cookie consent** — check it in a private window: trackers that load before you answer the banner show up under Privacy & cookies.
+**Cookie consent** — check it in a private window: trackers that load before you answer the banner show up under Tracking & cookies.
 
-**Ignore list** — *Ignore* on one issue, or *Ignore all* on a type, hides it on this site (score included). The list sits at the bottom of Issues, with *Restore*.
+**Ignore list** — ignore one place (⊘ next to it) or a whole type (*Ignore* in its header) on this site; counts and score update. The list sits at the bottom of Issues, with *Restore*.
 
 **Compared with last run** — "21 → 20 · 1 fixed" under the score, per page and per site.
 
