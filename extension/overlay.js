@@ -395,7 +395,7 @@
 .m.low .t{top:auto;bottom:-19px;border-radius:0 4px 4px 4px}
 .error{--c:#ff5b4f}.warn{--c:#ffb020}.info{--c:#d7ff3d}
 .p{--bg:#0a0a09;--s1:#111110;--s2:#181816;--ln:rgb(255 255 255 / .07);--tx:#f4f3ee;--mu:#8d8c85;--li:#d7ff3d;
-  zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(432px,calc(100vw - 24px));height:min(780px,calc(100vh - 24px));display:flex;flex-direction:column;
+  zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(432px,calc((100vw - 24px * var(--z,1)) / var(--z,1)));height:min(780px,calc((100vh - 24px * var(--z,1)) / var(--z,1)));display:flex;flex-direction:column;
   background:var(--bg);color:var(--tx);border:1px solid rgb(255 255 255 / .09);border-radius:20px;box-shadow:0 30px 80px rgb(0 0 0 / .55),0 0 0 1px rgb(0 0 0 / .4);
   font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;pointer-events:auto;overflow:hidden;
   animation:enter .5s cubic-bezier(.2,.8,.2,1)}
@@ -513,7 +513,7 @@ details.fix[open]>summary::before{content:"−"}
 .ft button{flex:1;padding:10px;border-radius:11px;font-weight:600}
 .ft .pri{background:var(--li);color:#0a0a09;border-color:var(--li)}
 .ft .pri:hover{background:#e6ff7a}
-.toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;max-width:min(360px,calc(100vw - 32px));background:#d7ff3d;color:#0a0a09;font:600 12.5px/1.35 -apple-system,system-ui,sans-serif;padding:11px 14px;border-radius:12px;box-shadow:0 12px 40px rgb(0 0 0 / .35);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+.toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;max-width:min(360px,calc((100vw - 32px * var(--z,1)) / var(--z,1)));background:#d7ff3d;color:#0a0a09;font:600 12.5px/1.35 -apple-system,system-ui,sans-serif;padding:11px 14px;border-radius:12px;box-shadow:0 12px 40px rgb(0 0 0 / .35);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
 .toast.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
