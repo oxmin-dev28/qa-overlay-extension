@@ -82,7 +82,7 @@ function renderRows() {
 
 // http://, www and bare-domain spellings of the audited site (staging has no www)
 function variants() {
-  const u = new URL(site.origin), bare = u.host.replace(/^www\./, ''), hosts = /\.webflow\.io$/.test(bare) ? [u.host] : [bare, 'www.' + bare];
+  const u = new URL(site.origin), bare = u.host.replace(/^www\./, ''), hosts = /\.webflow\.io$/.test(bare) || /^(localhost|[\d.]+|\[.*\])$/.test(u.hostname) ? [u.host] : [bare, 'www.' + bare]; // staging, localhost and IPs have no www
   return hosts.flatMap(h => ['https://' + h, 'http://' + h]).filter(o => o !== site.origin);
 }
 // Each spelling must land on one https host. Extension pages with host access see where redirects end.
@@ -123,9 +123,10 @@ async function finish() {
   if (!ok.length) return;
   // most common problem types, by how many pages they appear on
   const common = {};
-  ok.forEach(r => Object.entries(r.sum.kinds).forEach(([k, v]) => { const c = common[k] || (common[k] = { t: v.t, sev: v.sev, pages: 0, n: 0 }); c.pages++; c.n += v.n; if (v.sev === 'error') c.sev = 'error'; }));
-  const list = Object.values(common).sort((a, b) => b.pages - a.pages || b.n - a.n).slice(0, 12);
-  $('common').innerHTML = list.map(c => `<div class="row" style="--c:${c.sev === 'error' ? 'var(--er)' : 'var(--wa)'}"><div>${esc(c.t)}<small>${c.n} times on ${c.pages} of ${ok.length} pages${c.pages === ok.length && ok.length > 2 ? ' — probably a shared component: fix once' : ''}</small></div><span class="pill">${c.pages}</span></div>`).join('') || '<p class="empty">Nothing common.</p>';
+  ok.forEach(r => Object.entries(r.sum.kinds).forEach(([k, v]) => { const c = common[k] || (common[k] = { t: v.t, sev: v.sev, pages: 0, n: 0, where: [] }); c.pages++; c.n += v.n; if (v.sev === 'error') c.sev = 'error'; c.where.push({ url: r.url, n: v.n, occ: v.occ || [] }); }));
+  const list = Object.values(common).sort((a, b) => b.pages - a.pages || b.n - a.n);
+  const places = c => c.where.map(w => `<li><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(path(w.url))}</a>${w.occ.map(o => `<span>${esc(o.msg)}${o.sel ? `<code>${esc(o.sel)}</code>` : ''}</span>`).join('')}${w.n > w.occ.length ? `<span class="more">+${w.n - w.occ.length} more on this page — open it with the overlay</span>` : ''}</li>`).join('');
+  $('common').innerHTML = list.map(c => `<details class="row" style="--c:${c.sev === 'error' ? 'var(--er)' : 'var(--wa)'}"><summary><div>${esc(c.t)}<small>${c.n} times on ${c.pages} of ${ok.length} pages${c.pages === ok.length && ok.length > 2 ? ' — probably a shared component: fix once' : ''}</small></div><span class="pill">${c.pages}</span></summary><ul class="where">${places(c)}</ul></details>`).join('') || '<p class="empty">Nothing common.</p>';
   const checks = siteChecks(ok).concat(await domainChecks().catch(() => []));
   $('site').innerHTML = checks.map(([sev, t]) => `<div class="row" style="--c:${sev === 'e' ? 'var(--er)' : 'var(--wa)'}"><div>${esc(t)}</div><span class="pill">${sev === 'e' ? 'error' : 'warn'}</span></div>`).join('') || '<p class="empty">Titles, descriptions, internal links, http/www redirects and 404 look fine.</p>';
   const seo = ok.filter(r => r.sum.seo.length);
@@ -146,11 +147,12 @@ $('export').onclick = () => {
 .k{font-size:13px;font-weight:500;color:#6f6f7a}h1{font-size:30px;font-weight:600;letter-spacing:-.025em;margin:8px 0 4px}
 .hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:24px 0;padding:20px 24px;background:#fff;color:#1b1b1f;border-radius:12px;box-shadow:0 0 0 1px rgb(0 0 0 / .07)}.hero b{font-size:48px;line-height:1;font-weight:600;letter-spacing:-.03em;color:${score >= 90 ? '#2b8a5e' : score >= 60 ? '#b86e00' : '#d93d42'}}.hero p{margin:0;color:#6f6f7a;font-size:13px}
 button{margin-left:auto;font:500 13px inherit;padding:9px 14px;border-radius:7px;border:0;background:#1b1b1f;color:#fff;cursor:pointer}
-h2{font-size:17px;font-weight:600;border-bottom:1px solid #e6e6ea;padding-bottom:8px;margin-top:32px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;font-size:14px;box-shadow:0 0 0 1px rgb(0 0 0 / .07)}td,th{padding:9px 12px;border-bottom:1px solid #efeff2;text-align:left;vertical-align:top}th{font-size:12px;font-weight:500;color:#6f6f7a}
+h2{font-size:17px;font-weight:600;border-bottom:1px solid #e6e6ea;padding-bottom:8px;margin-top:32px}h3{font-size:14px;font-weight:600;margin:18px 0 6px}code{font:12px ui-monospace,Menlo,monospace;color:#6f6f7a;word-break:break-all}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;font-size:14px;box-shadow:0 0 0 1px rgb(0 0 0 / .07)}td,th{padding:9px 12px;border-bottom:1px solid #efeff2;text-align:left;vertical-align:top}th{font-size:12px;font-weight:500;color:#6f6f7a}
 .e{color:#d93d42}.w2{color:#b86e00}small{color:#6f6f7a}@media print{body{background:#fff}button{display:none}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><div class="w"><p class="k">Site accessibility &amp; quality audit</p><h1>${esc(host)}</h1><p><small>${esc(new Date().toLocaleString())} · ${ok.length} pages · WCAG 2.2 A/AA via axe-core + quality checks</small></p>
 <div class="hero"><b>${score}</b><div><p style="color:#1b1b1f;font-size:17px;font-weight:600">Average score</p><p>${total} issues across ${ok.length} pages</p></div><button onclick="print()">Save as PDF</button></div>
 <h2>Most common problems</h2><table><tr><th>Problem</th><th>Pages</th><th>Times</th></tr>${list.map(c => `<tr><td class="${c.sev === 'error' ? 'e' : 'w2'}">${esc(c.t)}</td><td>${c.pages} / ${ok.length}</td><td>${c.n}</td></tr>`).join('')}</table>
+<h2>Where</h2>${list.map(c => `<h3 class="${c.sev === 'error' ? 'e' : 'w2'}">${esc(c.t)} <small>· ${c.n} on ${c.pages} pages</small></h3><table>${c.where.flatMap(w => (w.occ.length ? w.occ : [{ msg: '', sel: '' }]).map((o, i) => `<tr><td style="width:28%">${i ? '' : `<a href="${esc(w.url)}">${esc(path(w.url))}</a>`}</td><td>${esc(o.msg)}${o.sel ? `<br><code>${esc(o.sel)}</code>` : ''}</td></tr>`).concat(w.n > w.occ.length ? [`<tr><td></td><td><small>+${w.n - w.occ.length} more on this page</small></td></tr>`] : [])).join('')}</table>`).join('')}
 ${checks.length ? `<h2>Site checks</h2><table>${checks.map(([sev, t]) => `<tr><td class="${sev === 'e' ? 'e' : 'w2'}">${esc(t)}</td></tr>`).join('')}</table>` : ''}
 <h2>Pages</h2><table><tr><th>Page</th><th>Score</th><th>Errors</th><th>Warnings</th><th>Top problems</th></tr>${ok.map(r => `<tr><td>${esc(path(r.url))}<br><small>${esc(r.sum.title)}</small></td><td><b>${r.sum.score}</b></td><td class="e">${r.sum.errors}</td><td class="w2">${r.sum.warns}</td><td><small>${esc(topOf(r.sum) || 'clean')}</small></td></tr>`).join('')}</table>
 ${seo.length ? `<h2>SEO warnings</h2><table>${seo.map(r => `<tr><td>${esc(path(r.url))}</td><td><small>${esc(r.sum.seo.join(' · '))}</small></td></tr>`).join('')}</table>` : ''}

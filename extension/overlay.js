@@ -675,7 +675,7 @@
     // YouTube / Vimeo players loaded with the page
     document.querySelectorAll('iframe[src*="youtube.com/embed"], iframe[src*="youtube-nocookie.com/embed"], iframe[src*="player.vimeo.com"], .w-video iframe').forEach(f => {
       if (mine(f) || !vis(f)) return;
-      add('performance', 'warn', f, `${/vimeo/.test(f.src) ? 'Vimeo' : 'YouTube'} player loads with the page${f.loading === 'lazy' ? ' (lazy)' : ' — not even lazy'}`, 'player', 'video-embed-heavy');
+      add('performance', 'warn', f, `${/vimeo/.test(f.src) ? 'Vimeo' : 'YouTube'} player loads with the page${f.loading === 'lazy' ? ' (lazy)' : ' — not even lazy'} · ${short(f.src.replace(/^https?:\/\/(www\.)?/, '').split('?')[0], 50)}`, 'player', 'video-embed-heavy');
     });
     return issues;
   }
@@ -752,7 +752,8 @@
   // compact, serialisable summary of a run — used for "compared to last run" and the site audit
   function summary(list) {
     const real = list.filter(i => i.sev !== 'info'), kinds = {};
-    real.forEach(i => { const k = kinds[i.kind] || (kinds[i.kind] = { n: 0, sev: i.sev, cat: i.cat, t: (guideFor(i.kind) || {}).t || i.msg }); k.n++; if (i.sev === 'error') k.sev = 'error'; });
+    real.forEach(i => { const k = kinds[i.kind] || (kinds[i.kind] = { n: 0, sev: i.sev, cat: i.cat, t: (guideFor(i.kind) || {}).t || i.msg, occ: [] }); k.n++; if (i.sev === 'error') k.sev = 'error';
+      if (k.occ.length < 10) k.occ.push({ msg: short(i.msg, 160), sel: i.el && i.el.isConnected ? selector(i.el) : '' }); }); // where: the site report lists every place
     return { url: location.href, path: location.pathname, title: document.title, at: Date.now(), score: score(list), errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, kinds,
       seo: pageAudit().filter(r => r.sec === 'SEO' && (r.st === 'bad' || r.st === 'warn')).map(r => `${r.k}: ${r.v}`),
     desc: ((document.querySelector('meta[name="description"]') || {}).content || '').trim(),
