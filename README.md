@@ -61,7 +61,7 @@ Press the crosshair or `I`, then point at the page: each element shows its probl
 
 ## Checks that need a click
 
-Some checks interact with the page, so they run when you ask. They live on the **Checks** tab.
+Some checks interact with the page, so they run when you ask, one at a time: while one runs, other checks, simulations and rescans wait. They live on the **Checks** tab.
 
 <table>
 <tr>
@@ -77,7 +77,7 @@ Some checks interact with the page, so they run when you ask. They live on the *
 | **SEO files** | hreflang, robots.txt, every sitemap URL, the 404 page |
 | **Breakpoints** | Scans at 1440 / 991 / 767 / 479 and lists content that disappears at some widths |
 | **Content stress** | Swaps in the content clients really paste — 200-character titles, German-length text (+40%), unbroken long words, longer button labels, CMS cards without images — and lists only what that broke, per breakpoint. Click a width to see it live; nothing is saved, the CMS isn't touched |
-| **Consent** | Reloads as a first-time visitor (this site's cookies and storage cleared) and records every request and cookie before any click: GA or a pixel firing, or `_ga` / `_fbp` set, while the banner still waits = a GDPR risk for the client |
+| **Consent** | Visits the page as a first-time visitor in a background tab (this site's cookies and storage cleared; your tab isn't reloaded) and records every request and cookie before any click: GA or a pixel firing, or `_ga` / `_fbp` set, while the banner still waits = a GDPR risk for the client |
 
 </td>
 </tr>

@@ -68,7 +68,7 @@ chrome.debugger.onDetach.addListener(({ tabId }) => { dbg.delete(tabId); chrome.
 // Console errors during "Reload & scan": recorded from the first byte until the overlay is injected again.
 chrome.debugger.onEvent.addListener(({ tabId }, method, p) => {
   const st = dbg.get(tabId);
-  if (st && st.consent && method === 'Network.requestWillBeSent' && st.consent.reqs.length < 2000) st.consent.reqs.push(p.request.url);
+  if (st && st.consent) { if (method === 'Network.requestWillBeSent' && st.consent.reqs.length < 2000) st.consent.reqs.push(p.request.url); if (method === 'Page.loadEventFired') st.consent.loaded(); }
   if (!st || !st.logging || st.logs.length >= 60) return;
   const first = t => String(t || '').split('\n')[0];
   if (method === 'Runtime.exceptionThrown') { const d = p.exceptionDetails; st.logs.push({ type: 'js', text: first((d.exception && d.exception.description) || d.text), url: d.url || '' }); }
@@ -85,19 +85,29 @@ async function stopLogs(tabId) {
   await send(tabId, 'Runtime.disable').catch(() => {}); await send(tabId, 'Log.disable').catch(() => {});
   await release(tabId);
 }
-// Consent check: after the reload, the cookies every requested origin got, before the visitor clicked anything.
-async function stopConsent(tabId) {
-  const st = dbg.get(tabId);
-  if (!st || !st.consent) return;
-  const reqs = [...new Set(st.consent.reqs)], urls = [...new Set(reqs.map(u => { try { return new URL(u).origin + '/'; } catch (e) { return ''; } }).filter(u => u.startsWith('http')))].slice(0, 300);
-  const { cookies = [] } = await send(tabId, 'Network.getCookies', { urls }).catch(() => ({}));
-  const { url } = await chrome.tabs.get(tabId).catch(() => ({}));
-  await chrome.storage.session.set({ ['consent:' + tabId]: { url, reqs: reqs.slice(0, 1000), cookies: cookies.map(c => ({ name: c.name, domain: c.domain })) } });
-  st.consent = null;
-  await send(tabId, 'Network.disable').catch(() => {});
-  await release(tabId);
-}
 chrome.tabs.onRemoved.addListener(tabId => { dbg.delete(tabId); chrome.storage.session.remove(emuKey(tabId)); });
+
+// Consent check: a background tab visits the page with this site's cookies and storage cleared, like a first-time visitor.
+// The debugger needs no host access, so this works with activeTab only, and the user's tab is never reloaded.
+function bannerShown(cmp) { // runs in the page; mirrors consentBanner() in overlay.js
+  const ok = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
+  return [...document.querySelectorAll(cmp)].some(ok) || [...document.querySelectorAll('div, section, aside, dialog')].some(e => /fixed|sticky/.test(getComputedStyle(e).position) && ok(e) && /cookie|consent|gdpr/i.test((e.innerText || '').slice(0, 600)) && !!e.querySelector('button, a, [role="button"]'));
+}
+async function consentVisit(tab, cmp) {
+  const t = await chrome.tabs.create({ url: 'about:blank', active: false, index: tab.index + 1, openerTabId: tab.id });
+  try {
+    const st = await ensure(t.id);
+    await send(t.id, 'Storage.clearDataForOrigin', { origin: new URL(tab.url).origin, storageTypes: 'cookies,local_storage,indexeddb,service_workers,cache_storage' });
+    const loaded = new Promise(res => { st.consent = { reqs: [], loaded: res }; setTimeout(res, 20000); });
+    await send(t.id, 'Network.enable'); await send(t.id, 'Page.enable');
+    await send(t.id, 'Page.navigate', { url: tab.url });
+    await loaded; await new Promise(r => setTimeout(r, 4000)); // delayed tags (GTM triggers, timers) get time to fire
+    const reqs = [...new Set(st.consent.reqs)], urls = [...new Set(reqs.map(u => { try { return new URL(u).origin + '/'; } catch (e) { return ''; } }).filter(u => u.startsWith('http')))].slice(0, 300);
+    const { cookies = [] } = await send(t.id, 'Network.getCookies', { urls }).catch(() => ({}));
+    const { result } = await send(t.id, 'Runtime.evaluate', { expression: `(${bannerShown})(${JSON.stringify(cmp)})`, returnByValue: true }).catch(() => ({}));
+    return { reqs: reqs.slice(0, 1000), cookies: cookies.map(c => ({ name: c.name, domain: c.domain })), banner: !!(result && result.value) };
+  } finally { dbg.delete(t.id); chrome.tabs.remove(t.id).catch(() => {}); }
+}
 
 // "Reload & scan": reload the tab, then run the overlay again on the fresh page.
 // activeTab may or may not survive a reload; if it doesn't, the icon asks for one click instead.
@@ -107,11 +117,11 @@ chrome.tabs.onUpdated.addListener(async (tabId, info) => {
   const key = 'auto:' + tabId, flag = (await chrome.storage.session.get(key))[key];
   if (!flag) return;
   await chrome.storage.session.remove(key);
-  setTimeout(async () => { await stopLogs(tabId).catch(() => {}); await stopConsent(tabId).catch(() => {}); inject(tabId).then(() => chrome.action.setBadgeText({ tabId, text: '' })).catch(() => {
+  setTimeout(async () => { await stopLogs(tabId).catch(() => {}); inject(tabId).then(() => chrome.action.setBadgeText({ tabId, text: '' })).catch(() => {
     chrome.action.setBadgeBackgroundColor({ tabId, color: '#d7ff3d' });
     chrome.action.setBadgeText({ tabId, text: '↻' });
     chrome.action.setTitle({ tabId, title: 'Page reloaded — click to finish the scan' });
-  }); }, flag.consent ? 4000 : 800); // let late scripts and fonts settle, like a person would; consent: give delayed tags time to fire
+  }); }, 800); // let late scripts and fonts settle, like a person would
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -131,18 +141,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'tabDone') { await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
     else if (msg.type === 'mediaState') { if (!dbg.has(tab.id)) await restoreEmu(tab.id); const st = dbg.get(tab.id); reply({ font: !!(st && st.font), req: st && st.media ? st.req : null }); }
     else if (msg.type === 'reloadScan') {
-      await chrome.storage.session.set({ ['auto:' + tab.id]: {} });
+      await chrome.storage.session.set({ ['auto:' + tab.id]: true });
       try { const st = await ensure(tab.id); st.logging = true; st.logs = []; await send(tab.id, 'Runtime.enable'); await send(tab.id, 'Log.enable'); } catch (e) { /* DevTools open on this tab: scan without logs */ }
       await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true });
     }
-    else if (msg.type === 'consentRun') { // first-time visitor: this site's cookies and storage cleared, every request recorded from the first byte
-      const st = await ensure(tab.id);
-      await send(tab.id, 'Storage.clearDataForOrigin', { origin: new URL(tab.url).origin, storageTypes: 'cookies,local_storage,indexeddb,service_workers,cache_storage' });
-      st.consent = { reqs: [] }; await send(tab.id, 'Network.enable');
-      await chrome.storage.session.set({ ['auto:' + tab.id]: { consent: true } });
-      await chrome.tabs.reload(tab.id, { bypassCache: true }); reply({ ok: true });
-    }
-    else if (msg.type === 'consent') { const k = 'consent:' + tab.id, v = (await chrome.storage.session.get(k))[k]; await chrome.storage.session.remove(k); reply({ res: v && v.url === tab.url ? v : null }); }
+    else if (msg.type === 'consentRun') reply({ res: await consentVisit(tab, msg.cmp) });
     else if (msg.type === 'logs') { const k = 'logs:' + tab.id, v = (await chrome.storage.session.get(k))[k]; await chrome.storage.session.remove(k); reply({ logs: v && v.url === tab.url ? v.logs : null }); } // another page since then: those logs aren't this page's
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
     else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }

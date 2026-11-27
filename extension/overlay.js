@@ -1047,7 +1047,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
         <div class="it2"><div class="ck"><span class="ckn"><span>SEO files</span><small>hreflang, robots.txt, sitemap, 404 page</small></span><span class="badge idle" id="st-seo">Not run</span><button class="btn sm" id="seorun">Run</button></div><p class="res" id="seores"></p></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Breakpoints</span><small>Scans at 1440, 991, 767 and 479 px</small></span><span class="badge idle" id="st-bp">Not run</span><button class="btn sm" id="bprun">Run</button></div><div id="bpres"></div></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Content stress</span><small>200-character titles, German-length text, long words, CMS cards without images — at every breakpoint</small></span><span class="badge idle" id="st-stress">Not run</span><button class="btn sm" id="stressrun">Run</button></div><div id="stressres"></div></div>
-        <div class="it2"><div class="ck"><span class="ckn"><span>Consent</span><small>Reloads as a first-time visitor and records trackers and cookies before any click</small></span><span class="badge idle" id="st-cn">Not run</span><button class="btn sm" id="cnrun">Run</button></div><p class="res" id="cnres"></p></div>
+        <div class="it2"><div class="ck"><span class="ckn"><span>Consent</span><small>Visits the page as a first-time visitor in a background tab: trackers and cookies before any click</small></span><span class="badge idle" id="st-cn">Not run</span><button class="btn sm" id="cnrun">Run</button></div><p class="res" id="cnres"></p></div>
       </div></div>
       <div class="grp"><div class="gh"><span>Simulate</span><span class="n">this tab only</span></div><div class="gl">
         <label class="opt"><span>Zoom 400%<small>Reflow: a 1280 px window becomes 320 px wide</small></span><button class="sw" id="zoom" aria-pressed="false" aria-label="Zoom 400%"></button></label>
@@ -1257,9 +1257,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   ];
   const running = new Set();
   const checkState = c => (running.has(c.id) ? ['run', 'Running…'] : !c.ran() ? ['idle', 'Not run'] : c.found() ? ['bad', c.found() + ' found'] : ['ok', 'Passed']);
+  const blocked = () => { if (!running.size) return false; toast(`Wait until ${[...running].map(id => CHECKS.find(c => c.id === id).name).join(', ')} finishes`); return true; }; // checks change the page: one at a time, no simulations or rescans in between
   async function runCheck(c) {
-    if (running.has(c.id)) return;
+    if (blocked()) return;
     if (c.ext && !EXT) { toast(c.name + ' needs the extension'); return; }
+    if (stress.active) await stressWidth(stress.active); // back to the real content first
     running.add(c.id); renderChecks();
     try { await c.run(); } catch (e) { toast(c.name + ' failed: ' + e.message); }
     running.delete(c.id); renderChecks();
@@ -1713,7 +1715,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       const b = document.createElement('button'); b.setAttribute('aria-pressed', String(bp.active === r.w));
       b.innerHTML = `<b>${r.w}</b><small></small><em><span class="e">${r.errors}</span> / <span class="w">${r.warns}</span></em>`;
       b.querySelector('small').textContent = r.label + (Math.abs(r.actual - r.w) > 2 ? ` (got ${r.actual}px)` : '') + (r.top ? ' · ' + r.top : ' · clean');
-      b.onclick = () => openWidth(r.w);
+      b.onclick = () => blocked() || openWidth(r.w);
       box.firstChild.append(b);
     });
   }
@@ -1772,7 +1774,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       const b = document.createElement('button'); b.setAttribute('aria-pressed', String(stress.active === r.w));
       b.innerHTML = `<b>${r.w}</b><small></small><em><span class="${r.n ? 'w' : ''}">${r.n}</span></em>`;
       b.querySelector('small').textContent = r.label + (r.n ? ` · ${r.n} broke` : ' · holds');
-      b.onclick = () => stressWidth(r.w);
+      b.onclick = () => blocked() || stressWidth(r.w);
       box.firstChild.append(b);
     });
   }
@@ -1786,19 +1788,20 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   const TRACK_COOKIE = /^(_ga|_gid|_gat|_gcl|_fbp|_fbc|_hj|_clck|_clsk|_uet|_ttp|_tt_|_pin_|_scid|li_|lidc$|bcookie$|bscookie$|AnalyticsSyncHistory$|IDE$|test_cookie$|MUID$|NID$|hubspotutk$|__hs|ajs_)/;
   let consent = { issues: [], ran: false };
   function consentResult(r) {
-    const out = [], banner = consentBanner();
+    const out = [], banner = r.banner ? consentBanner() || null : null; // r.banner: seen on the fresh visit; outline it here if it's showing
     const fired = TRACKERS.filter(([, rx]) => r.reqs.some(u => rx.test(u) && !/[?&]gcs=G100/.test(u))).map(([n]) => n);
     const cookies = [...new Set(r.cookies.filter(c => TRACK_COOKIE.test(c.name)).map(c => c.name))];
-    if (fired.length) out.push({ cat: 'privacy', sev: banner ? 'error' : 'warn', el: banner, msg: `First visit, before any click: ${fired.join(', ')} ${banner ? 'fired while the banner waits' : 'fired, no cookie banner found'}`, tag: 'consent', kind: banner ? 'tracker-before-consent' : 'no-consent' });
-    if (cookies.length) out.push({ cat: 'privacy', sev: banner ? 'error' : 'warn', el: banner, msg: `First visit, before any click: ${cookies.slice(0, 12).join(', ')}${cookies.length > 12 ? '…' : ''}`, tag: 'cookies', kind: 'cookie-before-consent' });
+    if (fired.length) out.push({ cat: 'privacy', sev: r.banner ? 'error' : 'warn', el: banner, msg: `First visit, before any click: ${fired.join(', ')} ${r.banner ? 'fired while the banner waits' : 'fired, no cookie banner found'}`, tag: 'consent', kind: r.banner ? 'tracker-before-consent' : 'no-consent' });
+    if (cookies.length) out.push({ cat: 'privacy', sev: r.banner ? 'error' : 'warn', el: banner, msg: `First visit, before any click: ${cookies.slice(0, 12).join(', ')}${cookies.length > 12 ? '…' : ''}`, tag: 'cookies', kind: 'cookie-before-consent' });
     consent = { issues: out, ran: true };
-    $('cnres').textContent = `${r.reqs.length} requests · ${r.cookies.length} cookies · ${banner ? 'banner found' : 'no banner found'} · trackers before consent: ${fired.join(', ') || 'none'} · tracking cookies: ${cookies.join(', ') || 'none'}`;
-    renderChecks();
+    $('cnres').textContent = `${r.reqs.length} requests · ${r.cookies.length} cookies · ${r.banner ? 'banner found' : 'no banner found'} · trackers before consent: ${fired.join(', ') || 'none'} · tracking cookies: ${cookies.join(', ') || 'none'}`;
+    issues = issues.filter(i => !/^(tracker-before-consent|no-consent|cookie-before-consent)$/.test(i.kind)).concat(unignored(out));
+    renderMarkers(); renderPanel();
+    toast(out.length ? 'Tracking before consent — see Issues → Tracking & cookies' : 'Nothing tracks before consent on a first visit');
   }
-  async function runConsent() {
-    scrollTo(0, 0);
-    toast('Clearing this site\'s cookies and reloading as a first-time visitor — don\'t click the page');
-    await ask({ type: 'consentRun' }); // the page reloads; the overlay comes back with the result
+  async function runConsent() { // a background tab visits the page with this site's cookies cleared; this tab isn't reloaded
+    $('cnres').textContent = 'Visiting as a first-time visitor in a background tab…';
+    consentResult((await ask({ type: 'consentRun', cmp: CMP })).res);
   }
 
   // ---------- compared with the last run (extension storage, per page) ----------
@@ -2184,7 +2187,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   let perfTimer;
   const refreshPerf = () => { clearTimeout(perfTimer); perfTimer = setTimeout(() => { if (!host.isConnected) return; issues = issues.filter(i => !/^(lcp-slow|lcp-lazy|cls)$/.test(i.kind)).concat(unignored(perfIssues())); renderMarkers(); renderPanel(); }, 300); };
   try {
-    // Only candidates painted before the overlay opened (not the panel, zoom or tests), inside the first screen.
+    // Only paints and shifts from before the overlay opened (not the panel, zoom, stress content or tests); LCP inside the first screen.
     // A page that loaded scrolled (restored position) measures the wrong screen — then it's "not measured".
     new PerformanceObserver(l => {
       l.getEntries().forEach(e => {
@@ -2194,7 +2197,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
       });
       refreshPerf();
     }).observe({ type: 'largest-contentful-paint', buffered: true });
-    new PerformanceObserver(l => { l.getEntries().forEach(e => { if (!e.hadRecentInput) perf.shifts.push(e); }); refreshPerf(); }).observe({ type: 'layout-shift', buffered: true });
+    new PerformanceObserver(l => { l.getEntries().forEach(e => { if (!e.hadRecentInput && e.startTime <= T0) perf.shifts.push(e); }); refreshPerf(); }).observe({ type: 'layout-shift', buffered: true });
   } catch (e) { /* older browser */ }
   const lcpEl = () => perf.lcp && perf.lcp.element && perf.lcp.element.isConnected ? perf.lcp.element : null;
   const clsTotal = () => perf.shifts.reduce((s, e) => s + e.value, 0);
@@ -2318,18 +2321,18 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   $('showall').onclick = e => { e.preventDefault(); showAll = !showAll; $('showall').setAttribute('aria-pressed', String(showAll)); renderMarkers(); };
   CHECKS.forEach(c => ($(c.btn).onclick = () => runCheck(c)));
   $('kbshow').onclick = e => { e.preventDefault(); if (!kbd.ran) return runCheck(CHECKS[0]); showTabs = !showTabs; $('kbshow').setAttribute('aria-pressed', String(showTabs)); renderTabs(); };
-  ['motion', 'dark', 'forced', 'print'].forEach(k => ($('m-' + k).onclick = e => { e.preventDefault(); EXT ? toggleMedia(k) : toast('Needs the extension'); }));
-  $('vision').onclick = e => { const b = e.target.closest('button'); if (b) setVision(b.dataset.v); };
-  $('spacing').onclick = e => { e.preventDefault(); toggleSpacing(); };
-  $('zoom').onclick = e => { e.preventDefault(); EXT ? toggleZoom() : toast('Needs the extension'); };
-  $('big').onclick = e => { e.preventDefault(); EXT ? toggleBig() : toast('Needs the extension'); };
+  ['motion', 'dark', 'forced', 'print'].forEach(k => ($('m-' + k).onclick = e => { e.preventDefault(); if (blocked()) return; EXT ? toggleMedia(k) : toast('Needs the extension'); }));
+  $('vision').onclick = e => { const b = e.target.closest('button'); if (b && !blocked()) setVision(b.dataset.v); };
+  $('spacing').onclick = e => { e.preventDefault(); if (!blocked()) toggleSpacing(); };
+  $('zoom').onclick = e => { e.preventDefault(); if (blocked()) return; EXT ? toggleZoom() : toast('Needs the extension'); };
+  $('big').onclick = e => { e.preventDefault(); if (blocked()) return; EXT ? toggleBig() : toast('Needs the extension'); };
   if (!EXT) ['zoom', 'big', 'm-motion', 'm-dark', 'm-forced', 'm-print'].forEach(id => $(id).classList.add('ext-only'));
   $('openreader').onclick = () => openSub({ type: 'reader' });
   $('siterun').onclick = () => (EXT ? siteAudit() : toast('Needs the extension'));
   $('export').onclick = exportReport;
   $('delta').onclick = () => { showChanges = !showChanges; setTab('issues'); };
-  $('rescan').onclick = () => { run(); toast('Rescanned — current state of the page'); };
-  $('reload').onclick = e => (scrollTo(0, 0), ask({ type: 'reloadScan', hard: e.shiftKey })).catch(err => toast('Reload failed: ' + err.message)); // top first: Chrome restores the scroll position, and LCP is measured in that screen. Shift-click = bypass cache
+  $('rescan').onclick = () => { if (blocked()) return; run(); toast('Rescanned — current state of the page'); };
+  $('reload').onclick = e => blocked() || (scrollTo(0, 0), ask({ type: 'reloadScan', hard: e.shiftKey })).catch(err => toast('Reload failed: ' + err.message)); // top first: Chrome restores the scroll position, and LCP is measured in that screen. Shift-click = bypass cache
   $('copy').onclick = copy;
   addEventListener('resize', reflow);
   addEventListener('keydown', onKey, true);
@@ -2344,6 +2347,6 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     }
   }).catch(() => {});
   host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit, focusOrder, lcp: () => lcpEl() };
-  (EXT ? Promise.all([ask({ type: 'logs' }).then(r => { pageLogs = r.logs; }, () => {}), ask({ type: 'consent' }).then(r => r.res && consentResult(r.res), () => {})]) : Promise.resolve()).then(run);
+  (EXT ? ask({ type: 'logs' }).then(r => { pageLogs = r.logs; }, () => {}) : Promise.resolve()).then(run);
   if (innerWidth < 600) $('min').click(); // on phones the panel would cover the page — start collapsed, markers stay visible
 })();
