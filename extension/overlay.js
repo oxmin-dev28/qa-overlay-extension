@@ -25,6 +25,7 @@
   };
   const effOpacity = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const cs = getComputedStyle(e); if (+cs.opacity < 0.05 || cs.visibility === 'hidden') return false; } return true; };
   const ariaHidden = el => !!el.closest('[aria-hidden="true"], [hidden], [inert]');
+  const dec = t => { try { return decodeURIComponent(t); } catch (e) { return t; } }; // "50%off.jpg" isn't valid escaping
   const text = el => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
   const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
   const short = (s, n = 48) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -333,7 +334,7 @@
     document.querySelectorAll('img').forEach(img => {
       if (mine(img) || !vis(img) || ariaHidden(img)) return;
       // empty alt inside a link is reported once, as a nameless link
-      const file = /^data:/.test(img.currentSrc || img.src) ? 'inline image' : short(decodeURIComponent((img.currentSrc || img.src).split('/').pop().split('?')[0]), 40);
+      const file = /^data:/.test(img.currentSrc || img.src) ? 'inline image' : short(dec((img.currentSrc || img.src).split('/').pop().split('?')[0]), 40);
       if (!AXE && !img.hasAttribute('alt')) add('images', 'error', img, `No alt: ${file}`, 'alt?', 'img-alt');
       const w = img.getBoundingClientRect().width, nw = img.naturalWidth;
       const ics = getComputedStyle(img);
@@ -510,7 +511,7 @@
     const skips = [...document.querySelectorAll('a[href^="#"]')].filter(a => !mine(a) && /skip (to|nav|main)|jump to|перейти к (контент|содерж|основн)|пропустить (меню|навиг)|zum inhalt|aller au contenu/i.test(accName(a)));
     const menuLinks = [...document.querySelectorAll('nav a[href], header a[href], .w-nav a[href]')].filter(a => !mine(a)).length;
     if (!skips.length && menuLinks >= 5) add('keyboard', 'warn', null, `No skip link — keyboard users tab through ${menuLinks} menu links on every page`, null, 'skip-link');
-    skips.forEach(a => { const id = decodeURIComponent(a.getAttribute('href').slice(1)); if (id && !document.getElementById(id)) add('keyboard', 'warn', a, `Skip link points to #${short(id, 24)}, which doesn't exist`, 'skip?', 'skip-link'); });
+    skips.forEach(a => { const id = dec(a.getAttribute('href').slice(1)); if (id && !document.getElementById(id)) add('keyboard', 'warn', a, `Skip link points to #${short(id, 24)}, which doesn't exist`, 'skip?', 'skip-link'); });
     const byName = new Map();
     document.querySelectorAll('a[href]').forEach(a => {
       if (mine(a) || !vis(a) || ariaHidden(a) || !/^https?:/.test(a.href) || a.href.split('#')[0] === location.href.split('#')[0]) return; // in-page anchors aren't destinations
@@ -721,7 +722,7 @@
     row('Performance', 'Requests', String(res.length + 1), res.length > 120 ? 'warn' : 'ok', 'Fewer is faster');
     row('Performance', 'Page weight', kb(bytes) + (known.length < res.length ? ` + ${res.length - known.length} unmeasured` : ''), bytes > 4194304 ? 'bad' : bytes > 2097152 ? 'warn' : 'ok', 'Under ~2 MB is good. Cross-origin files may not report size');
     const big = res.filter(r => /\.(png|jpe?g|webp|avif|gif)(\?|$)/i.test(r.name) && r.encodedBodySize > 0).sort((a, b) => b.encodedBodySize - a.encodedBodySize).slice(0, 3);
-    big.forEach((r, i) => row('Performance', i ? '' : 'Heaviest images', `${kb(r.encodedBodySize)} · ${short(decodeURIComponent(r.name.split('/').pop().split('?')[0]), 34)}`, r.encodedBodySize > 512000 ? 'warn' : 'ok', ''));
+    big.forEach((r, i) => row('Performance', i ? '' : 'Heaviest images', `${kb(r.encodedBodySize)} · ${short(dec(r.name.split('/').pop().split('?')[0]), 34)}`, r.encodedBodySize > 512000 ? 'warn' : 'ok', ''));
     if (nav) row('Performance', 'Load (this visit)', `DOM ready ${Math.round(nav.domContentLoadedEventEnd)} ms · full ${Math.round(nav.loadEventEnd)} ms`, nav.loadEventEnd > 4000 ? 'warn' : 'ok', 'Your connection, your cache');
     row('Performance', 'DOM elements', String(document.getElementsByTagName('*').length), document.getElementsByTagName('*').length > 3000 ? 'warn' : 'ok', 'Over ~3000 slows rendering');
 
@@ -1532,12 +1533,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const out = [], order = [], seen = new Set();
     let last = null, stuck = 0, real = true;
     try {
-      for (let n = 0; n < 500; n++) {
+      for (let n = 0; n < 500 && host.isConnected; n++) { // stops if the overlay is closed mid-test
         await ask({ type: 'tab' });
         await wait(25);
         const el = document.activeElement;
         if (!el || el === document.body || el === host || el === start) break; // left the page or reached the overlay
-        if (el === last) { if (++stuck > 40) break; continue; } // inside an iframe: keep tabbing until focus comes back
+        if (el === last) { if (++stuck > 150) { toast('Keyboard test stopped inside an iframe with many Tab stops — check the rest by hand'); break; } continue; } // inside an iframe: keep tabbing until focus comes back
         if (seen.has(el)) break; // wrapped around
         stuck = 0; last = el; seen.add(el);
         const visible = visibleNow(el), name = short(accName(el) || el.tagName.toLowerCase(), 34);
@@ -1798,15 +1799,18 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     bp.busy = true; $('bprun').disabled = true;
     if (tools.zoom) press('zoom', false);
     const results = [], seen = [], zoomed = [];
-    for (const [w, label] of BPS) {
-      $('bpres').innerHTML = `<p class="res">Scanning ${w}px…</p>`;
-      await zoomTo(await widthFactor(w)); await wait(900);
-      seen.push([w, contentNow()]);
-      const all = unignored(scan()), real = all.filter(i => i.sev !== 'info');
-      all.forEach(i => { if (i.kind === 'input-zoom' && !zoomed.some(z => z.el === i.el)) zoomed.push(i); });
-      results.push({ w, label, actual: innerWidth, errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, top: topKinds(real) });
-    }
-    await zoomTo(0); bp = { results, active: 0, busy: false, issues: bpHidden(seen).concat(zoomed) }; $('bprun').disabled = false;
+    try {
+      for (const [w, label] of BPS) {
+        if (!host.isConnected) return; // overlay closed mid-sweep
+        $('bpres').innerHTML = `<p class="res">Scanning ${w}px…</p>`;
+        await zoomTo(await widthFactor(w)); await wait(900);
+        seen.push([w, contentNow()]);
+        const all = unignored(scan()), real = all.filter(i => i.sev !== 'info');
+        all.forEach(i => { if (i.kind === 'input-zoom' && !zoomed.some(z => z.el === i.el)) zoomed.push(i); });
+        results.push({ w, label, actual: innerWidth, errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, top: topKinds(real) });
+      }
+    } finally { await zoomTo(0).catch(() => {}); bp.busy = false; $('bprun').disabled = false; }
+    bp = { results, active: 0, busy: false, issues: bpHidden(seen).concat(zoomed) };
     renderBp(); renderHeader(); later();
     toast(bp.issues.length ? `Sweep done — ${bp.issues.length} blocks hidden at some widths, see Issues → Layout` : 'Sweep done — click a width to open its issues');
   }
@@ -1961,6 +1965,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const found = new Map(), results = [], key = i => i.kind + '|' + selector(i.el);
     try {
       for (const [w, label] of BPS) {
+        if (!host.isConnected) return;
         $('stressres').innerHTML = `<p class="res">Checking ${w}px…</p>`;
         await zoomTo(await widthFactor(w)); await wait(700);
         const base = new Set(layoutNow().map(key));
@@ -2010,7 +2015,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   }
   async function runConsent() { // a background tab visits the page with this site's cookies cleared; this tab isn't reloaded
     $('cnres').textContent = 'Visiting as a first-time visitor in a background tab…';
-    consentResult((await ask({ type: 'consentRun', cmp: CMP })).res);
+    let saved = []; try { saved = Object.entries(localStorage); } catch (e) { /* storage blocked */ }
+    try { consentResult((await ask({ type: 'consentRun', cmp: CMP })).res); }
+    finally { try { localStorage.clear(); saved.forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) { /* storage blocked */ } } // the visit cleared it profile-wide: put the user's back
   }
 
   // ---------- compared with the last run (extension storage, per page) ----------
@@ -2140,7 +2147,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   let links = { issues: [], ran: false };
   async function linkCheck() {
     const first = new Map();
-    document.querySelectorAll('a[href]').forEach(a => { if (mine(a)) return; const h = a.href.split('#')[0]; if (/^https?:/.test(h) && !first.has(h)) first.set(h, a); });
+    const RISKY = /log-?out|sign-?out|log-?off|unsubscribe|delete|remove|destroy|cancel|cart\/clear|[?&](action|do)=/i; // a GET with cookies could act on these
+    document.querySelectorAll('a[href]').forEach(a => { if (mine(a)) return; const h = a.href.split('#')[0]; if (/^https?:/.test(h) && !RISKY.test(h) && !first.has(h)) first.set(h, a); });
     const hrefs = [...first.keys()].slice(0, 300), out = [];
     let done = 0;
     const rel = h => short(h.replace(location.origin, '') || '/', 48);
@@ -2191,6 +2199,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     const out = [], sx = scrollX, sy = scrollY;
     let tested = 0, disclosures = 0;
     for (const t of triggers) {
+      if (!host.isConnected) break;
       const before = openSet(), expBefore = t.getAttribute('aria-expanded'), name = short(accName(t) || t.tagName.toLowerCase(), 30);
       t.focus({ preventScroll: true }); t.click(); await wait(700);
       const opened = [...openSet()].filter(e => !before.has(e));
@@ -2545,7 +2554,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   $('zoom').onclick = e => { e.preventDefault(); if (blocked()) return; EXT ? toggleZoom() : toast('Needs the extension'); };
   $('big').onclick = e => { e.preventDefault(); if (blocked()) return; EXT ? toggleBig() : toast('Needs the extension'); };
   if (!EXT) ['zoom', 'big', 'm-motion', 'm-dark', 'm-forced', 'm-print'].forEach(id => $(id).classList.add('ext-only'));
-  $('openreader').onclick = () => { ax = null; axState = ''; openSub({ type: 'reader' }); }; // fresh tree every time
+  $('openreader').onclick = () => { if (axState !== 'loading') { ax = null; axState = ''; } openSub({ type: 'reader' }); }; // fresh tree every time
   $('siterun').onclick = () => (EXT ? siteAudit() : toast('Needs the extension'));
   $('export').onclick = exportReport;
   $('delta').onclick = () => { showChanges = !showChanges; setTab('issues'); };

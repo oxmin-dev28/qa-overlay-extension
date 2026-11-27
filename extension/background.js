@@ -29,16 +29,20 @@ async function setTabZoom(tabId, factor) {
 // because MV3 stops this worker when idle and the in-memory map is lost.
 const dbg = new Map(); // tabId -> { font, media }
 const send = (tabId, method, params) => chrome.debugger.sendCommand({ tabId }, method, params);
+const attaching = new Map();
 async function ensure(tabId) {
   if (!dbg.has(tabId)) {
-    try { await chrome.debugger.attach({ tabId }, '1.3'); } catch (e) { if (!/already attached/i.test(e.message)) throw e; } // worker restarted, session survived
-    dbg.set(tabId, { font: false, media: false });
+    if (!attaching.has(tabId)) attaching.set(tabId, (async () => { // two messages at once share one attach and one state object
+      try { await chrome.debugger.attach({ tabId }, '1.3'); } catch (e) { if (!/already attached/i.test(e.message)) throw e; } // worker restarted, session survived
+      dbg.set(tabId, { font: false, media: false, uses: 0 });
+    })().finally(() => attaching.delete(tabId)));
+    await attaching.get(tabId);
   }
   return dbg.get(tabId);
 }
 async function release(tabId) {
   const st = dbg.get(tabId);
-  if (st && !st.font && !st.media && !st.logging && !st.consent) { dbg.delete(tabId); try { await chrome.debugger.detach({ tabId }); } catch (e) { /* already detached */ } }
+  if (st && !st.font && !st.media && !st.logging && !st.tabbing && !(st.uses > 0)) { dbg.delete(tabId); try { await chrome.debugger.detach({ tabId }); } catch (e) { /* already detached */ } }
 }
 const emuKey = tabId => 'emu:' + tabId;
 function saveEmu(tabId) {
@@ -96,7 +100,7 @@ function bannerShown(cmp) { // runs in the page; mirrors consentBanner() in over
   return [...document.querySelectorAll(cmp)].some(ok) || [...document.querySelectorAll('div, section, aside, dialog')].some(e => /fixed|sticky/.test(getComputedStyle(e).position) && ok(e) && /cookie|consent|gdpr/i.test((e.innerText || '').slice(0, 600)) && !!e.querySelector('button, a, [role="button"]'));
 }
 // A background tab loads the page from scratch with the debugger attached before the first byte; the user's tab is never reloaded.
-async function freshVisit(tab, setup, collect) {
+async function freshVisit(tab, setup, collect, cleanup) {
   const t = await chrome.tabs.create({ url: 'about:blank', active: false, index: tab.index + 1, openerTabId: tab.id });
   try {
     const st = await ensure(t.id);
@@ -105,17 +109,29 @@ async function freshVisit(tab, setup, collect) {
     await send(t.id, 'Page.navigate', { url: tab.url });
     await loaded; await new Promise(r => setTimeout(r, 4000)); // delayed tags (GTM triggers, timers) get time to run
     return await collect(t.id, st);
-  } finally { dbg.delete(t.id); chrome.tabs.remove(t.id).catch(() => {}); }
+  } finally { if (cleanup) await cleanup(t.id, dbg.get(t.id) || {}).catch(() => {}); dbg.delete(t.id); chrome.tabs.remove(t.id).catch(() => {}); }
 }
+// Clearing storage is profile-wide, not per tab: the site's cookies are saved first and restored after the visit,
+// so the user isn't logged out of the site they're testing (the page script does the same for localStorage).
 const consentVisit = (tab, cmp) => freshVisit(tab, async (id, st) => {
-  await send(id, 'Storage.clearDataForOrigin', { origin: new URL(tab.url).origin, storageTypes: 'cookies,local_storage,indexeddb,service_workers,cache_storage' });
-  st.consent = { reqs: [] }; await send(id, 'Network.enable');
+  const origin = new URL(tab.url).origin;
+  await send(id, 'Network.enable');
+  const { cookies = [] } = await send(id, 'Network.getCookies', { urls: [origin + '/'] });
+  st.saved = { origin, cookies };
+  await send(id, 'Storage.clearDataForOrigin', { origin, storageTypes: 'cookies,local_storage' });
+  st.consent = { reqs: [] };
 }, async (id, st) => {
   const reqs = [...new Set(st.consent.reqs)], urls = [...new Set(reqs.map(u => { try { return new URL(u).origin + '/'; } catch (e) { return ''; } }).filter(u => u.startsWith('http')))].slice(0, 300);
   const { cookies = [] } = await send(id, 'Network.getCookies', { urls }).catch(() => ({}));
   const { result } = await send(id, 'Runtime.evaluate', { expression: `(${bannerShown})(${JSON.stringify(cmp)})`, returnByValue: true }).catch(() => ({}));
   return { reqs: reqs.slice(0, 1000), cookies: cookies.map(c => ({ name: c.name, domain: c.domain })), banner: !!(result && result.value) };
-});
+}, async (id, st) => restoreSite(id, st.saved));
+async function restoreSite(id, sv) { // put the user's own cookies back
+  if (!sv) return;
+  const { cookies: now = [] } = await send(id, 'Network.getCookies', { urls: [sv.origin + '/'] }).catch(() => ({}));
+  for (const c of now) await send(id, 'Network.deleteCookies', { name: c.name, domain: c.domain, path: c.path }).catch(() => {});
+  if (sv.cookies.length) await send(id, 'Network.setCookies', { cookies: sv.cookies.map(({ name, value, domain, path, secure, httpOnly, sameSite, expires, session }) => ({ name, value, domain, path, secure, httpOnly, ...(sameSite ? { sameSite } : {}), ...(session || expires < 0 ? {} : { expires }) })) }).catch(() => {});
+}
 // Unused code, like DevTools → Coverage: JS block coverage and CSS rule usage over a fresh load.
 function usedJs(functions) { // nested block ranges → bytes that ran (the innermost range decides), as Puppeteer does
   const pts = [];
@@ -133,7 +149,7 @@ const coverageVisit = tab => freshVisit(tab, async (id, st) => {
 }, async (id, st) => {
   const { result } = await send(id, 'Profiler.takePreciseCoverage'), { ruleUsage } = await send(id, 'CSS.stopRuleUsageTracking');
   const js = new Map(), css = new Map(), addTo = (m, url, total, used) => { const e = m.get(url) || { url, total: 0, used: 0 }; e.total += total; e.used += used; m.set(url, e); };
-  result.forEach(sc => { if (!/^https?:/.test(sc.url)) return; const total = Math.max(0, ...sc.functions.flatMap(f => f.ranges.map(r => r.endOffset))); if (total) addTo(js, sc.url.split('#')[0], total, usedJs(sc.functions)); });
+  result.forEach(sc => { if (!/^https?:/.test(sc.url)) return; let total = 0; for (const f of sc.functions) for (const r of f.ranges) if (r.endOffset > total) total = r.endOffset; if (total) addTo(js, sc.url.split('#')[0], total, usedJs(sc.functions)); });
   const usedBy = new Map(); ruleUsage.forEach(r => { if (r.used) usedBy.set(r.styleSheetId, (usedBy.get(r.styleSheetId) || 0) + r.endOffset - r.startOffset); });
   st.sheets.forEach((h, sid) => { if (h.length) addTo(css, h.inline || !h.url ? 'inline' : h.url.split('#')[0], h.length, Math.min(h.length, usedBy.get(sid) || 0)); });
   return { page: tab.url.split('#')[0], js: [...js.values()], css: [...css.values()] };
@@ -142,7 +158,7 @@ const coverageVisit = tab => freshVisit(tab, async (id, st) => {
 // Screen reader view: Chrome's accessibility tree in reading order, each node's element tagged data-qa-ax="<index>"
 // so the page script can point at it (the page script removes the tags right away).
 async function axTree(tabId) {
-  await ensure(tabId);
+  const st0 = await ensure(tabId); st0.uses++;
   try {
     await send(tabId, 'Accessibility.enable'); await send(tabId, 'DOM.getDocument', { depth: 0 });
     const { nodes } = await send(tabId, 'Accessibility.getFullAXTree');
@@ -161,17 +177,17 @@ async function axTree(tabId) {
       (n.childIds || []).forEach(walk);
     };
     if (nodes.length) walk(nodes[0].nodeId);
-    const tag = `function(i){const e=this.nodeType===1?this:this.parentElement;if(e)e.setAttribute('data-qa-ax',((e.getAttribute('data-qa-ax')||'')+' '+i).trim())}`;
-    await Promise.all(out.map((it, i) => it.b && send(tabId, 'DOM.resolveNode', { backendNodeId: it.b, objectGroup: 'qa-ax' }).then(({ object }) => send(tabId, 'Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: tag, arguments: [{ value: i }] })).catch(() => {})));
+    const tag = `function(i){const e=this.nodeType===1?this:this.parentElement;if(!e)return false;const r=e.getRootNode();if(r.host&&r.host.id==='__qa-overlay')return true;if(r===document)e.setAttribute('data-qa-ax',((e.getAttribute('data-qa-ax')||'')+' '+i).trim());return false}`;
+    const mine = await Promise.all(out.map((it, i) => it.b && send(tabId, 'DOM.resolveNode', { backendNodeId: it.b, objectGroup: 'qa-ax' }).then(({ object }) => send(tabId, 'Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: tag, arguments: [{ value: i }], returnByValue: true })).then(r => r.result.value).catch(() => false)));
     await send(tabId, 'Runtime.releaseObjectGroup', { objectGroup: 'qa-ax' }).catch(() => {});
     await send(tabId, 'Accessibility.disable').catch(() => {});
-    return out.map(({ b, ...x }) => x);
-  } finally { await release(tabId); }
+    return out.filter((x, i) => mine[i] !== true).map(({ b, ...x }) => x);
+  } finally { st0.uses--; await release(tabId); }
 }
 async function tabCookies(tabId, urls) { // every cookie the page and its requests carry, with flags (Launch readiness)
-  await ensure(tabId);
+  const st0 = await ensure(tabId); st0.uses++;
   try { const { cookies = [] } = await send(tabId, 'Network.getCookies', { urls }); return cookies.map(c => ({ name: c.name, domain: c.domain, expires: c.expires, session: c.session, secure: c.secure, httpOnly: c.httpOnly, sameSite: c.sameSite || '' })); }
-  finally { await release(tabId); }
+  finally { st0.uses--; await release(tabId); }
 }
 
 // "Reload & scan": reload the tab, then run the overlay again on the fresh page.
@@ -197,13 +213,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'zoomTo') reply({ factor: await setTabZoom(tab.id, msg.factor) });
     else if (msg.type === 'font') { await setTabFont(tab.id, msg.on); reply({ ok: true }); }
     else if (msg.type === 'tab') { // one real Tab key press in this tab (keyboard test)
-      await ensure(tab.id);
+      (await ensure(tab.id)).tabbing = true;
       const k = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
       await send(tab.id, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', ...k });
       await send(tab.id, 'Input.dispatchKeyEvent', { type: 'keyUp', ...k });
       reply({ ok: true });
     }
-    else if (msg.type === 'tabDone') { await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
+    else if (msg.type === 'tabDone') { const st = dbg.get(tab.id); if (st) st.tabbing = false; await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
     else if (msg.type === 'mediaState') { if (!dbg.has(tab.id)) await restoreEmu(tab.id); const st = dbg.get(tab.id); reply({ font: !!(st && st.font), req: st && st.media ? st.req : null }); }
     else if (msg.type === 'reloadScan') {
       await chrome.storage.session.set({ ['auto:' + tab.id]: true });
@@ -215,7 +231,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'coverage') reply({ res: await coverageVisit(tab) });
     else if (msg.type === 'consentRun') reply({ res: await consentVisit(tab, msg.cmp) });
     else if (msg.type === 'logs') { const k = 'logs:' + tab.id, v = (await chrome.storage.session.get(k))[k]; await chrome.storage.session.remove(k); reply({ logs: v && v.url === tab.url ? v.logs : null }); } // another page since then: those logs aren't this page's
-    else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
+    else if (msg.type === 'detach') {
+      if (dbg.has(tab.id)) { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); }
+      else { await chrome.debugger.detach({ tabId: tab.id }).catch(() => {}); await chrome.storage.session.remove(emuKey(tab.id)); } // worker restarted: the map is empty, emulation dies with the session
+      reply({ ok: true });
+    }
     else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }
     else if (msg.type === 'ping') { // external link: does the domain answer at all? (no host access needed with no-cors)
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
