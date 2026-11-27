@@ -57,7 +57,11 @@ await P('#t-tools').click(); await P('#m-motion').click(); await page.waitForTim
 await P('#t-page').click(); await shot('page', await panel());
 // 8. collapsed bar
 await P('#min').click(); await shot('collapsed', { x: 0, y: 0, width: 1440, height: 180 }); await P('#min').click();
-// 9. dark theme
+// 9. screen reader view (Chrome's accessibility tree) with the third row selected
+await P('#t-tools').click(); await P('#openreader').click();
+await page.waitForFunction(() => /From Chrome|Approximation/.test(document.getElementById('__qa-overlay').shadowRoot.getElementById('reader-body').textContent), null, { timeout: 20000 });
+await page.emulateMedia({ colorScheme: 'light' }); await P('#rl .rd').nth(3).click(); await shot('reader'); await page.keyboard.press('Escape');
+// 10. dark theme
 await page.emulateMedia({ colorScheme: 'dark' }); await P('#t-issues').click(); await shot('dark', await panel());
 
 await ctx.close();

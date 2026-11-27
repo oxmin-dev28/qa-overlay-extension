@@ -132,6 +132,8 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 
 Checks → *Screen reader view* reads **Chrome's own accessibility tree** — the same names and roles VoiceOver and NVDA get — and lists landmarks, headings, links, buttons, fields, images and text in reading order. Filter it like the VoiceOver rotor (headings only, links only…).
 
+<img src="docs/img/reader.png" alt="Screen reader view: landmarks, headings, links and images from Chrome's accessibility tree, the selected heading highlighted on the page" width="100%">
+
 **▶ Listen** reads the page aloud the way a screen reader would ("Start free, button", "unlabelled image"), moving through the page and dimming everything around the current element. ◀ / ▶▶ step one item; click a row to hear it. Show a client how their site sounds without installing anything.
 
 The voice is your browser's, not VoiceOver's. Before launch, do a short pass in the real thing: **⌘F5** on a Mac, then Tab through the page and use the rotor (**Ctrl+Option+U**) for headings, links and form controls.
