@@ -68,7 +68,9 @@ chrome.debugger.onDetach.addListener(({ tabId }) => { dbg.delete(tabId); chrome.
 // Console errors during "Reload & scan": recorded from the first byte until the overlay is injected again.
 chrome.debugger.onEvent.addListener(({ tabId }, method, p) => {
   const st = dbg.get(tabId);
-  if (st && st.consent) { if (method === 'Network.requestWillBeSent' && st.consent.reqs.length < 2000) st.consent.reqs.push(p.request.url); if (method === 'Page.loadEventFired') st.consent.loaded(); }
+  if (st && st.onLoad && method === 'Page.loadEventFired') st.onLoad();
+  if (st && st.consent && method === 'Network.requestWillBeSent' && st.consent.reqs.length < 2000) st.consent.reqs.push(p.request.url);
+  if (st && st.sheets && method === 'CSS.styleSheetAdded') st.sheets.set(p.header.styleSheetId, { url: p.header.sourceURL, length: p.header.length, inline: p.header.isInline });
   if (!st || !st.logging || st.logs.length >= 60) return;
   const first = t => String(t || '').split('\n')[0];
   if (method === 'Runtime.exceptionThrown') { const d = p.exceptionDetails; st.logs.push({ type: 'js', text: first((d.exception && d.exception.description) || d.text), url: d.url || '' }); }
@@ -93,21 +95,49 @@ function bannerShown(cmp) { // runs in the page; mirrors consentBanner() in over
   const ok = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
   return [...document.querySelectorAll(cmp)].some(ok) || [...document.querySelectorAll('div, section, aside, dialog')].some(e => /fixed|sticky/.test(getComputedStyle(e).position) && ok(e) && /cookie|consent|gdpr/i.test((e.innerText || '').slice(0, 600)) && !!e.querySelector('button, a, [role="button"]'));
 }
-async function consentVisit(tab, cmp) {
+// A background tab loads the page from scratch with the debugger attached before the first byte; the user's tab is never reloaded.
+async function freshVisit(tab, setup, collect) {
   const t = await chrome.tabs.create({ url: 'about:blank', active: false, index: tab.index + 1, openerTabId: tab.id });
   try {
     const st = await ensure(t.id);
-    await send(t.id, 'Storage.clearDataForOrigin', { origin: new URL(tab.url).origin, storageTypes: 'cookies,local_storage,indexeddb,service_workers,cache_storage' });
-    const loaded = new Promise(res => { st.consent = { reqs: [], loaded: res }; setTimeout(res, 20000); });
-    await send(t.id, 'Network.enable'); await send(t.id, 'Page.enable');
+    const loaded = new Promise(res => { st.onLoad = res; setTimeout(res, 20000); });
+    await send(t.id, 'Page.enable'); await setup(t.id, st);
     await send(t.id, 'Page.navigate', { url: tab.url });
-    await loaded; await new Promise(r => setTimeout(r, 4000)); // delayed tags (GTM triggers, timers) get time to fire
-    const reqs = [...new Set(st.consent.reqs)], urls = [...new Set(reqs.map(u => { try { return new URL(u).origin + '/'; } catch (e) { return ''; } }).filter(u => u.startsWith('http')))].slice(0, 300);
-    const { cookies = [] } = await send(t.id, 'Network.getCookies', { urls }).catch(() => ({}));
-    const { result } = await send(t.id, 'Runtime.evaluate', { expression: `(${bannerShown})(${JSON.stringify(cmp)})`, returnByValue: true }).catch(() => ({}));
-    return { reqs: reqs.slice(0, 1000), cookies: cookies.map(c => ({ name: c.name, domain: c.domain })), banner: !!(result && result.value) };
+    await loaded; await new Promise(r => setTimeout(r, 4000)); // delayed tags (GTM triggers, timers) get time to run
+    return await collect(t.id, st);
   } finally { dbg.delete(t.id); chrome.tabs.remove(t.id).catch(() => {}); }
 }
+const consentVisit = (tab, cmp) => freshVisit(tab, async (id, st) => {
+  await send(id, 'Storage.clearDataForOrigin', { origin: new URL(tab.url).origin, storageTypes: 'cookies,local_storage,indexeddb,service_workers,cache_storage' });
+  st.consent = { reqs: [] }; await send(id, 'Network.enable');
+}, async (id, st) => {
+  const reqs = [...new Set(st.consent.reqs)], urls = [...new Set(reqs.map(u => { try { return new URL(u).origin + '/'; } catch (e) { return ''; } }).filter(u => u.startsWith('http')))].slice(0, 300);
+  const { cookies = [] } = await send(id, 'Network.getCookies', { urls }).catch(() => ({}));
+  const { result } = await send(id, 'Runtime.evaluate', { expression: `(${bannerShown})(${JSON.stringify(cmp)})`, returnByValue: true }).catch(() => ({}));
+  return { reqs: reqs.slice(0, 1000), cookies: cookies.map(c => ({ name: c.name, domain: c.domain })), banner: !!(result && result.value) };
+});
+// Unused code, like DevTools → Coverage: JS block coverage and CSS rule usage over a fresh load.
+function usedJs(functions) { // nested block ranges → bytes that ran (the innermost range decides), as Puppeteer does
+  const pts = [];
+  functions.forEach(f => f.ranges.forEach(r => { pts.push({ o: r.startOffset, end: 0, r }); pts.push({ o: r.endOffset, end: 1, r }); }));
+  const len = r => r.endOffset - r.startOffset;
+  pts.sort((a, b) => a.o - b.o || b.end - a.end || (a.end ? len(a.r) - len(b.r) : len(b.r) - len(a.r)));
+  const stack = []; let last = 0, used = 0;
+  for (const p of pts) { if (stack.length && last < p.o && stack[stack.length - 1] > 0) used += p.o - last; last = p.o; if (p.end) stack.pop(); else stack.push(p.r.count); }
+  return used;
+}
+const coverageVisit = tab => freshVisit(tab, async (id, st) => {
+  st.sheets = new Map();
+  await send(id, 'Profiler.enable'); await send(id, 'Profiler.startPreciseCoverage', { callCount: false, detailed: true });
+  await send(id, 'DOM.enable'); await send(id, 'CSS.enable'); await send(id, 'CSS.startRuleUsageTracking');
+}, async (id, st) => {
+  const { result } = await send(id, 'Profiler.takePreciseCoverage'), { ruleUsage } = await send(id, 'CSS.stopRuleUsageTracking');
+  const js = new Map(), css = new Map(), addTo = (m, url, total, used) => { const e = m.get(url) || { url, total: 0, used: 0 }; e.total += total; e.used += used; m.set(url, e); };
+  result.forEach(sc => { if (!/^https?:/.test(sc.url)) return; const total = Math.max(0, ...sc.functions.flatMap(f => f.ranges.map(r => r.endOffset))); if (total) addTo(js, sc.url.split('#')[0], total, usedJs(sc.functions)); });
+  const usedBy = new Map(); ruleUsage.forEach(r => { if (r.used) usedBy.set(r.styleSheetId, (usedBy.get(r.styleSheetId) || 0) + r.endOffset - r.startOffset); });
+  st.sheets.forEach((h, sid) => { if (h.length) addTo(css, h.inline || !h.url ? 'inline' : h.url.split('#')[0], h.length, Math.min(h.length, usedBy.get(sid) || 0)); });
+  return { page: tab.url.split('#')[0], js: [...js.values()], css: [...css.values()] };
+});
 
 // Screen reader view: Chrome's accessibility tree in reading order, each node's element tagged data-qa-ax="<index>"
 // so the page script can point at it (the page script removes the tags right away).
@@ -182,6 +212,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }
     else if (msg.type === 'axTree') reply({ items: await axTree(tab.id) });
     else if (msg.type === 'cookies') reply({ cookies: await tabCookies(tab.id, msg.urls) });
+    else if (msg.type === 'coverage') reply({ res: await coverageVisit(tab) });
     else if (msg.type === 'consentRun') reply({ res: await consentVisit(tab, msg.cmp) });
     else if (msg.type === 'logs') { const k = 'logs:' + tab.id, v = (await chrome.storage.session.get(k))[k]; await chrome.storage.session.remove(k); reply({ logs: v && v.url === tab.url ? v.logs : null }); } // another page since then: those logs aren't this page's
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }

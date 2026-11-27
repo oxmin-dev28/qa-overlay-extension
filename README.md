@@ -77,6 +77,7 @@ Some checks interact with the page, so they run when you ask, one at a time: whi
 | **SEO files** | hreflang, robots.txt, every sitemap URL, the 404 page |
 | **Breakpoints** | Scans at 1440 / 991 / 767 / 479 and lists content that disappears at some widths |
 | **Launch readiness** | What enterprise security and legal teams ask for: security headers (HSTS, CSP, clickjacking, nosniff, Referrer-Policy, Permissions-Policy, exposed server versions), every cookie with expiry and Secure / HttpOnly / SameSite, every third-party domain with its vendor. Cookies and third parties copy as CSV for the cookie policy and the DPA list |
+| **Unused code** | Like DevTools → Coverage, on a fresh load in a background tab: how much of every JS and CSS file never runs. Big, mostly unused scripts go to Issues |
 | **Content stress** | Swaps in the content clients really paste — 200-character titles, German-length text (+40%), unbroken long words, longer button labels, CMS cards without images — and lists only what that broke, per breakpoint. Click a width to see it live; nothing is saved, the CMS isn't touched |
 | **Consent** | Visits the page as a first-time visitor in a background tab (this site's cookies and storage cleared; your tab isn't reloaded) and records every request and cookie before any click: GA or a pixel firing, or `_ga` / `_fbp` set, while the banner still waits = a GDPR risk for the client |
 
@@ -118,6 +119,9 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 - **Share preview**: how Slack, LinkedIn and Telegram show the link
 - **Detected stack**: Webflow, GSAP, Finsweet, Lumos, Client-First, GTM…
 - **Heading outline**
+- **Main thread at load**: which scripts kept the page busy while loading, in ms (Long Animation Frames) — what to cut first
+- **Custom code**: every script with source, size, where it sits (head, body, Embed) and how it loads (blocking, async, defer); *Copy CSV*
+- **Unused code** per file after the *Unused code* check
 - **Security headers, cookies and third parties** after *Launch readiness*, with *Copy CSV*
 
 </td>
@@ -172,7 +176,7 @@ The voice is your browser's, not VoiceOver's. Before launch, do a short pass in 
 | Layout | Cut-off text, text spilling out, overlapping elements, tiny tap targets, layouts that break with long real-world content |
 | Keyboard | No visible focus, focus hidden behind a sticky header, chat or cookie bar (WCAG 2.2 Focus Not Obscured), focus on invisible elements, positive tabindex, missing or broken skip link, Tab order that doesn't follow the layout, menus & modals |
 | Motion | Animations that keep moving with reduced motion on, autoplay video with no pause |
-| Performance | Slow LCP and layout shifts with the actual elements, a lazy-loaded LCP image, TTF/OTF fonts, no `font-display: swap`, too many font files, blocking scripts in head, jQuery twice, video players loaded with the page |
+| Performance | Slow LCP and layout shifts with the actual elements, scripts that block the main thread while loading, mostly unused JavaScript, a lazy-loaded LCP image, TTF/OTF fonts, no `font-display: swap`, too many font files, blocking scripts in head, jQuery twice, video players loaded with the page |
 | Overflow & reflow | The exact element causing sideways scroll |
 | Leftover content | Webflow default copy, Lorem ipsum, an old © year |
 | Webflow | Empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, unused classes, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
@@ -180,7 +184,8 @@ The voice is your browser's, not VoiceOver's. Before launch, do a short pass in 
 | Console & network | Failed requests, http:// on https, JS and console errors from the first byte (Reload & scan) |
 | Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading before the cookie banner is answered; tracking cookies (`_ga`, `_fbp`, `_hj`…) set before consent; trackers with no banner; two GTM containers; page_view sent twice |
 | Security | Missing security headers, exposed server versions, CDN scripts and styles without Subresource Integrity |
-| Legal pages | No link to a privacy policy or an accessibility statement (European Accessibility Act), a cookie policy when trackers run, an Impressum on German / Austrian sites |
+| Legal pages | No link to a privacy policy, an accessibility statement (required in the EU by the European Accessibility Act, expected by US enterprise buyers), a cookie policy when trackers run, an Impressum on German / Austrian sites |
+| Custom code | The same script or inline snippet included twice, `console.log` / `debugger` left in inline scripts |
 | Personal data | GET forms that put emails or passwords in the URL, links and URLs carrying emails or tokens, first-party cookies without Secure |
 | Page & SEO | lang, title, description, og:image, favicon & webclip, broken JSON-LD, duplicate ids, hreflang, robots.txt, sitemap URLs, soft 404, Webflow's default 404 text, style guide / `-copy` pages in the sitemap, slash duplicates |
 

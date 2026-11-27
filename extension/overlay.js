@@ -200,9 +200,14 @@
     'sec-exposed': { t: 'Server details exposed', why: 'Version numbers in headers tell attackers which known holes to try.', fix: 'Remove X-Powered-By and the version from the Server header on the server or CDN.', wf: null, wcag: null },
     'no-sri': { t: 'CDN file without an integrity check', why: 'If the CDN is compromised, a changed file runs on your site unnoticed. Security reviews ask for Subresource Integrity on third-party scripts.', fix: 'Pin an exact version and add integrity="sha384-…" crossorigin="anonymous" (srihash.org makes the hash). Unversioned or @latest URLs can\'t be pinned — pick a version.', wf: 'Edit the <script> / <link> in Site settings → Custom code or the Embed: add the integrity and crossorigin attributes.', wcag: null },
     'cookie-insecure': { t: 'Cookie without Secure', why: 'A cookie without the Secure flag can be sent over plain http and read on public Wi-Fi.', fix: 'Set Secure on every cookie on an https site, and SameSite=Lax (or None + Secure for cross-site).', wf: 'Usually set by a script from Custom code — set the flags in that script\'s config, or ask the vendor.', wcag: null },
-    'legal-missing': { t: 'Required page not linked', why: 'Enterprise legal teams sign off a launch only with a privacy policy (GDPR) and, in the EU since June 2025, an accessibility statement (European Accessibility Act). Germany and Austria also require an imprint.', fix: 'Link the page from the footer of every page. Use a clear link text: "Privacy policy", "Accessibility", "Imprint".', wf: 'Add the link to the Footer component once — it updates on every page.', wcag: null },
+    'legal-missing': { t: 'Required legal page not linked', why: 'Legal teams sign off a launch only with a privacy policy (GDPR, CCPA), a cookie policy when trackers run, and in Germany and Austria an Impressum.', fix: 'Link the page from the footer of every page with a clear link text: "Privacy policy", "Cookie policy", "Impressum".', wf: 'Add the link to the Footer component once — it updates on every page.', wcag: null },
+    'a11y-statement': { t: 'No accessibility statement linked', why: 'EU: required for most consumer-facing businesses since June 2025 (European Accessibility Act). US: no law demands the page, but enterprise procurement asks for it (often with a VPAT), and it helps in ADA demand letters by showing a public commitment and a way to report problems.', fix: 'Publish a short page: the target (WCAG 2.2 AA), what is known not to work yet, and an email or form for reporting accessibility problems with a response time. Link it from the footer as "Accessibility".', wf: 'Create a static page /accessibility and add an "Accessibility" link to the Legal list in the Footer component.', wcag: null },
     'pii-url': { t: 'Personal data in a URL', why: 'Data in a URL lands in browser history, server logs, analytics and the Referer sent to other sites. Passwords and tokens there are a security incident.', fix: 'Send forms with POST. Never put emails, phone numbers or tokens in links or query strings.', wf: 'Webflow forms are safe by default. A custom action URL needs method="post" — Form settings → Method: POST.', wcag: null },
     'focus-obscured': { t: 'Focused element hidden behind a sticky element', why: 'A keyboard user tabs to a link and can\'t see it: a sticky header, chat widget or cookie bar sits on top.', fix: 'Add scroll-padding-top on html equal to the sticky header height (and scroll-padding-bottom for bottom bars), or make the bar not cover content.', wf: 'Site settings → Custom code (head): <style>html{scroll-padding-top:80px}</style>, using your header height.', wcag: ['2.4.11 Focus Not Obscured (Minimum)', W + 'focus-not-obscured-minimum'] },
+    'script-dupe': { t: 'Script included twice', why: 'The same code runs twice: double event handlers, double animations, double tracking, and extra download.', fix: 'Keep one copy. Usually it sits both in Site settings and in Page settings or an Embed.', wf: 'Search Site settings → Custom code, Page settings → Custom code and every Embed for the file name; keep one.', wcag: null },
+    'console-left': { t: 'Debug code left in production', why: 'console.log calls and debugger statements are leftovers: they leak internals in the console, and enterprise code reviews flag them.', fix: 'Remove console.log / console.debug / debugger from custom code before launch.', wf: 'Search Site settings, Page settings and Embeds for "console." and "debugger".', wcag: null },
+    'heavy-script': { t: 'Script blocks the page while loading', why: 'While a script runs, the page can\'t react to taps and scrolls. Long scripts at load hurt INP and feel like a frozen page on phones.', fix: 'Load it later (defer, or on interaction), drop what the page doesn\'t use, or swap for a lighter library.', wf: 'Move the script to Before </body>, add defer, or load it only on the pages that need it (Page settings → Custom code instead of Site settings).', wcag: null },
+    'unused-code': { t: 'Mostly unused JavaScript', why: 'The browser downloads and parses code that never runs on this page. Phones pay for it in load time and battery.', fix: 'Load the library only on pages that use it, import only the parts you need, or replace it with a lighter one.', wf: 'Move the script from Site settings to the Page settings of the pages that need it.', wcag: null },
     'no-consent': { t: 'Trackers run, no cookie banner found', why: 'Visitors from the EU/UK must be asked before tracking. No banner = no consent.', fix: 'Add a consent banner and load trackers through it. Not targeting the EU? You may not need one — check with the client.', wf: 'Finsweet Cookie Consent (free) or a CMP like Cookiebot; Webflow has a built-in Consent API for its own analytics.', wcag: null },
     'img-no-size': { t: 'Image without width/height', why: 'The browser doesn\'t know how tall the image is until it loads, so the content below jumps (layout shift).', fix: 'Give the image width and height attributes, or an aspect-ratio in CSS, so its space is reserved.', wf: 'Size → Aspect ratio on the image (or its wrapper), or a fixed height with object-fit: cover.', wcag: null },
     'lcp-lazy': { t: 'Main image is lazy-loaded', why: 'The largest image on screen waits until layout is done before it starts downloading. LCP gets much slower.', fix: 'Load the hero / LCP image eagerly (loading="eager", or fetchpriority="high").', wf: 'Select the image → Image settings → Load: Eager. Webflow lazy-loads everything by default.', wcag: null },
@@ -570,7 +575,7 @@
     const linkTxt = [...document.querySelectorAll('a[href]')].filter(a => !mine(a)).map(a => text(a) + ' ' + a.getAttribute('href'));
     const hasLink = rx => linkTxt.some(t => rx.test(t));
     if (!hasLink(/privacy|datenschutz|confidentialit|privacidad|privacit/i)) add('legal', 'warn', null, 'No link to a privacy policy', null, 'legal-missing');
-    if (!hasLink(/accessib|barrierefrei|barrierefreiheit|toegankelijk/i)) add('legal', 'warn', null, 'No link to an accessibility statement', null, 'legal-missing');
+    if (!hasLink(/accessib|barrierefrei|barrierefreiheit|toegankelijk/i)) add('legal', 'warn', null, 'Nothing in the page links to an accessibility statement ("Accessibility")', null, 'a11y-statement');
     if (fired.length && !hasLink(/cookie/i)) add('legal', 'warn', null, `Trackers run (${fired.join(', ')}) but nothing links to a cookie policy`, null, 'legal-missing');
     if ((/^de/i.test(document.documentElement.lang) || /\.(de|at)$/.test(location.hostname)) && !hasLink(/impressum|imprint/i)) add('legal', 'warn', null, 'No link to an Impressum (required in Germany and Austria)', null, 'legal-missing');
     // personal data in URLs: GET forms with personal fields, query strings with emails or tokens
@@ -663,6 +668,15 @@
     document.head.querySelectorAll('script[src]').forEach(x => { if (!x.async && !x.defer && x.type !== 'module' && !CMP_SRC.test(x.src) && !/webfont\.js|webflow\.(js|com)/i.test(x.src)) add('performance', 'warn', null, `Blocking script in <head>: ${short(x.src.replace(/^https?:\/\//, ''), 60)}`, null, 'script-blocking'); });
     const jq = srcs.filter(u => /jquery(?!.*(ui|migrate|validate|plugin))[\w.-]*\.js/i.test(u));
     if (jq.length > 1) add('performance', 'warn', null, `jQuery included ${jq.length}×: ${jq.map(u => short(u.split('/').pop(), 30)).join(', ')}`, null, 'jquery-dupe');
+    // custom code: the same file or inline script twice, debug code left in production
+    const nSrc = {}; srcs.forEach(u => { const k = u.split('#')[0].split('?')[0]; nSrc[k] = (nSrc[k] || 0) + 1; });
+    Object.entries(nSrc).forEach(([u, n]) => { if (n > 1 && !/jquery/i.test(u)) add('code', 'warn', null, `${short(u.replace(/^https?:\/\//, ''), 60)} is included ${n}×`, null, 'script-dupe'); });
+    const inl = [...document.scripts].filter(x => !x.src && !mine(x) && x.text.trim() && !/json|template|html/i.test(x.type)), nTxt = new Map();
+    inl.forEach(x => { const t = x.text.trim(); if (t.length > 40) nTxt.set(t, (nTxt.get(t) || 0) + 1); });
+    nTxt.forEach((n, t) => { if (n > 1) add('code', 'warn', null, `The same inline script is on the page ${n}× · ${short(t.replace(/\s+/g, ' '), 50)}`, null, 'script-dupe'); });
+    const DBG = /\bconsole\.(log|debug|table|dir|trace)\s*\(|\bdebugger\s*;/;
+    const dbgLines = inl.flatMap(x => x.text.split('\n').filter(l => DBG.test(l) && !/^\s*\/\//.test(l)).map(l => l.trim()));
+    if (dbgLines.length) add('content', 'warn', null, `${dbgLines.length} console.log / debugger line${dbgLines.length > 1 ? 's' : ''} in inline scripts · ${short(dbgLines[0], 60)}`, null, 'console-left');
 
     // YouTube / Vimeo players loaded with the page
     document.querySelectorAll('iframe[src*="youtube.com/embed"], iframe[src*="youtube-nocookie.com/embed"], iframe[src*="player.vimeo.com"], .w-video iframe').forEach(f => {
@@ -738,7 +752,7 @@
   // ---------- UI ----------
   const CATS = [
     ['contrast', 'Contrast'], ['images', 'Images'], ['links', 'Links & buttons'], ['forms', 'Forms'], ['headings', 'Headings'],
-    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['webflow', 'Webflow'], ['design', 'Design consistency'], ['errors', 'Console & network'], ['privacy', 'Tracking & cookies'], ['security', 'Security'], ['legal', 'Legal pages'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
+    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['webflow', 'Webflow'], ['design', 'Design consistency'], ['errors', 'Console & network'], ['privacy', 'Tracking & cookies'], ['security', 'Security'], ['code', 'Custom code'], ['legal', 'Legal pages'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
   ];
 
   // compact, serialisable summary of a run — used for "compared to last run" and the site audit
@@ -1076,6 +1090,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
         <div class="it2"><div class="ck"><span class="ckn"><span>SEO files</span><small>hreflang, robots.txt, sitemap, 404 page</small></span><span class="badge idle" id="st-seo">Not run</span><button class="btn sm" id="seorun">Run</button></div><p class="res" id="seores"></p></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Breakpoints</span><small>Scans at 1440, 991, 767 and 479 px</small></span><span class="badge idle" id="st-bp">Not run</span><button class="btn sm" id="bprun">Run</button></div><div id="bpres"></div></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Launch readiness</span><small>Security headers, cookie flags, third-party services — details in the Page tab</small></span><span class="badge idle" id="st-ent">Not run</span><button class="btn sm" id="entrun">Run</button></div><p class="res" id="entres"></p></div>
+        <div class="it2"><div class="ck"><span class="ckn"><span>Unused code</span><small>Like DevTools Coverage: how much JS and CSS never runs on a fresh load (background tab)</small></span><span class="badge idle" id="st-cov">Not run</span><button class="btn sm" id="covrun">Run</button></div><p class="res" id="covres"></p></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Content stress</span><small>200-character titles, German-length text, long words, CMS cards without images — at every breakpoint</small></span><span class="badge idle" id="st-stress">Not run</span><button class="btn sm" id="stressrun">Run</button></div><div id="stressres"></div></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Consent</span><small>Visits the page as a first-time visitor in a background tab: trackers and cookies before any click</small></span><span class="badge idle" id="st-cn">Not run</span><button class="btn sm" id="cnrun">Run</button></div><p class="res" id="cnres"></p></div>
       </div></div>
@@ -1283,6 +1298,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     { id: 'seo', name: 'SEO files', btn: 'seorun', run: () => runSeo(), ran: () => seo.ran, found: () => seo.issues.length },
     { id: 'bp', name: 'Breakpoints', btn: 'bprun', run: () => sweep(), ran: () => !!bp.results.length, found: () => bp.issues.length + bp.results.reduce((s, r) => s + r.errors, 0), ext: true, slow: true },
     { id: 'ent', name: 'Launch readiness', btn: 'entrun', run: () => runEnt(), ran: () => ent.ran, found: () => ent.issues.length },
+    { id: 'cov', name: 'Unused code', btn: 'covrun', run: () => runCov(), ran: () => cov.ran, found: () => cov.issues.length, ext: true, slow: true },
     { id: 'stress', name: 'Content stress', btn: 'stressrun', run: () => runStress(), ran: () => stress.ran, found: () => stress.issues.length, ext: true, slow: true },
     { id: 'cn', name: 'Consent', btn: 'cnrun', run: () => runConsent(), ran: () => consent.ran, found: () => consent.issues.length, ext: true, slow: true },
   ];
@@ -1354,7 +1370,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       $('ol').append(b);
     });
     if (!outline.length) $('ol').innerHTML = '<p class="empty">No headings found.</p>';
-    renderExtras(pane); renderEnt(pane);
+    renderExtras(pane); renderDev(pane); renderEnt(pane);
     $('ol-eye').onclick = () => { showOutline = !showOutline; $('ol-eye').setAttribute('aria-pressed', String(showOutline)); renderMarkers(); };
   }
 
@@ -1452,7 +1468,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const withAxe = AXE && !axeBusy;
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
     await cssLoad; await ignLoad; // both cached after the first run
-    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues, stress.issues, consent.issues, ent.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues())); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
+    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues, stress.issues, consent.issues, ent.issues, cov.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues())); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
     if (!withAxe) return;
     try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(unignored(a)); if (motionTest) { const mv = (await motionSample()).filter(m => !issues.some(i => i.kind === 'motion-ignored' && i.el && (i.el === m.el || m.el.contains(i.el)))); issues = issues.concat(unignored(mv)); } if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
     catch (e) { toast('axe failed: ' + e.message); }
@@ -1883,6 +1899,45 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       const c = sec('Cookies', ent.cookies.length, ent.cookies.length ? 'Copy CSV' : '', ent.cookies.length ? ent.cookies.slice(0, 80).map(k => row(k.name, `${k.domain} · ${cookieExp(k)}`, k.cat === 'Analytics / ads' ? 'warn' : 'info', [k.cat, k.secure ? 'Secure' : 'not Secure', k.httpOnly ? 'HttpOnly' : '', k.sameSite ? 'SameSite=' + k.sameSite : ''].filter(Boolean).join(' · '))).join('') : '<p class="empty">No cookies for this page and its requests.</p>');
       if (ent.cookies.length) c.querySelector('button').onclick = () => clip(csv([['Name', 'Domain', 'Category', 'Expires', 'Secure', 'HttpOnly', 'SameSite', 'First party']].concat(ent.cookies.map(k => [k.name, k.domain, k.cat || 'Unknown', cookieExp(k), k.secure, k.httpOnly, k.sameSite || '', k.first]))), 'Cookies copied as CSV — a start for the cookie policy');
     }
+  }
+
+  // ---------- unused code (DevTools Coverage over a fresh load in a background tab) ----------
+  let cov = { issues: [], ran: false, js: [], css: [] };
+  const pctUnused = f => (f.total ? Math.round((1 - f.used / f.total) * 100) : 0);
+  async function runCov() {
+    $('covres').textContent = 'Loading the page in a background tab with coverage on…';
+    const r = (await ask({ type: 'coverage' })).res, byWaste = (a, b) => (b.total - b.used) - (a.total - a.used);
+    const name = u => (u === 'inline' ? 'Inline styles' : u === r.page ? 'Inline scripts on this page' : fileName(u));
+    const sum = list => list.reduce((a, f) => ({ total: a.total + f.total, used: a.used + f.used }), { total: 0, used: 0 });
+    cov = { ran: true, js: r.js.sort(byWaste).map(f => ({ ...f, name: name(f.url) })), css: r.css.sort(byWaste).map(f => ({ ...f, name: name(f.url) })), issues: [] };
+    cov.issues = cov.js.filter(f => f.total > 51200 && pctUnused(f) >= 60).slice(0, 5).map(f => ({ cat: 'performance', sev: 'warn', el: null, msg: `${f.name}: ${kb(f.total)}, ${pctUnused(f)}% never runs on this page`, kind: 'unused-code' }));
+    issues = issues.filter(i => i.kind !== 'unused-code').concat(unignored(cov.issues));
+    const j = sum(cov.js), c = sum(cov.css);
+    $('covres').textContent = `JS ${kb(j.total)} · ${pctUnused(j)}% unused · CSS ${kb(c.total)} · ${pctUnused(c)}% unused — files in the Page tab`;
+    renderMarkers(); renderPanel();
+    toast(cov.issues.length ? 'Big unused scripts added under Issues → Performance' : 'Coverage done — see the Page tab');
+  }
+  function codeList() { // every script on the page: where it comes from, size, how it loads
+    const res = new Map(performance.getEntriesByType('resource').map(r => [r.name, r]));
+    return [...document.scripts].filter(x => !mine(x) && !/json|template|html/i.test(x.type)).map(x => {
+      const r = x.src && res.get(x.src);
+      return { name: x.src ? fileName(x.src) : 'inline · ' + short(x.text.trim().replace(/\s+/g, ' '), 40), src: x.src, size: x.src ? (r ? r.decodedBodySize || r.encodedBodySize || 0 : 0) : x.text.length,
+        where: x.closest('.w-embed') ? 'Embed' : x.closest('head') ? 'head' : 'body', mode: x.type === 'module' ? 'module' : x.async ? 'async' : x.defer ? 'defer' : x.src && x.closest('head') ? 'blocking' : '',
+        webflow: /webflow|website-files|d3e54v103j8qbb\.cloudfront\.net/.test(x.src) };
+    });
+  }
+  function renderDev(pane) { // Page tab: main thread at load, custom code, unused code
+    const sec = (title, n, btn, body) => { const d = document.createElement('div'); d.className = 'grp'; d.innerHTML = `<div class="gh"><span>${title}</span><span class="n">${n}</span>${btn ? `<button class="ref link">${btn}</button>` : ''}</div><div class="gl">${body}</div>`; pane.append(d); return d; };
+    const row = (k, v, st, hint) => `<div class="row"><span class="k2">${esc(k)}</span><span class="v"><span class="st ${st}"></span>${esc(v)}${hint ? `<small>${esc(hint)}</small>` : ''}</span></div>`;
+    const mt = mainThread();
+    sec('Main thread at load', PerformanceObserver.supportedEntryTypes.includes('long-animation-frame') ? `${Math.round(mt.blocking)} ms blocking` : 'needs Chrome 123+', '',
+      mt.scripts.length ? mt.scripts.map(x => row(fileName(x.src), Math.round(x.ms) + ' ms', x.ms >= 500 ? 'bad' : x.ms >= 150 ? 'warn' : 'ok', '')).join('') + `<p class="res" style="padding:6px 8px">Time each script ran inside long frames while the page loaded. Reload & scan for a clean measurement.</p>` : '<p class="empty">No long frames while loading — or the page loaded before the overlay could see them.</p>');
+    const code = codeList(), embeds = [...document.querySelectorAll('.w-embed')].filter(e => !mine(e));
+    const cs = sec('Custom code', `${code.length} scripts · ${embeds.length} embeds`, code.length ? 'Copy CSV' : '', code.length ? code.slice(0, 40).map(x => row(x.name, `${x.size ? kb(x.size) : 'size unknown'} · ${x.where}${x.mode ? ' · ' + x.mode : ''}${x.webflow ? ' · Webflow' : ''}`, x.mode === 'blocking' ? 'warn' : 'info', '')).join('') : '<p class="empty">No scripts.</p>');
+    if (code.length) cs.querySelector('button').onclick = () => clip(csv([['Script', 'URL', 'Bytes', 'Where', 'Loading']].concat(code.map(x => [x.name, x.src || 'inline', x.size, x.where, x.mode || 'normal']))), 'Scripts copied as CSV');
+    if (!cov.ran) { sec('Unused code', '', '', '<p class="empty">Run Checks → Unused code to see how much JS and CSS never runs.</p>'); return; }
+    const files = cov.js.map(f => ['JS', f]).concat(cov.css.map(f => ['CSS', f])).sort((a, b) => (b[1].total - b[1].used) - (a[1].total - a[1].used)).slice(0, 30);
+    sec('Unused code', 'fresh load', '', files.map(([t, f]) => row(f.name, `${t} · ${kb(f.total)} · ${pctUnused(f)}% unused`, t === 'JS' && f.total > 51200 && pctUnused(f) >= 60 ? 'warn' : 'info', '')).join('') + '<p class="res" style="padding:6px 8px">Code can run later — on scroll, click or another page. Treat it as a hint, not a delete list.</p>');
   }
 
   // ---------- content stress: real-world content at every breakpoint, nothing saved, the CMS untouched ----------
@@ -2341,10 +2396,10 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   }
 
   // ---------- Core Web Vitals of this visit ----------
-  const perf = { lcp: null, shifts: [], scrolled: false };
+  const perf = { lcp: null, shifts: [], scrolled: false, loaf: [] };
   const H0 = innerHeight; // the first screen at load — LCP lives there
   let perfTimer;
-  const refreshPerf = () => { clearTimeout(perfTimer); perfTimer = setTimeout(() => { if (!host.isConnected) return; issues = issues.filter(i => !/^(lcp-slow|lcp-lazy|cls)$/.test(i.kind)).concat(unignored(perfIssues())); renderMarkers(); renderPanel(); }, 300); };
+  const refreshPerf = () => { clearTimeout(perfTimer); perfTimer = setTimeout(() => { if (!host.isConnected) return; issues = issues.filter(i => !/^(lcp-slow|lcp-lazy|cls|heavy-script)$/.test(i.kind)).concat(unignored(perfIssues())); renderMarkers(); renderPanel(); }, 300); };
   try {
     // Only paints and shifts from before the overlay opened (not the panel, zoom, stress content or tests); LCP inside the first screen.
     // A page that loaded scrolled (restored position) measures the wrong screen — then it's "not measured".
@@ -2357,6 +2412,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
       refreshPerf();
     }).observe({ type: 'largest-contentful-paint', buffered: true });
     new PerformanceObserver(l => { l.getEntries().forEach(e => { if (!e.hadRecentInput && e.startTime <= T0) perf.shifts.push(e); }); refreshPerf(); }).observe({ type: 'layout-shift', buffered: true });
+    // Long Animation Frames (Chrome 123+): which scripts kept the main thread busy while the page loaded
+    if (PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) new PerformanceObserver(l => { l.getEntries().forEach(e => { if (e.startTime <= T0) perf.loaf.push(e); }); refreshPerf(); }).observe({ type: 'long-animation-frame', buffered: true });
   } catch (e) { /* older browser */ }
   const lcpEl = () => perf.lcp && perf.lcp.element && perf.lcp.element.isConnected ? perf.lcp.element : null;
   const clsTotal = () => perf.shifts.reduce((s, e) => s + e.value, 0);
@@ -2365,8 +2422,15 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     perf.shifts.forEach(e => (e.sources || []).forEach(src => { let n = src.node; if (n && n.nodeType === 3) n = n.parentElement; if (n && n.nodeType === 1 && n.isConnected && !mine(n)) by.set(n, (by.get(n) || 0) + e.value); }));
     return [...by].sort((a, b) => b[1] - a[1]).slice(0, 6);
   }
+  const fileName = u => { if (!u || u.split('#')[0] === location.href.split('#')[0]) return 'Inline scripts on this page'; try { const x = new URL(u); return (x.hostname === location.hostname ? '' : x.hostname.replace(/^www\./, '') + ' · ') + (decodeURIComponent(x.pathname.split('/').pop()) || x.pathname); } catch (e) { return short(u, 50); } };
+  function mainThread() { // per script: time it ran in long frames during load
+    const by = new Map(); let blocking = 0;
+    perf.loaf.forEach(f => { blocking += f.blockingDuration || 0; (f.scripts || []).forEach(sc => { const k = (sc.sourceURL || '').split('?')[0] || 'Inline scripts on this page'; const e = by.get(k) || { src: k, ms: 0 }; e.ms += sc.duration; by.set(k, e); }); });
+    return { blocking, frames: perf.loaf.length, scripts: [...by.values()].sort((a, b) => b.ms - a.ms).slice(0, 8) };
+  }
   function perfIssues() {
     const out = [], t = perf.lcp && perf.lcp.startTime, el = lcpEl();
+    mainThread().scripts.filter(x => x.ms >= 150).slice(0, 4).forEach(x => out.push({ cat: 'performance', sev: x.ms >= 500 ? 'error' : 'warn', el: null, msg: `${fileName(x.src)} kept the main thread busy ${Math.round(x.ms)} ms while loading`, kind: 'heavy-script' }));
     if (t > 2500) out.push({ cat: 'performance', sev: t > 4000 ? 'error' : 'warn', el, msg: `Largest paint after ${(t / 1000).toFixed(1)} s (good: under 2.5 s)${el ? '' : ' — element no longer on the page'}`, tag: 'LCP ' + (t / 1000).toFixed(1) + 's', kind: 'lcp-slow' });
     if (el && el.tagName === 'IMG' && el.loading === 'lazy') out.push({ cat: 'performance', sev: 'error', el, msg: 'The largest image on screen has loading="lazy"', tag: 'lazy LCP', kind: 'lcp-lazy' });
     const cls = clsTotal();
