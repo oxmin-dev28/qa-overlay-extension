@@ -14,7 +14,7 @@ Full WCAG 2.2 A/AA (axe-core) · real keyboard test · Webflow hygiene · breakp
 
 ## Contents
 
-[Install](#install) · [How it works](#how-it-works) · [Fix one problem](#fix-one-problem-at-a-time) · [Inspect](#inspect-any-element) · [Checks](#checks-that-need-a-click) · [Simulate](#simulate-users-settings) · [Page tab](#page-tab) · [Reports](#reports-and-tickets) · [Everything it catches](#everything-it-catches) · [Keyboard shortcuts](#keyboard-shortcuts) · [Permissions](#permissions) · [Limits](#limits)
+[Install](#install) · [How it works](#how-it-works) · [Fix one problem](#fix-one-problem-at-a-time) · [Inspect](#inspect-any-element) · [Checks](#checks-that-need-a-click) · [Simulate](#simulate-users-settings) · [Page tab](#page-tab) · [Screen reader](#screen-reader-view) · [Reports](#reports-and-tickets) · [Everything it catches](#everything-it-catches) · [Keyboard shortcuts](#keyboard-shortcuts) · [Permissions](#permissions) · [Limits](#limits)
 
 ## Install
 
@@ -76,6 +76,7 @@ Some checks interact with the page, so they run when you ask, one at a time: whi
 | **Forms** | Sends each form empty and with a wrong email (sending is always blocked): does it stop, is the error announced |
 | **SEO files** | hreflang, robots.txt, every sitemap URL, the 404 page |
 | **Breakpoints** | Scans at 1440 / 991 / 767 / 479 and lists content that disappears at some widths |
+| **Launch readiness** | What enterprise security and legal teams ask for: security headers (HSTS, CSP, clickjacking, nosniff, Referrer-Policy, Permissions-Policy, exposed server versions), every cookie with expiry and Secure / HttpOnly / SameSite, every third-party domain with its vendor. Cookies and third parties copy as CSV for the cookie policy and the DPA list |
 | **Content stress** | Swaps in the content clients really paste — 200-character titles, German-length text (+40%), unbroken long words, longer button labels, CMS cards without images — and lists only what that broke, per breakpoint. Click a width to see it live; nothing is saved, the CMS isn't touched |
 | **Consent** | Visits the page as a first-time visitor in a background tab (this site's cookies and storage cleared; your tab isn't reloaded) and records every request and cookie before any click: GA or a pixel firing, or `_ga` / `_fbp` set, while the banner still waits = a GDPR risk for the client |
 
@@ -117,11 +118,19 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 - **Share preview**: how Slack, LinkedIn and Telegram show the link
 - **Detected stack**: Webflow, GSAP, Finsweet, Lumos, Client-First, GTM…
 - **Heading outline**
-- **Screen reader view**: landmarks, headings, links, fields and images in the order a screen reader announces them
+- **Security headers, cookies and third parties** after *Launch readiness*, with *Copy CSV*
 
 </td>
 </tr>
 </table>
+
+## Screen reader view
+
+Checks → *Screen reader view* reads **Chrome's own accessibility tree** — the same names and roles VoiceOver and NVDA get — and lists landmarks, headings, links, buttons, fields, images and text in reading order. Filter it like the VoiceOver rotor (headings only, links only…).
+
+**▶ Listen** reads the page aloud the way a screen reader would ("Start free, button", "unlabelled image"), moving through the page and dimming everything around the current element. ◀ / ▶▶ step one item; click a row to hear it. Show a client how their site sounds without installing anything.
+
+The voice is your browser's, not VoiceOver's. Before launch, do a short pass in the real thing: **⌘F5** on a Mac, then Tab through the page and use the rotor (**Ctrl+Option+U**) for headings, links and form controls.
 
 ## Reports and tickets
 
@@ -161,7 +170,7 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 | Links & buttons | No accessible name, `href="#"`, links to `.webflow.io` from the live site, same text → different pages, broken links (404), redirects, dead external domains |
 | Forms | Placeholder-only fields, default "Email Form" name and messages, no reCAPTCHA / Turnstile / honeypot, success/error messages that aren't announced, field text under 16 px on phones (iOS zoom) |
 | Layout | Cut-off text, text spilling out, overlapping elements, tiny tap targets, layouts that break with long real-world content |
-| Keyboard | No visible focus, focus on invisible elements, positive tabindex, missing or broken skip link, Tab order that doesn't follow the layout, menus & modals |
+| Keyboard | No visible focus, focus hidden behind a sticky header, chat or cookie bar (WCAG 2.2 Focus Not Obscured), focus on invisible elements, positive tabindex, missing or broken skip link, Tab order that doesn't follow the layout, menus & modals |
 | Motion | Animations that keep moving with reduced motion on, autoplay video with no pause |
 | Performance | Slow LCP and layout shifts with the actual elements, a lazy-loaded LCP image, TTF/OTF fonts, no `font-display: swap`, too many font files, blocking scripts in head, jQuery twice, video players loaded with the page |
 | Overflow & reflow | The exact element causing sideways scroll |
@@ -170,6 +179,9 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 | Design consistency | One-off font sizes, near-identical colours (#333 vs #343434) |
 | Console & network | Failed requests, http:// on https, JS and console errors from the first byte (Reload & scan) |
 | Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading before the cookie banner is answered; tracking cookies (`_ga`, `_fbp`, `_hj`…) set before consent; trackers with no banner; two GTM containers; page_view sent twice |
+| Security | Missing security headers, exposed server versions, CDN scripts and styles without Subresource Integrity |
+| Legal pages | No link to a privacy policy or an accessibility statement (European Accessibility Act), a cookie policy when trackers run, an Impressum on German / Austrian sites |
+| Personal data | GET forms that put emails or passwords in the URL, links and URLs carrying emails or tokens, first-party cookies without Secure |
 | Page & SEO | lang, title, description, og:image, favicon & webclip, broken JSON-LD, duplicate ids, hreflang, robots.txt, sitemap URLs, soft 404, Webflow's default 404 text, style guide / `-copy` pages in the sitemap, slash duplicates |
 
 **Built to avoid false alarms:** contrast isn't guessed over images, gradients or video; overlap ignores intentional layers (absolute/fixed/sticky, transforms) and clipped content; overflow is reported only when the page really scrolls sideways, and only the culprit; Webflow tabs, sliders, lightboxes and dropdowns aren't reported as dead links.
@@ -190,7 +202,7 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 | Permission | Why |
 |---|---|
 | `activeTab`, `scripting` | Runs on the tab you click, only when you click |
-| `debugger` | Per-tab Large text and user-setting emulation, real Tab presses, console errors during Reload & scan. Chrome shows a "debugging" bar meanwhile |
+| `debugger` | Per-tab Large text and user-setting emulation, real Tab presses, console errors during Reload & scan, the accessibility tree, cookie flags, the Consent check's background visit. Chrome shows a "debugging" bar meanwhile |
 | `storage` | Last-run comparison, ignore list, settings that survive a reload |
 | optional host access | Whole-site audit asks for access to that one site when you start it |
 

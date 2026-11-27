@@ -109,6 +109,41 @@ async function consentVisit(tab, cmp) {
   } finally { dbg.delete(t.id); chrome.tabs.remove(t.id).catch(() => {}); }
 }
 
+// Screen reader view: Chrome's accessibility tree in reading order, each node's element tagged data-qa-ax="<index>"
+// so the page script can point at it (the page script removes the tags right away).
+async function axTree(tabId) {
+  await ensure(tabId);
+  try {
+    await send(tabId, 'Accessibility.enable'); await send(tabId, 'DOM.getDocument', { depth: 0 });
+    const { nodes } = await send(tabId, 'Accessibility.getFullAXTree');
+    const by = new Map(nodes.map(n => [n.nodeId, n])), out = [], v = x => (x && x.value != null ? String(x.value) : '');
+    const prop = (n, k) => { const p = (n.properties || []).find(q => q.name === k); return p ? p.value.value : undefined; };
+    const LM = new Set(['banner', 'navigation', 'main', 'contentinfo', 'complementary', 'region', 'search', 'form']);
+    const LEAF = new Set(['heading', 'link', 'button', 'textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch', 'slider', 'spinbutton', 'listbox', 'image', 'img', 'menuitem', 'tab', 'menuitemcheckbox', 'menuitemradio', 'option']);
+    const walk = id => {
+      const n = by.get(id); if (!n || out.length >= 700) return;
+      const role = v(n.role);
+      if (!n.ignored) {
+        if (LM.has(role)) out.push({ role, name: v(n.name), b: n.backendDOMNodeId, lm: 1 });
+        else if (LEAF.has(role)) { out.push({ role: role === 'img' ? 'image' : role, name: v(n.name), b: n.backendDOMNodeId, level: prop(n, 'level'), checked: prop(n, 'checked') }); return; }
+        else if (role === 'StaticText') { const t = v(n.name).trim(); if (t) out.push({ role: 'text', name: t, b: n.backendDOMNodeId }); return; }
+      }
+      (n.childIds || []).forEach(walk);
+    };
+    if (nodes.length) walk(nodes[0].nodeId);
+    const tag = `function(i){const e=this.nodeType===1?this:this.parentElement;if(e)e.setAttribute('data-qa-ax',((e.getAttribute('data-qa-ax')||'')+' '+i).trim())}`;
+    await Promise.all(out.map((it, i) => it.b && send(tabId, 'DOM.resolveNode', { backendNodeId: it.b, objectGroup: 'qa-ax' }).then(({ object }) => send(tabId, 'Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: tag, arguments: [{ value: i }] })).catch(() => {})));
+    await send(tabId, 'Runtime.releaseObjectGroup', { objectGroup: 'qa-ax' }).catch(() => {});
+    await send(tabId, 'Accessibility.disable').catch(() => {});
+    return out.map(({ b, ...x }) => x);
+  } finally { await release(tabId); }
+}
+async function tabCookies(tabId, urls) { // every cookie the page and its requests carry, with flags (Launch readiness)
+  await ensure(tabId);
+  try { const { cookies = [] } = await send(tabId, 'Network.getCookies', { urls }); return cookies.map(c => ({ name: c.name, domain: c.domain, expires: c.expires, session: c.session, secure: c.secure, httpOnly: c.httpOnly, sameSite: c.sameSite || '' })); }
+  finally { await release(tabId); }
+}
+
 // "Reload & scan": reload the tab, then run the overlay again on the fresh page.
 // activeTab may or may not survive a reload; if it doesn't, the icon asks for one click instead.
 const inject = tabId => chrome.scripting.executeScript({ target: { tabId }, files: ['vendor/axe.min.js', 'overlay.js'] });
@@ -145,6 +180,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       try { const st = await ensure(tab.id); st.logging = true; st.logs = []; await send(tab.id, 'Runtime.enable'); await send(tab.id, 'Log.enable'); } catch (e) { /* DevTools open on this tab: scan without logs */ }
       await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true });
     }
+    else if (msg.type === 'axTree') reply({ items: await axTree(tab.id) });
+    else if (msg.type === 'cookies') reply({ cookies: await tabCookies(tab.id, msg.urls) });
     else if (msg.type === 'consentRun') reply({ res: await consentVisit(tab, msg.cmp) });
     else if (msg.type === 'logs') { const k = 'logs:' + tab.id, v = (await chrome.storage.session.get(k))[k]; await chrome.storage.session.remove(k); reply({ logs: v && v.url === tab.url ? v.logs : null }); } // another page since then: those logs aren't this page's
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }

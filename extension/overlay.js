@@ -196,6 +196,13 @@
     'tracker-before-consent': { t: 'Tracking starts before cookie consent', why: 'Under GDPR / ePrivacy, analytics and ad pixels may run only after the visitor agrees. Fines and complaints start here.', fix: 'Load trackers only after consent: block them in the consent tool, or use Google Consent Mode v2 with "denied" by default.', wf: 'Move GA / Pixel / Hotjar out of Site settings → Custom code into the consent tool (Finsweet Cookie Consent: type="fs-cc" and fs-cc-categories on each script). Test in a private window: nothing should fire until you click Accept.', wcag: null },
     'cookie-before-consent': { t: 'Tracking cookies set before consent', why: 'A first-time visitor gets analytics or ad cookies before answering the banner. Under GDPR / ePrivacy that needs consent first.', fix: 'Load the scripts that set them only after consent, or use Google Consent Mode v2 with "denied" by default (no cookies until Accept).', wf: 'Move the scripts from Site settings → Custom code into the consent tool (Finsweet Cookie Consent: type="fs-cc" and fs-cc-categories). Run the Consent check again: the list should be empty.', wcag: null },
     'stress-break': { t: 'Layout breaks with real-world content', why: 'Clients paste longer titles, translations and unbroken words, and leave CMS images empty. A layout tuned for the demo copy breaks a week after launch.', fix: 'Let text wrap: no fixed heights on cards and buttons, min-width: 0 on flex/grid children, overflow-wrap: anywhere (or hyphens: auto with lang set) on headings. Give cards a layout that works without the image.', wf: 'Select the element at that breakpoint → Size: Height Auto, Min W 0 on flex/grid children → Typography → Breaking: Break word. For CMS cards, set an empty state with Conditional visibility on the image wrapper.', wcag: ['1.4.10 Reflow', W + 'reflow'] },
+    'sec-header': { t: 'Security header missing', why: 'Enterprise security reviews scan for these first. Without them the site is easier to frame (clickjacking), downgrade to http or inject scripts into.', fix: 'Send the header from the server or CDN: Strict-Transport-Security: max-age=31536000; includeSubDomains · Content-Security-Policy (start in report-only) · X-Frame-Options: SAMEORIGIN or CSP frame-ancestors · X-Content-Type-Options: nosniff · Referrer-Policy: strict-origin-when-cross-origin · Permissions-Policy: camera=(), microphone=(), geolocation=().', wf: 'Webflow hosting can turn on HSTS in Site settings → Publishing (advanced options); the other headers can\'t be set on Webflow. Put Cloudflare in front (Rules → Transform rules → response headers), or list them as an accepted risk in the security review.', wcag: null },
+    'sec-exposed': { t: 'Server details exposed', why: 'Version numbers in headers tell attackers which known holes to try.', fix: 'Remove X-Powered-By and the version from the Server header on the server or CDN.', wf: null, wcag: null },
+    'no-sri': { t: 'CDN file without an integrity check', why: 'If the CDN is compromised, a changed file runs on your site unnoticed. Security reviews ask for Subresource Integrity on third-party scripts.', fix: 'Pin an exact version and add integrity="sha384-…" crossorigin="anonymous" (srihash.org makes the hash). Unversioned or @latest URLs can\'t be pinned — pick a version.', wf: 'Edit the <script> / <link> in Site settings → Custom code or the Embed: add the integrity and crossorigin attributes.', wcag: null },
+    'cookie-insecure': { t: 'Cookie without Secure', why: 'A cookie without the Secure flag can be sent over plain http and read on public Wi-Fi.', fix: 'Set Secure on every cookie on an https site, and SameSite=Lax (or None + Secure for cross-site).', wf: 'Usually set by a script from Custom code — set the flags in that script\'s config, or ask the vendor.', wcag: null },
+    'legal-missing': { t: 'Required page not linked', why: 'Enterprise legal teams sign off a launch only with a privacy policy (GDPR) and, in the EU since June 2025, an accessibility statement (European Accessibility Act). Germany and Austria also require an imprint.', fix: 'Link the page from the footer of every page. Use a clear link text: "Privacy policy", "Accessibility", "Imprint".', wf: 'Add the link to the Footer component once — it updates on every page.', wcag: null },
+    'pii-url': { t: 'Personal data in a URL', why: 'Data in a URL lands in browser history, server logs, analytics and the Referer sent to other sites. Passwords and tokens there are a security incident.', fix: 'Send forms with POST. Never put emails, phone numbers or tokens in links or query strings.', wf: 'Webflow forms are safe by default. A custom action URL needs method="post" — Form settings → Method: POST.', wcag: null },
+    'focus-obscured': { t: 'Focused element hidden behind a sticky element', why: 'A keyboard user tabs to a link and can\'t see it: a sticky header, chat widget or cookie bar sits on top.', fix: 'Add scroll-padding-top on html equal to the sticky header height (and scroll-padding-bottom for bottom bars), or make the bar not cover content.', wf: 'Site settings → Custom code (head): <style>html{scroll-padding-top:80px}</style>, using your header height.', wcag: ['2.4.11 Focus Not Obscured (Minimum)', W + 'focus-not-obscured-minimum'] },
     'no-consent': { t: 'Trackers run, no cookie banner found', why: 'Visitors from the EU/UK must be asked before tracking. No banner = no consent.', fix: 'Add a consent banner and load trackers through it. Not targeting the EU? You may not need one — check with the client.', wf: 'Finsweet Cookie Consent (free) or a CMP like Cookiebot; Webflow has a built-in Consent API for its own analytics.', wcag: null },
     'img-no-size': { t: 'Image without width/height', why: 'The browser doesn\'t know how tall the image is until it loads, so the content below jumps (layout shift).', fix: 'Give the image width and height attributes, or an aspect-ratio in CSS, so its space is reserved.', wf: 'Size → Aspect ratio on the image (or its wrapper), or a fixed height with object-fit: cover.', wcag: null },
     'lcp-lazy': { t: 'Main image is lazy-loaded', why: 'The largest image on screen waits until layout is done before it starts downloading. LCP gets much slower.', fix: 'Load the hero / LCP image eagerly (loading="eager", or fetchpriority="high").', wf: 'Select the image → Image settings → Load: Eager. Webflow lazy-loads everything by default.', wcag: null },
@@ -559,6 +566,26 @@
       else if (!res.some(u => CMP_SRC.test(u)) && !document.querySelector('[fs-cc], [fs-consent-element]')) add('privacy', 'warn', null, `${fired.join(', ')} run, no cookie banner found`, null, 'no-consent');
     }
 
+    // legal pages enterprise sign-off needs, linked from this page
+    const linkTxt = [...document.querySelectorAll('a[href]')].filter(a => !mine(a)).map(a => text(a) + ' ' + a.getAttribute('href'));
+    const hasLink = rx => linkTxt.some(t => rx.test(t));
+    if (!hasLink(/privacy|datenschutz|confidentialit|privacidad|privacit/i)) add('legal', 'warn', null, 'No link to a privacy policy', null, 'legal-missing');
+    if (!hasLink(/accessib|barrierefrei|barrierefreiheit|toegankelijk/i)) add('legal', 'warn', null, 'No link to an accessibility statement', null, 'legal-missing');
+    if (fired.length && !hasLink(/cookie/i)) add('legal', 'warn', null, `Trackers run (${fired.join(', ')}) but nothing links to a cookie policy`, null, 'legal-missing');
+    if ((/^de/i.test(document.documentElement.lang) || /\.(de|at)$/.test(location.hostname)) && !hasLink(/impressum|imprint/i)) add('legal', 'warn', null, 'No link to an Impressum (required in Germany and Austria)', null, 'legal-missing');
+    // personal data in URLs: GET forms with personal fields, query strings with emails or tokens
+    const PII_Q = /[?&](e-?mail|email_address|token|access_token|auth|password|passwd|pwd|phone|tel|ssn|session_?id|api_?key)=[^&]|[?&][^=&]+=[^&]*(@|%40)[^&]*\./i;
+    document.querySelectorAll('form').forEach(f => {
+      if (mine(f) || (f.getAttribute('method') || 'get').toLowerCase() !== 'get' || (f.closest('.w-form') && !f.getAttribute('action'))) return; // Webflow forms post via AJAX
+      const pii = f.querySelector('input[type="email"], input[type="password"], input[type="tel"], input[name*="mail" i], input[name*="phone" i]');
+      if (pii) add('privacy', 'error', f, `Form sends ${pii.type === 'password' ? 'a password' : 'personal data'} with GET — it ends up in the URL, history and logs`, 'GET', 'pii-url');
+    });
+    if (PII_Q.test(location.search)) add('privacy', 'error', null, `This page's URL carries personal data or a token: ${short(location.search, 60)}`, null, 'pii-url');
+    [...document.querySelectorAll('a[href*="?"]')].filter(a => !mine(a) && /^https?:/.test(a.protocol) && PII_Q.test(a.search)).slice(0, 5).forEach(a => add('privacy', 'error', a, `Link carries personal data or a token: ${short(a.search, 60)}`, '?', 'pii-url'));
+    // CDN files without Subresource Integrity
+    const CDN = /cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|code\.jquery\.com|ajax\.googleapis\.com|stackpath\.bootstrapcdn\.com|maxcdn\.bootstrapcdn\.com|cdn\.skypack\.dev|esm\.sh/;
+    document.querySelectorAll('script[src], link[rel="stylesheet"][href]').forEach(e => { const u = e.src || e.href; if (CDN.test(u) && !e.integrity) add('security', 'warn', null, `${short(u.replace(/^https?:\/\//, ''), 70)} has no integrity attribute`, null, 'no-sri'); });
+
     // design drift: one-off font sizes and near-identical colours
     const sizes = new Map(), colors = new Map();
     const put = (m, k, el) => (m.get(k) || m.set(k, []).get(k)).push(el);
@@ -711,7 +738,7 @@
   // ---------- UI ----------
   const CATS = [
     ['contrast', 'Contrast'], ['images', 'Images'], ['links', 'Links & buttons'], ['forms', 'Forms'], ['headings', 'Headings'],
-    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['webflow', 'Webflow'], ['design', 'Design consistency'], ['errors', 'Console & network'], ['privacy', 'Tracking & cookies'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
+    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['webflow', 'Webflow'], ['design', 'Design consistency'], ['errors', 'Console & network'], ['privacy', 'Tracking & cookies'], ['security', 'Security'], ['legal', 'Legal pages'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
   ];
 
   // compact, serialisable summary of a run — used for "compared to last run" and the site audit
@@ -992,6 +1019,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .rd .lbl small{display:block;color:var(--mu2);font:11px var(--mono)}
 .rd.flag .lbl{color:var(--er)}
 .rd.lm{margin-top:6px;background:var(--bg2)}
+.rd[aria-current]{background:var(--hv);box-shadow:inset 2px 0 0 var(--ac)}
+.vo{display:flex;align-items:center;gap:6px;padding:4px 8px 8px}.vo #vo-now{margin-left:auto;font-size:12px;color:var(--mu2)}
 /* footer */
 .ft{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--ln)}
 .ft .sp{flex:1}
@@ -1046,6 +1075,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
         <div class="it2"><div class="ck"><span class="ckn"><span>Forms</span><small>Sends empty and invalid input — never really submits</small></span><span class="badge idle" id="st-fm">Not run</span><button class="btn sm" id="fmrun">Run</button></div><p class="res" id="fmres"></p></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>SEO files</span><small>hreflang, robots.txt, sitemap, 404 page</small></span><span class="badge idle" id="st-seo">Not run</span><button class="btn sm" id="seorun">Run</button></div><p class="res" id="seores"></p></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Breakpoints</span><small>Scans at 1440, 991, 767 and 479 px</small></span><span class="badge idle" id="st-bp">Not run</span><button class="btn sm" id="bprun">Run</button></div><div id="bpres"></div></div>
+        <div class="it2"><div class="ck"><span class="ckn"><span>Launch readiness</span><small>Security headers, cookie flags, third-party services — details in the Page tab</small></span><span class="badge idle" id="st-ent">Not run</span><button class="btn sm" id="entrun">Run</button></div><p class="res" id="entres"></p></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Content stress</span><small>200-character titles, German-length text, long words, CMS cards without images — at every breakpoint</small></span><span class="badge idle" id="st-stress">Not run</span><button class="btn sm" id="stressrun">Run</button></div><div id="stressres"></div></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Consent</span><small>Visits the page as a first-time visitor in a background tab: trackers and cookies before any click</small></span><span class="badge idle" id="st-cn">Not run</span><button class="btn sm" id="cnrun">Run</button></div><p class="res" id="cnres"></p></div>
       </div></div>
@@ -1252,6 +1282,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     { id: 'fm', name: 'Forms', btn: 'fmrun', run: () => runForms(), ran: () => forms.ran, found: () => forms.issues.length },
     { id: 'seo', name: 'SEO files', btn: 'seorun', run: () => runSeo(), ran: () => seo.ran, found: () => seo.issues.length },
     { id: 'bp', name: 'Breakpoints', btn: 'bprun', run: () => sweep(), ran: () => !!bp.results.length, found: () => bp.issues.length + bp.results.reduce((s, r) => s + r.errors, 0), ext: true, slow: true },
+    { id: 'ent', name: 'Launch readiness', btn: 'entrun', run: () => runEnt(), ran: () => ent.ran, found: () => ent.issues.length },
     { id: 'stress', name: 'Content stress', btn: 'stressrun', run: () => runStress(), ran: () => stress.ran, found: () => stress.issues.length, ext: true, slow: true },
     { id: 'cn', name: 'Consent', btn: 'cnrun', run: () => runConsent(), ran: () => consent.ran, found: () => consent.issues.length, ext: true, slow: true },
   ];
@@ -1323,7 +1354,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       $('ol').append(b);
     });
     if (!outline.length) $('ol').innerHTML = '<p class="empty">No headings found.</p>';
-    renderExtras(pane);
+    renderExtras(pane); renderEnt(pane);
     $('ol-eye').onclick = () => { showOutline = !showOutline; $('ol-eye').setAttribute('aria-pressed', String(showOutline)); renderMarkers(); };
   }
 
@@ -1332,6 +1363,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   function paint(fresh) {
     const cur = sub ? (sub.type === 'reader' ? 'reader' : 'detail') : tab, pane = $('p-' + cur), y = fresh ? 0 : pane.scrollTop;
     PANES.forEach(x => ($('p-' + x).hidden = x !== cur));
+    if (cur !== 'reader' && voOn) voStop();
     ['overview', 'issues', 'tools', 'page'].forEach(x => $('t-' + x).setAttribute('aria-selected', String(x === tab)));
     if (cur === 'overview') renderOverview();
     else if (cur === 'issues') renderIssues();
@@ -1420,7 +1452,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const withAxe = AXE && !axeBusy;
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
     await cssLoad; await ignLoad; // both cached after the first run
-    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues, stress.issues, consent.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues())); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
+    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues, stress.issues, consent.issues, ent.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues())); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
     if (!withAxe) return;
     try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(unignored(a)); if (motionTest) { const mv = (await motionSample()).filter(m => !issues.some(i => i.kind === 'motion-ignored' && i.el && (i.el === m.el || m.el.contains(i.el)))); issues = issues.concat(unignored(mv)); } if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
     catch (e) { toast('axe failed: ' + e.message); }
@@ -1500,6 +1532,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
         const visible = visibleNow(el), name = short(accName(el) || el.tagName.toLowerCase(), 34);
         order.push({ el, ok: visible });
         if (!visible) { out.push({ cat: 'keyboard', sev: 'warn', el, msg: `Tab stop ${order.length} is invisible · "${name}"`, tag: 'tab ' + order.length, kind: 'focus-hidden' }); continue; }
+        const cover = coveredBy(el);
+        if (cover) out.push({ cat: 'keyboard', sev: 'error', el, msg: `Tab stop ${order.length} is hidden behind ${short(selector(cover), 40)} · "${name}"`, tag: 'covered', kind: 'focus-obscured' });
         const before = base.get(el);
         if (before !== undefined && !ringOf(el) && snapAround(el) === before) out.push({ cat: 'keyboard', sev: 'error', el, msg: `Tab stop ${order.length} shows no focus · "${name}"`, tag: 'no focus', kind: 'focus-indicator' });
       }
@@ -1525,6 +1559,18 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       if (cs.position === 'absolute') return 'position: absolute';
     }
     return '';
+  }
+  // WCAG 2.4.11: the focused element is entirely covered by something fixed/sticky (header, chat, cookie bar)
+  function coveredBy(el) {
+    const r = el.getBoundingClientRect(); let cover = null;
+    for (const [fx, fy] of [[0.5, 0.5], [0.1, 0.15], [0.9, 0.15], [0.1, 0.85], [0.9, 0.85]]) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return null; // off screen: not our case
+      const top = document.elementsFromPoint(x, y).find(e => !mine(e));
+      if (!top || el.contains(top) || top.contains(el) || !pinned(top)) return null;
+      cover = top;
+    }
+    return cover;
   }
   const pinned = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true; return false; };
   function focusOrder(order) {
@@ -1562,10 +1608,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     $('kbrun').disabled = true; $('kbres').textContent = 'Pressing Tab through the page…';
     kbd = await keyboardTest();
     $('kbrun').disabled = false;
-    issues = issues.filter(i => !['focus-hidden', 'focus-indicator', 'focus-order'].includes(i.kind)).concat(unignored(kbd.issues));
+    issues = issues.filter(i => !['focus-hidden', 'focus-indicator', 'focus-order', 'focus-obscured'].includes(i.kind)).concat(unignored(kbd.issues));
     showTabs = true; $('kbshow').setAttribute('aria-pressed', 'true');
     const nf = kbd.issues.filter(i => i.kind === 'focus-indicator').length, hid = kbd.issues.filter(i => i.kind === 'focus-hidden').length;
-    $('kbres').textContent = `${kbd.order.length} Tab stops · ${nf} without visible focus · ${hid} invisible · ${kbd.issues.filter(i => i.kind === 'focus-order').length} out of visual order`;
+    $('kbres').textContent = `${kbd.order.length} Tab stops · ${nf} without visible focus · ${hid} invisible · ${kbd.issues.filter(i => i.kind === 'focus-obscured').length} hidden behind sticky elements · ${kbd.issues.filter(i => i.kind === 'focus-order').length} out of visual order`;
     renderMarkers(); renderTabs(); renderPanel();
     toast(kbd.issues.length ? 'Keyboard issues added under Issues → Keyboard' : 'Keyboard test passed — check menus and modals by hand');
   }
@@ -1605,11 +1651,53 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     walk(document.body);
     return out;
   }
-  let rfilter = 'all';
+  let rfilter = 'all', ax = null, axState = '', voList = [], voAt = -1, voOn = false;
+  // Chrome's own accessibility tree (what VoiceOver / NVDA get), via the debugger; the background tags each node's element
+  async function loadAx() {
+    axState = 'loading';
+    try {
+      const r = await ask({ type: 'axTree' }), els = new Map();
+      [document, root].forEach(d => d.querySelectorAll('[data-qa-ax]').forEach(e => { e.getAttribute('data-qa-ax').split(' ').forEach(i => els.set(+i, e)); e.removeAttribute('data-qa-ax'); }));
+      const FORM = { textbox: 'edit text', searchbox: 'search text', combobox: 'combobox', checkbox: 'checkbox', radio: 'radio button', switch: 'switch', slider: 'slider', spinbutton: 'stepper', listbox: 'list box' };
+      ax = r.items.map((it, i) => [it, els.get(i) || null]).filter(([, el]) => !el || (el.getRootNode() !== root && !mine(el))).map(([it, el]) => { // the panel itself is in the tree too
+        const n = it.name.trim();
+        if (it.lm) return { type: 'landmark', role: it.role, label: n, el };
+        if (it.role === 'heading') return { type: 'heading', role: 'heading ' + (it.level || ''), label: n || '(empty)', el, flag: !n };
+        if (it.role === 'link') return { type: 'link', role: 'link', label: n || '(no name)', sub: el && el.getAttribute('href') ? el.getAttribute('href').slice(0, 40) : '', el, flag: !n };
+        if (FORM[it.role]) return { type: 'form', role: FORM[it.role] + (it.checked !== undefined ? (it.checked === 'true' || it.checked === true ? ', checked' : ', unchecked') : ''), label: n || '(no label)', el, flag: !n };
+        if (it.role === 'image') return { type: 'image', role: 'image', label: n || '(no description)', el, flag: !n };
+        if (it.role === 'text') return { type: 'text', role: 'text', label: short(n, 140), full: n, el };
+        return { type: 'button', role: it.role === 'button' ? 'button' : it.role.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(), label: n || '(no name)', el, flag: !n };
+      });
+      axState = 'ok';
+    } catch (e) { axState = 'fail'; }
+    if (sub && sub.type === 'reader') renderReader();
+  }
+  const spoken = i => i.type === 'landmark' ? `${i.label ? i.label + ', ' : ''}${i.role} landmark` : i.type === 'text' ? (i.full || i.label)
+    : i.type === 'image' && i.flag ? 'unlabelled image' : i.type === 'heading' ? `${i.flag ? '' : i.label + ', '}heading level ${i.role.split(' ')[1] || ''}` : `${i.flag ? '' : i.label + ', '}${i.role}`;
+  function voStop() { voOn = false; try { speechSynthesis.cancel(); } catch (e) { /* no speech */ } const b = $('vo-play'); if (b) b.textContent = '▶ Listen'; }
+  function voGo(n, speakOne) {
+    if (!voList.length) return;
+    voAt = Math.max(0, Math.min(voList.length - 1, n));
+    const it = voList[voAt];
+    $('rl').querySelectorAll('.rd').forEach((b, k) => b.toggleAttribute('aria-current', k === voAt));
+    const row = $('rl').children[voAt]; if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+    if (it.el && it.el.isConnected) { it.el.scrollIntoView({ block: 'center' }); preview(it.el); }
+    $('vo-now').textContent = `${voAt + 1} / ${voList.length}`;
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken(it)); u.rate = 1.1; u.lang = document.documentElement.lang || 'en';
+    if (!speakOne) u.onend = () => { if (voOn && voAt < voList.length - 1) voGo(voAt + 1); else voStop(); };
+    speechSynthesis.speak(u);
+  }
   function renderReader() {
-    const items = readerItems(), pane = $('reader-body');
+    if (EXT && !axState) { $('reader-body').innerHTML = '<p class="rsum">Reading Chrome\'s accessibility tree…</p>'; loadAx(); return; }
+    if (axState === 'loading') return;
+    voStop();
+    const items = ax || readerItems(), pane = $('reader-body');
     const c = t => items.filter(i => i.type === t).length, bad = items.filter(i => i.flag).length;
-    pane.innerHTML = `<p class="rsum">What a screen reader announces, in order. ${c('landmark')} landmarks · ${c('heading')} headings · ${c('link')} links · ${c('button')} buttons · ${c('form')} fields · ${c('image')} images${bad ? ` · <span class="bad">${bad} with no name</span>` : ''}${!items.some(i => i.role === 'main') ? ' · <span class="wn">no main landmark</span>' : ''}</p><div class="rf" id="rf">${[['all', 'Everything'], ['landmark', 'Landmarks'], ['heading', 'Headings'], ['link', 'Links'], ['button', 'Buttons'], ['form', 'Forms'], ['image', 'Images']].map(([k, l]) => `<button data-r="${k}" aria-pressed="${rfilter === k}">${l}</button>`).join('')}</div><div id="rl"></div>`;
+    const src = ax ? 'From Chrome\'s accessibility tree — the same names VoiceOver and NVDA get. The voice is your browser\'s; confirm in real VoiceOver (⌘F5 on a Mac).' : 'Approximation from the HTML' + (axState === 'fail' ? ' (the accessibility tree could not be read)' : '') + '.';
+    pane.innerHTML = `<div class="vo"><button class="btn sm" id="vo-prev" aria-label="Previous item">◀</button><button class="btn sm" id="vo-play">▶ Listen</button><button class="btn sm" id="vo-next" aria-label="Next item">▶▶</button><span id="vo-now"></span></div><p class="rsum">${src} ${c('landmark')} landmarks · ${c('heading')} headings · ${c('link')} links · ${c('button')} buttons · ${c('form')} fields · ${c('image')} images${bad ? ` · <span class="bad">${bad} with no name</span>` : ''}${!items.some(i => i.role === 'main') ? ' · <span class="wn">no main landmark</span>' : ''}</p><div class="rf" id="rf">${[['all', 'Everything'], ['landmark', 'Landmarks'], ['heading', 'Headings'], ['link', 'Links'], ['button', 'Buttons'], ['form', 'Forms'], ['image', 'Images']].map(([k, l]) => `<button data-r="${k}" aria-pressed="${rfilter === k}">${l}</button>`).join('')}</div><div id="rl"></div>`;
     const rl = $('rl');
     const shownItems = items.filter(i => rfilter === 'all' || i.type === rfilter);
     shownItems.slice(0, 700).forEach(i => {
@@ -1618,9 +1706,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       b.innerHTML = '<span class="role"></span><span class="lbl"></span>';
       b.querySelector('.role').textContent = i.role;
       const l = b.querySelector('.lbl'); l.textContent = i.label; if (i.sub) { const sm = document.createElement('small'); sm.textContent = i.sub; l.append(sm); }
-      b.onclick = () => focusEl(i.el);
+      b.onclick = () => { voStop(); voGo(shownItems.indexOf(i), true); };
       rl.append(b);
     });
+    voList = shownItems.slice(0, 700); voAt = -1;
+    $('vo-play').onclick = () => { if (voOn) return voStop(); voOn = true; $('vo-play').textContent = '■ Stop'; voGo(voAt < 0 ? 0 : voAt); };
+    $('vo-prev').onclick = () => { voStop(); voGo(voAt - 1, true); };
+    $('vo-next').onclick = () => { voStop(); voGo(voAt + 1, true); };
     if (!shownItems.length) rl.innerHTML = '<p class="empty">Nothing of this kind on the page.</p>';
     $('rf').onclick = e => { const b = e.target.closest('button'); if (!b) return; rfilter = b.dataset.r; renderReader(); };
   }
@@ -1724,6 +1816,73 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     if (tools.zoom) press('zoom', false);
     await zoomTo(await widthFactor(w)); bp.active = w; renderBp(); renderHeader(); setTab('issues'); later();
     toast(`Showing ${w}px — issues rescanned at this width`);
+  }
+
+  // ---------- launch readiness: security headers, cookies, third parties (what enterprise security and legal ask for) ----------
+  const CONSENT_COOKIE = /^(CookieConsent|OptanonConsent|OptanonAlertBoxClosed|fs-cc|cookieyes-consent|cmplz_|CookieScriptConsent|didomi_token|euconsent|axeptio|usercentrics|uc_|osano|termly|cookie_?consent)/i;
+  const VENDORS = [[/google|gstatic|doubleclick|googleapis|youtube|ytimg/, 'Google'], [/facebook|fbcdn|instagram/, 'Meta'], [/webflow|website-files|wdfl\.co/, 'Webflow'], [/jsdelivr|unpkg|cdnjs|jquery\.com|skypack|esm\.sh/, 'Public CDN'],
+    [/hotjar/, 'Hotjar'], [/clarity\.ms|bing\.com|microsoft/, 'Microsoft'], [/linkedin|licdn/, 'LinkedIn'], [/hubspot|hs-scripts|hs-analytics|hsforms/, 'HubSpot'], [/intercom/, 'Intercom'], [/vimeo/, 'Vimeo'], [/typekit|adobe/, 'Adobe'], [/cloudflare/, 'Cloudflare'],
+    [/tiktok/, 'TikTok'], [/twitter|twimg|x\.com/, 'X'], [/stripe/, 'Stripe'], [/segment/, 'Segment'], [/cookiebot|onetrust|cookielaw|cookieyes|usercentrics|osano|termly|iubenda/, 'Consent tool'], [/finsweet/, 'Finsweet'], [/fonts\.|typography|fontawesome/, 'Fonts']];
+  const vendorOf = h => (VENDORS.find(([rx]) => rx.test(h)) || [0, ''])[1];
+  function thirdParties() {
+    const base = location.hostname.replace(/^www\./, ''), m = new Map();
+    performance.getEntriesByType('resource').forEach(r => {
+      let u; try { u = new URL(r.name); } catch (e) { return; }
+      if (!/^https?:$/.test(u.protocol) || u.hostname === location.hostname || u.hostname === base || u.hostname.endsWith('.' + base)) return;
+      const e = m.get(u.hostname) || { host: u.hostname, vendor: vendorOf(u.hostname), n: 0, bytes: 0, types: new Set() };
+      e.n++; e.bytes += r.transferSize || r.encodedBodySize || 0; e.types.add(r.initiatorType === 'xmlhttprequest' || r.initiatorType === 'fetch' || r.initiatorType === 'beacon' ? 'data' : r.initiatorType === 'link' ? 'css' : r.initiatorType); m.set(u.hostname, e);
+    });
+    return [...m.values()].sort((a, b) => b.n - a.n);
+  }
+  let ent = { issues: [], ran: false, headers: null, cookies: null };
+  async function entTest() {
+    const out = [], rows = [];
+    let h = null;
+    try { h = (await fetch(location.href, { cache: 'no-store', credentials: 'same-origin' })).headers; } catch (e) { /* blocked: headers stay unknown */ }
+    if (h) {
+      const hv = n => h.get(n) || '', check = (k, ok, good, bad, sev = 'warn') => { rows.push({ k, v: ok ? good : bad, st: ok ? 'ok' : 'warn' }); if (!ok) out.push({ cat: 'security', sev, el: null, msg: `${k}: ${bad}`, kind: 'sec-header' }); };
+      const hsts = hv('strict-transport-security'), age = +((/max-age=(\d+)/i.exec(hsts) || [])[1] || 0), csp = hv('content-security-policy');
+      check('HSTS', location.protocol === 'https:' && age >= 15552000, `max-age ${Math.round(age / 86400)} days`, location.protocol !== 'https:' ? 'the page is on http' : hsts ? `max-age only ${Math.round(age / 86400)} days (6 months or more expected)` : 'missing — the first visit can be downgraded to http');
+      check('Content-Security-Policy', !!csp, short(csp, 60), hv('content-security-policy-report-only') ? 'report-only — nothing is blocked yet' : 'missing — injected scripts would run freely');
+      check('Clickjacking', /frame-ancestors/i.test(csp) || /deny|sameorigin/i.test(hv('x-frame-options')), /frame-ancestors/i.test(csp) ? 'CSP frame-ancestors' : 'X-Frame-Options ' + hv('x-frame-options'), 'no X-Frame-Options or frame-ancestors — any site can frame this one');
+      check('X-Content-Type-Options', /nosniff/i.test(hv('x-content-type-options')), 'nosniff', 'missing nosniff');
+      check('Referrer-Policy', !!hv('referrer-policy'), hv('referrer-policy'), 'not set — full URLs can leak to other sites');
+      check('Permissions-Policy', !!hv('permissions-policy'), short(hv('permissions-policy'), 50), 'not set — camera, microphone and location aren\'t locked down');
+      const pw = hv('x-powered-by'), srv = /\d/.test(hv('server')) ? hv('server') : '';
+      if (pw || srv) { const v = [pw && 'X-Powered-By: ' + pw, srv && 'Server: ' + srv].filter(Boolean).join(' · '); rows.push({ k: 'Server details', v, st: 'warn' }); out.push({ cat: 'security', sev: 'warn', el: null, msg: v, kind: 'sec-exposed' }); }
+    }
+    let cookies = [];
+    if (EXT) {
+      const urls = [...new Set(performance.getEntriesByType('resource').map(r => { try { return new URL(r.name).origin + '/'; } catch (e) { return ''; } }).concat(location.origin + '/').filter(u => u.startsWith('http')))].slice(0, 300);
+      try { cookies = (await ask({ type: 'cookies', urls })).cookies || []; } catch (e) { /* no debugger: cookies unknown */ }
+      cookies.forEach(c => { c.cat = TRACK_COOKIE.test(c.name) ? 'Analytics / ads' : CONSENT_COOKIE.test(c.name) ? 'Consent' : ''; c.first = ('.' + location.hostname).endsWith('.' + c.domain.replace(/^\./, '')); });
+      const bad = cookies.filter(c => c.first && location.protocol === 'https:' && !c.secure);
+      if (bad.length) out.push({ cat: 'privacy', sev: 'warn', el: null, msg: `${bad.length} cookie${bad.length > 1 ? 's' : ''} without Secure: ${bad.slice(0, 8).map(c => c.name).join(', ')}`, kind: 'cookie-insecure' });
+    }
+    return { issues: out, ran: true, headers: h ? rows : null, cookies: EXT ? cookies : null };
+  }
+  async function runEnt() {
+    $('entres').textContent = 'Reading headers and cookies…';
+    ent = await entTest();
+    issues = issues.filter(i => !/^(sec-header|sec-exposed|cookie-insecure)$/.test(i.kind)).concat(unignored(ent.issues));
+    $('entres').textContent = `${ent.headers ? `${ent.headers.filter(r => r.st === 'ok').length} of ${ent.headers.length} security headers` : 'headers not readable'} · ${ent.cookies ? ent.cookies.length + ' cookies' : 'cookies need the extension'} · ${thirdParties().length} third-party domains — details in the Page tab`;
+    renderMarkers(); renderPanel();
+    toast(ent.issues.length ? 'Launch problems added under Security and Tracking & cookies' : 'Headers and cookies look right');
+  }
+  const csv = rows => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const cookieExp = c => (c.session || c.expires < 0 ? 'session' : Math.max(0, Math.round((c.expires * 1000 - Date.now()) / 86400000)) + ' days');
+  function renderEnt(pane) { // Page tab: security headers, third parties, cookies
+    const sec = (title, n, btn, body) => { const d = document.createElement('div'); d.className = 'grp'; d.innerHTML = `<div class="gh"><span>${title}</span><span class="n">${n}</span>${btn ? `<button class="ref link">${btn}</button>` : ''}</div><div class="gl">${body}</div>`; pane.append(d); return d; };
+    const row = (k, v, st, hint) => `<div class="row"><span class="k2">${esc(k)}</span><span class="v"><span class="st ${st}"></span>${esc(v)}${hint ? `<small>${esc(hint)}</small>` : ''}</span></div>`;
+    const tp = thirdParties();
+    const t = sec('Third parties', tp.length + ' domains', tp.length ? 'Copy CSV' : '', tp.length ? tp.slice(0, 40).map(e => row(e.vendor || e.host, `${e.n} request${e.n > 1 ? 's' : ''} · ${[...e.types].join(', ')}${e.bytes ? ' · ' + kb(e.bytes) : ''}`, 'info', e.vendor ? e.host : '')).join('') : '<p class="empty">Nothing loads from other domains.</p>');
+    if (tp.length) t.querySelector('button').onclick = () => clip(csv([['Domain', 'Vendor', 'Requests', 'Types', 'Bytes']].concat(tp.map(e => [e.host, e.vendor, e.n, [...e.types].join(' '), e.bytes]))), 'Third parties copied as CSV — paste into a sheet');
+    if (!ent.ran) { sec('Security & cookies', '', '', '<p class="empty">Run Checks → Launch readiness to read the security headers and list the cookies.</p>'); return; }
+    if (ent.headers) sec('Security headers', `${ent.headers.filter(r => r.st === 'ok').length} / ${ent.headers.length}`, '', ent.headers.map(r => row(r.k, r.v, r.st)).join(''));
+    if (ent.cookies) {
+      const c = sec('Cookies', ent.cookies.length, ent.cookies.length ? 'Copy CSV' : '', ent.cookies.length ? ent.cookies.slice(0, 80).map(k => row(k.name, `${k.domain} · ${cookieExp(k)}`, k.cat === 'Analytics / ads' ? 'warn' : 'info', [k.cat, k.secure ? 'Secure' : 'not Secure', k.httpOnly ? 'HttpOnly' : '', k.sameSite ? 'SameSite=' + k.sameSite : ''].filter(Boolean).join(' · '))).join('') : '<p class="empty">No cookies for this page and its requests.</p>');
+      if (ent.cookies.length) c.querySelector('button').onclick = () => clip(csv([['Name', 'Domain', 'Category', 'Expires', 'Secure', 'HttpOnly', 'SameSite', 'First party']].concat(ent.cookies.map(k => [k.name, k.domain, k.cat || 'Unknown', cookieExp(k), k.secure, k.httpOnly, k.sameSite || '', k.first]))), 'Cookies copied as CSV — a start for the cookie policy');
+    }
   }
 
   // ---------- content stress: real-world content at every breakpoint, nothing saved, the CMS untouched ----------
@@ -2268,7 +2427,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   const ro = new ResizeObserver(reflow);
 
   function destroy() {
-    setInspect(false);
+    setInspect(false); voStop();
     if (tools.zoom) ask({ type: 'zoom', on: false }).catch(() => {});
     if (EXT) ask({ type: 'detach' }).catch(() => {}); // resets Large text + user settings, closes the debugger session
     const sp = document.getElementById(SPACING_ID); if (sp) sp.remove();
@@ -2327,7 +2486,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   $('zoom').onclick = e => { e.preventDefault(); if (blocked()) return; EXT ? toggleZoom() : toast('Needs the extension'); };
   $('big').onclick = e => { e.preventDefault(); if (blocked()) return; EXT ? toggleBig() : toast('Needs the extension'); };
   if (!EXT) ['zoom', 'big', 'm-motion', 'm-dark', 'm-forced', 'm-print'].forEach(id => $(id).classList.add('ext-only'));
-  $('openreader').onclick = () => openSub({ type: 'reader' });
+  $('openreader').onclick = () => { ax = null; axState = ''; openSub({ type: 'reader' }); }; // fresh tree every time
   $('siterun').onclick = () => (EXT ? siteAudit() : toast('Needs the extension'));
   $('export').onclick = exportReport;
   $('delta').onclick = () => { showChanges = !showChanges; setTab('issues'); };
