@@ -24,20 +24,37 @@ async function setTabZoom(tabId, factor) {
 //   (chrome.fontSettings would change every tab in the browser);
 // - Emulation.setEmulatedMedia = prefers-reduced-motion, prefers-color-scheme, forced-colors, print.
 // One debugger session per tab while the overlay is open: emulation set by a session can't be cleared
-// by a later one, so we don't detach between toggles — only when the overlay closes or the page changes.
+// by a later one, so we don't detach between toggles — only when the overlay closes.
+// Settings stay on through reloads and navigation in this tab; they're also kept in storage.session,
+// because MV3 stops this worker when idle and the in-memory map is lost.
 const dbg = new Map(); // tabId -> { font, media }
 const send = (tabId, method, params) => chrome.debugger.sendCommand({ tabId }, method, params);
 async function ensure(tabId) {
-  if (!dbg.has(tabId)) { await chrome.debugger.attach({ tabId }, '1.3'); dbg.set(tabId, { font: false, media: false }); }
+  if (!dbg.has(tabId)) {
+    try { await chrome.debugger.attach({ tabId }, '1.3'); } catch (e) { if (!/already attached/i.test(e.message)) throw e; } // worker restarted, session survived
+    dbg.set(tabId, { font: false, media: false });
+  }
   return dbg.get(tabId);
 }
 async function release(tabId) {
   const st = dbg.get(tabId);
   if (st && !st.font && !st.media && !st.logging) { dbg.delete(tabId); try { await chrome.debugger.detach({ tabId }); } catch (e) { /* already detached */ } }
 }
+const emuKey = tabId => 'emu:' + tabId;
+function saveEmu(tabId) {
+  const st = dbg.get(tabId);
+  return st && (st.font || st.media) ? chrome.storage.session.set({ [emuKey(tabId)]: { font: !!st.font, req: st.media ? st.req : null } }) : chrome.storage.session.remove(emuKey(tabId));
+}
+async function restoreEmu(tabId) { // worker was stopped: re-apply what this tab had on
+  const v = (await chrome.storage.session.get(emuKey(tabId)))[emuKey(tabId)];
+  if (!v) return;
+  if (v.font) await setTabFont(tabId, true);
+  if (v.req) await setTabMedia(tabId, v.req.features, v.req.print);
+}
 async function setTabFont(tabId, on) {
   if (on) { const st = await ensure(tabId); await send(tabId, 'Page.setFontSizes', { fontSizes: { standard: 20, fixed: 16 } }); st.font = true; }
   else if (dbg.has(tabId)) { try { await send(tabId, 'Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } }); } catch (e) { /* tab gone */ } dbg.get(tabId).font = false; }
+  await saveEmu(tabId);
 }
 // Every feature is sent every time, '' = not emulated: an empty list does NOT clear earlier values in CDP.
 const MEDIA_FEATURES = ['prefers-reduced-motion', 'prefers-color-scheme', 'forced-colors'];
@@ -45,8 +62,9 @@ const mediaParams = (features, print) => ({ media: print ? 'print' : '', feature
 async function setTabMedia(tabId, features, print) {
   if (features.length || print) { const st = await ensure(tabId); await send(tabId, 'Emulation.setEmulatedMedia', mediaParams(features, print)); st.media = true; st.req = { features, print }; }
   else if (dbg.has(tabId)) { try { await send(tabId, 'Emulation.setEmulatedMedia', mediaParams([], false)); } catch (e) { /* tab gone */ } dbg.get(tabId).media = false; }
+  await saveEmu(tabId);
 }
-chrome.debugger.onDetach.addListener(({ tabId }) => dbg.delete(tabId)); // e.g. "Cancel" on Chrome's debugging bar
+chrome.debugger.onDetach.addListener(({ tabId }) => { dbg.delete(tabId); chrome.storage.session.remove(emuKey(tabId)); }); // e.g. "Cancel" on Chrome's debugging bar
 // Console errors during "Reload & scan": recorded from the first byte until the overlay is injected again.
 chrome.debugger.onEvent.addListener(({ tabId }, method, p) => {
   const st = dbg.get(tabId);
@@ -66,15 +84,7 @@ async function stopLogs(tabId) {
   await send(tabId, 'Runtime.disable').catch(() => {}); await send(tabId, 'Log.disable').catch(() => {});
   await release(tabId);
 }
-chrome.tabs.onRemoved.addListener(tabId => dbg.delete(tabId));
-chrome.tabs.onUpdated.addListener((tabId, info) => { // leaving the page resets everything
-  if (info.status === 'loading' && dbg.has(tabId)) keepOrReset(tabId);
-});
-async function keepOrReset(tabId) { // "Reload & scan" with settings on keeps them, so scripts read them at load time
-  const k = 'auto:' + tabId, flag = (await chrome.storage.session.get(k))[k];
-  if (flag && flag.keep) return;
-  setTabFont(tabId, false).then(() => setTabMedia(tabId, [], false)).then(() => release(tabId)).catch(() => {});
-}
+chrome.tabs.onRemoved.addListener(tabId => { dbg.delete(tabId); chrome.storage.session.remove(emuKey(tabId)); });
 
 // "Reload & scan": reload the tab, then run the overlay again on the fresh page.
 // activeTab may or may not survive a reload; if it doesn't, the icon asks for one click instead.
@@ -106,9 +116,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       reply({ ok: true });
     }
     else if (msg.type === 'tabDone') { await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
-    else if (msg.type === 'mediaState') { const st = dbg.get(tab.id); reply({ font: !!(st && st.font), req: st && st.media ? st.req : null }); }
+    else if (msg.type === 'mediaState') { if (!dbg.has(tab.id)) await restoreEmu(tab.id); const st = dbg.get(tab.id); reply({ font: !!(st && st.font), req: st && st.media ? st.req : null }); }
     else if (msg.type === 'reloadScan') {
-      await chrome.storage.session.set({ ['auto:' + tab.id]: { keep: !!msg.keep } });
+      await chrome.storage.session.set({ ['auto:' + tab.id]: true });
       try { const st = await ensure(tab.id); st.logging = true; st.logs = []; await send(tab.id, 'Runtime.enable'); await send(tab.id, 'Log.enable'); } catch (e) { /* DevTools open on this tab: scan without logs */ }
       await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true });
     }
