@@ -38,7 +38,7 @@ async function ensure(tabId) {
 }
 async function release(tabId) {
   const st = dbg.get(tabId);
-  if (st && !st.font && !st.media && !st.logging) { dbg.delete(tabId); try { await chrome.debugger.detach({ tabId }); } catch (e) { /* already detached */ } }
+  if (st && !st.font && !st.media && !st.logging && !st.consent) { dbg.delete(tabId); try { await chrome.debugger.detach({ tabId }); } catch (e) { /* already detached */ } }
 }
 const emuKey = tabId => 'emu:' + tabId;
 function saveEmu(tabId) {
@@ -68,6 +68,7 @@ chrome.debugger.onDetach.addListener(({ tabId }) => { dbg.delete(tabId); chrome.
 // Console errors during "Reload & scan": recorded from the first byte until the overlay is injected again.
 chrome.debugger.onEvent.addListener(({ tabId }, method, p) => {
   const st = dbg.get(tabId);
+  if (st && st.consent && method === 'Network.requestWillBeSent' && st.consent.reqs.length < 2000) st.consent.reqs.push(p.request.url);
   if (!st || !st.logging || st.logs.length >= 60) return;
   const first = t => String(t || '').split('\n')[0];
   if (method === 'Runtime.exceptionThrown') { const d = p.exceptionDetails; st.logs.push({ type: 'js', text: first((d.exception && d.exception.description) || d.text), url: d.url || '' }); }
@@ -84,6 +85,18 @@ async function stopLogs(tabId) {
   await send(tabId, 'Runtime.disable').catch(() => {}); await send(tabId, 'Log.disable').catch(() => {});
   await release(tabId);
 }
+// Consent check: after the reload, the cookies every requested origin got, before the visitor clicked anything.
+async function stopConsent(tabId) {
+  const st = dbg.get(tabId);
+  if (!st || !st.consent) return;
+  const reqs = [...new Set(st.consent.reqs)], urls = [...new Set(reqs.map(u => { try { return new URL(u).origin + '/'; } catch (e) { return ''; } }).filter(u => u.startsWith('http')))].slice(0, 300);
+  const { cookies = [] } = await send(tabId, 'Network.getCookies', { urls }).catch(() => ({}));
+  const { url } = await chrome.tabs.get(tabId).catch(() => ({}));
+  await chrome.storage.session.set({ ['consent:' + tabId]: { url, reqs: reqs.slice(0, 1000), cookies: cookies.map(c => ({ name: c.name, domain: c.domain })) } });
+  st.consent = null;
+  await send(tabId, 'Network.disable').catch(() => {});
+  await release(tabId);
+}
 chrome.tabs.onRemoved.addListener(tabId => { dbg.delete(tabId); chrome.storage.session.remove(emuKey(tabId)); });
 
 // "Reload & scan": reload the tab, then run the overlay again on the fresh page.
@@ -94,11 +107,11 @@ chrome.tabs.onUpdated.addListener(async (tabId, info) => {
   const key = 'auto:' + tabId, flag = (await chrome.storage.session.get(key))[key];
   if (!flag) return;
   await chrome.storage.session.remove(key);
-  setTimeout(async () => { await stopLogs(tabId).catch(() => {}); inject(tabId).then(() => chrome.action.setBadgeText({ tabId, text: '' })).catch(() => {
+  setTimeout(async () => { await stopLogs(tabId).catch(() => {}); await stopConsent(tabId).catch(() => {}); inject(tabId).then(() => chrome.action.setBadgeText({ tabId, text: '' })).catch(() => {
     chrome.action.setBadgeBackgroundColor({ tabId, color: '#d7ff3d' });
     chrome.action.setBadgeText({ tabId, text: '↻' });
     chrome.action.setTitle({ tabId, title: 'Page reloaded — click to finish the scan' });
-  }); }, 800); // let late scripts and fonts settle, like a person would
+  }); }, flag.consent ? 4000 : 800); // let late scripts and fonts settle, like a person would; consent: give delayed tags time to fire
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -118,10 +131,18 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'tabDone') { await release(tab.id); reply({ ok: true }); } // detaches unless Large text / user settings are on
     else if (msg.type === 'mediaState') { if (!dbg.has(tab.id)) await restoreEmu(tab.id); const st = dbg.get(tab.id); reply({ font: !!(st && st.font), req: st && st.media ? st.req : null }); }
     else if (msg.type === 'reloadScan') {
-      await chrome.storage.session.set({ ['auto:' + tab.id]: true });
+      await chrome.storage.session.set({ ['auto:' + tab.id]: {} });
       try { const st = await ensure(tab.id); st.logging = true; st.logs = []; await send(tab.id, 'Runtime.enable'); await send(tab.id, 'Log.enable'); } catch (e) { /* DevTools open on this tab: scan without logs */ }
       await chrome.tabs.reload(tab.id, { bypassCache: !!msg.hard }); reply({ ok: true });
     }
+    else if (msg.type === 'consentRun') { // first-time visitor: this site's cookies and storage cleared, every request recorded from the first byte
+      const st = await ensure(tab.id);
+      await send(tab.id, 'Storage.clearDataForOrigin', { origin: new URL(tab.url).origin, storageTypes: 'cookies,local_storage,indexeddb,service_workers,cache_storage' });
+      st.consent = { reqs: [] }; await send(tab.id, 'Network.enable');
+      await chrome.storage.session.set({ ['auto:' + tab.id]: { consent: true } });
+      await chrome.tabs.reload(tab.id, { bypassCache: true }); reply({ ok: true });
+    }
+    else if (msg.type === 'consent') { const k = 'consent:' + tab.id, v = (await chrome.storage.session.get(k))[k]; await chrome.storage.session.remove(k); reply({ res: v && v.url === tab.url ? v : null }); }
     else if (msg.type === 'logs') { const k = 'logs:' + tab.id, v = (await chrome.storage.session.get(k))[k]; await chrome.storage.session.remove(k); reply({ logs: v && v.url === tab.url ? v.logs : null }); } // another page since then: those logs aren't this page's
     else if (msg.type === 'detach') { await setTabFont(tab.id, false); await setTabMedia(tab.id, [], false); await release(tab.id); reply({ ok: true }); }
     else if (msg.type === 'media') { await setTabMedia(tab.id, msg.features || [], !!msg.print); reply({ ok: true }); }

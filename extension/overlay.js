@@ -194,6 +194,8 @@
     'js-error': { t: 'JavaScript error', why: 'A script crashed: sliders, forms, animations or tracking after it may not run.', fix: 'Open DevTools → Console, find the file and line, fix or remove the script.', wf: 'Check custom code in Site settings, Page settings and Embeds. Common: code that runs before the element exists, or a library loaded twice or not at all.', wcag: null },
     'console-error': { t: 'Error logged in the console', why: 'A script reported a problem. Often harmless noise, sometimes a broken integration.', fix: 'Read the message; fix or remove the script that logs it.', wf: 'Custom code and third-party embeds are the usual source.', wcag: null },
     'tracker-before-consent': { t: 'Tracking starts before cookie consent', why: 'Under GDPR / ePrivacy, analytics and ad pixels may run only after the visitor agrees. Fines and complaints start here.', fix: 'Load trackers only after consent: block them in the consent tool, or use Google Consent Mode v2 with "denied" by default.', wf: 'Move GA / Pixel / Hotjar out of Site settings → Custom code into the consent tool (Finsweet Cookie Consent: type="fs-cc" and fs-cc-categories on each script). Test in a private window: nothing should fire until you click Accept.', wcag: null },
+    'cookie-before-consent': { t: 'Tracking cookies set before consent', why: 'A first-time visitor gets analytics or ad cookies before answering the banner. Under GDPR / ePrivacy that needs consent first.', fix: 'Load the scripts that set them only after consent, or use Google Consent Mode v2 with "denied" by default (no cookies until Accept).', wf: 'Move the scripts from Site settings → Custom code into the consent tool (Finsweet Cookie Consent: type="fs-cc" and fs-cc-categories). Run the Consent check again: the list should be empty.', wcag: null },
+    'stress-break': { t: 'Layout breaks with real-world content', why: 'Clients paste longer titles, translations and unbroken words, and leave CMS images empty. A layout tuned for the demo copy breaks a week after launch.', fix: 'Let text wrap: no fixed heights on cards and buttons, min-width: 0 on flex/grid children, overflow-wrap: anywhere (or hyphens: auto with lang set) on headings. Give cards a layout that works without the image.', wf: 'Select the element at that breakpoint → Size: Height Auto, Min W 0 on flex/grid children → Typography → Breaking: Break word. For CMS cards, set an empty state with Conditional visibility on the image wrapper.', wcag: ['1.4.10 Reflow', W + 'reflow'] },
     'no-consent': { t: 'Trackers run, no cookie banner found', why: 'Visitors from the EU/UK must be asked before tracking. No banner = no consent.', fix: 'Add a consent banner and load trackers through it. Not targeting the EU? You may not need one — check with the client.', wf: 'Finsweet Cookie Consent (free) or a CMP like Cookiebot; Webflow has a built-in Consent API for its own analytics.', wcag: null },
     'img-no-size': { t: 'Image without width/height', why: 'The browser doesn\'t know how tall the image is until it loads, so the content below jumps (layout shift).', fix: 'Give the image width and height attributes, or an aspect-ratio in CSS, so its space is reserved.', wf: 'Size → Aspect ratio on the image (or its wrapper), or a fixed height with object-fit: cover.', wcag: null },
     'lcp-lazy': { t: 'Main image is lazy-loaded', why: 'The largest image on screen waits until layout is done before it starts downloading. LCP gets much slower.', fix: 'Load the hero / LCP image eagerly (loading="eager", or fetchpriority="high").', wf: 'Select the image → Image settings → Load: Eager. Webflow lazy-loads everything by default.', wcag: null },
@@ -1044,6 +1046,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
         <div class="it2"><div class="ck"><span class="ckn"><span>Forms</span><small>Sends empty and invalid input — never really submits</small></span><span class="badge idle" id="st-fm">Not run</span><button class="btn sm" id="fmrun">Run</button></div><p class="res" id="fmres"></p></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>SEO files</span><small>hreflang, robots.txt, sitemap, 404 page</small></span><span class="badge idle" id="st-seo">Not run</span><button class="btn sm" id="seorun">Run</button></div><p class="res" id="seores"></p></div>
         <div class="it2"><div class="ck"><span class="ckn"><span>Breakpoints</span><small>Scans at 1440, 991, 767 and 479 px</small></span><span class="badge idle" id="st-bp">Not run</span><button class="btn sm" id="bprun">Run</button></div><div id="bpres"></div></div>
+        <div class="it2"><div class="ck"><span class="ckn"><span>Content stress</span><small>200-character titles, German-length text, long words, CMS cards without images — at every breakpoint</small></span><span class="badge idle" id="st-stress">Not run</span><button class="btn sm" id="stressrun">Run</button></div><div id="stressres"></div></div>
+        <div class="it2"><div class="ck"><span class="ckn"><span>Consent</span><small>Reloads as a first-time visitor and records trackers and cookies before any click</small></span><span class="badge idle" id="st-cn">Not run</span><button class="btn sm" id="cnrun">Run</button></div><p class="res" id="cnres"></p></div>
       </div></div>
       <div class="grp"><div class="gh"><span>Simulate</span><span class="n">this tab only</span></div><div class="gl">
         <label class="opt"><span>Zoom 400%<small>Reflow: a 1280 px window becomes 320 px wide</small></span><button class="sw" id="zoom" aria-pressed="false" aria-label="Zoom 400%"></button></label>
@@ -1134,7 +1138,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     $('ti').textContent = ks.length || '';
     $('scoretxt').textContent = busy && !real.length ? '' : `Score ${score()}`;
     $('url').textContent = location.host + location.pathname;
-    $('chips').innerHTML = [[tools.zoom, '400%'], [tools.big, 'Large text'], [tools.spacing, 'Spacing'], [vision, 'Vision'], [media.motion, 'Reduced motion'], [media.dark, 'Dark'], [media.forced, 'Forced colors'], [media.print, 'Print'], [bp.active, bp.active + 'px']].filter(x => x[0]).map(x => `<span class="chip">${esc(x[1])}</span>`).join('');
+    $('chips').innerHTML = [[tools.zoom, '400%'], [tools.big, 'Large text'], [tools.spacing, 'Spacing'], [vision, 'Vision'], [media.motion, 'Reduced motion'], [media.dark, 'Dark'], [media.forced, 'Forced colors'], [media.print, 'Print'], [bp.active, bp.active + 'px'], [stress.active, 'Stress ' + stress.active]].filter(x => x[0]).map(x => `<span class="chip">${esc(x[1])}</span>`).join('');
   }
 
   function score(list = issues) {
@@ -1248,6 +1252,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     { id: 'fm', name: 'Forms', btn: 'fmrun', run: () => runForms(), ran: () => forms.ran, found: () => forms.issues.length },
     { id: 'seo', name: 'SEO files', btn: 'seorun', run: () => runSeo(), ran: () => seo.ran, found: () => seo.issues.length },
     { id: 'bp', name: 'Breakpoints', btn: 'bprun', run: () => sweep(), ran: () => !!bp.results.length, found: () => bp.issues.length + bp.results.reduce((s, r) => s + r.errors, 0), ext: true, slow: true },
+    { id: 'stress', name: 'Content stress', btn: 'stressrun', run: () => runStress(), ran: () => stress.ran, found: () => stress.issues.length, ext: true, slow: true },
+    { id: 'cn', name: 'Consent', btn: 'cnrun', run: () => runConsent(), ran: () => consent.ran, found: () => consent.issues.length, ext: true, slow: true },
   ];
   const running = new Set();
   const checkState = c => (running.has(c.id) ? ['run', 'Running…'] : !c.ran() ? ['idle', 'Not run'] : c.found() ? ['bad', c.found() + ' found'] : ['ok', 'Passed']);
@@ -1412,7 +1418,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const withAxe = AXE && !axeBusy;
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
     await cssLoad; await ignLoad; // both cached after the first run
-    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues())); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
+    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues, stress.issues, consent.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues())); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
     if (!withAxe) return;
     try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(unignored(a)); if (motionTest) { const mv = (await motionSample()).filter(m => !issues.some(i => i.kind === 'motion-ignored' && i.el && (i.el === m.el || m.el.contains(i.el)))); issues = issues.concat(unignored(mv)); } if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
     catch (e) { toast('axe failed: ' + e.message); }
@@ -1716,6 +1722,83 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     if (tools.zoom) press('zoom', false);
     await zoomTo(await widthFactor(w)); bp.active = w; renderBp(); renderHeader(); setTab('issues'); later();
     toast(`Showing ${w}px — issues rescanned at this width`);
+  }
+
+  // ---------- content stress: real-world content at every breakpoint, nothing saved, the CMS untouched ----------
+  // ponytail: text nodes are edited in place and restored; empty CMS lists aren't simulated (the empty-list check covers live ones)
+  const LONG_HEAD = 'Everything your team needs to plan, write, review and publish content across every channel, region and language, without spreadsheets, endless threads or last-minute surprises';
+  const LONG_WORD = 'Rechtsschutzversicherungsgesellschaften';
+  const DE = 'Unsere Lösung unterstützt Unternehmen jeder Größe dabei, Arbeitsabläufe zuverlässig zu automatisieren und Entscheidungen nachvollziehbar zu dokumentieren. ';
+  let stress = { issues: [], ran: false, results: [], active: 0, undo: null };
+  function stressApply() {
+    if (stress.undo) return;
+    const undo = [], pick = q => [...document.body.querySelectorAll(q)].filter(el => !mine(el) && !el.closest(BP_SKIP));
+    const longest = el => { let best = null; const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = tw.nextNode());) if (n.data.trim() && (!best || n.data.length > best.data.length)) best = n; return best; };
+    const set = (el, f) => { const n = longest(el); if (!n || n.__qaS) return; const o = n.data; n.__qaS = 1; n.data = o.replace(/\S(?:[\s\S]*\S)?/, f); undo.push(() => { n.data = o; delete n.__qaS; }); };
+    pick('h1, h2').forEach(el => set(el, t => (t + ' ' + LONG_HEAD).slice(0, Math.max(200, t.length))));
+    pick('h3, h4, h5, h6').forEach(el => set(el, t => t + ' ' + LONG_WORD));
+    pick('p, li, blockquote, figcaption').forEach(el => set(el, t => t + ' ' + DE.repeat(4).slice(0, Math.max(24, Math.round(t.length * 0.4))).trim()));
+    pick('button, a.w-button, a[class*="button"], a[class*="btn"]').forEach(el => set(el, t => t + ' jetzt kostenlos'));
+    document.querySelectorAll('.w-dyn-item').forEach((it, i) => { if (i % 2) it.querySelectorAll('img').forEach(img => { const o = img.style.display; img.style.display = 'none'; undo.push(() => (img.style.display = o)); }); }); // every other card: empty image field
+    stress.undo = () => { undo.reverse().forEach(f => f()); stress.undo = null; };
+  }
+  const layoutNow = () => unignored(scan()).filter(i => (i.cat === 'layout' || i.cat === 'overflow') && i.sev !== 'info' && i.el);
+  async function runStress() {
+    if (bp.busy) return;
+    bp.busy = true; if (tools.zoom) press('zoom', false);
+    if (stress.undo) stress.undo();
+    const found = new Map(), results = [], key = i => i.kind + '|' + selector(i.el);
+    try {
+      for (const [w, label] of BPS) {
+        $('stressres').innerHTML = `<p class="res">Checking ${w}px…</p>`;
+        await zoomTo(await widthFactor(w)); await wait(700);
+        const base = new Set(layoutNow().map(key));
+        stressApply(); await wait(400);
+        const fresh = layoutNow().filter(i => !base.has(key(i))); // only what the long content broke
+        stress.undo();
+        fresh.forEach(i => { const f = found.get(key(i)); f ? f.w.push(w) : found.set(key(i), { i, w: [w] }); });
+        results.push({ w, label, n: fresh.length });
+      }
+    } finally { if (stress.undo) stress.undo(); await zoomTo(0); bp.busy = false; }
+    stress = { ...stress, ran: true, results, active: 0, issues: [...found.values()].slice(0, 60).map(({ i, w }) => ({ cat: 'layout', sev: 'warn', el: i.el, msg: `${i.msg.replace(/\.$/, '')} · with long content at ${w.join(', ')} px`, tag: 'stress', kind: 'stress-break' })) };
+    renderStress(); renderHeader(); later();
+    toast(stress.issues.length ? `${stress.issues.length} places break with long content — see Issues → Layout` : 'The layout holds with long content at every width');
+  }
+  function renderStress() {
+    const box = $('stressres');
+    if (!stress.results.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="bp"></div><p class="res" style="color:#9b9ba5;margin-top:6px">Click a width to see the page with the long content; click it again to restore.</p>';
+    stress.results.forEach(r => {
+      const b = document.createElement('button'); b.setAttribute('aria-pressed', String(stress.active === r.w));
+      b.innerHTML = `<b>${r.w}</b><small></small><em><span class="${r.n ? 'w' : ''}">${r.n}</span></em>`;
+      b.querySelector('small').textContent = r.label + (r.n ? ` · ${r.n} broke` : ' · holds');
+      b.onclick = () => stressWidth(r.w);
+      box.firstChild.append(b);
+    });
+  }
+  async function stressWidth(w) {
+    if (stress.active === w) { if (stress.undo) stress.undo(); stress.active = 0; await zoomTo(0); toast('Original content and width restored'); }
+    else { if (tools.zoom) press('zoom', false); stressApply(); await zoomTo(await widthFactor(w)); stress.active = w; toast(`${w}px with long content — nothing is saved, close or click again to restore`); }
+    renderStress(); renderHeader(); later();
+  }
+
+  // ---------- consent: a first visit with no cookies, every request and cookie recorded before any click ----------
+  const TRACK_COOKIE = /^(_ga|_gid|_gat|_gcl|_fbp|_fbc|_hj|_clck|_clsk|_uet|_ttp|_tt_|_pin_|_scid|li_|lidc$|bcookie$|bscookie$|AnalyticsSyncHistory$|IDE$|test_cookie$|MUID$|NID$|hubspotutk$|__hs|ajs_)/;
+  let consent = { issues: [], ran: false };
+  function consentResult(r) {
+    const out = [], banner = consentBanner();
+    const fired = TRACKERS.filter(([, rx]) => r.reqs.some(u => rx.test(u) && !/[?&]gcs=G100/.test(u))).map(([n]) => n);
+    const cookies = [...new Set(r.cookies.filter(c => TRACK_COOKIE.test(c.name)).map(c => c.name))];
+    if (fired.length) out.push({ cat: 'privacy', sev: banner ? 'error' : 'warn', el: banner, msg: `First visit, before any click: ${fired.join(', ')} ${banner ? 'fired while the banner waits' : 'fired, no cookie banner found'}`, tag: 'consent', kind: banner ? 'tracker-before-consent' : 'no-consent' });
+    if (cookies.length) out.push({ cat: 'privacy', sev: banner ? 'error' : 'warn', el: banner, msg: `First visit, before any click: ${cookies.slice(0, 12).join(', ')}${cookies.length > 12 ? '…' : ''}`, tag: 'cookies', kind: 'cookie-before-consent' });
+    consent = { issues: out, ran: true };
+    $('cnres').textContent = `${r.reqs.length} requests · ${r.cookies.length} cookies · ${banner ? 'banner found' : 'no banner found'} · trackers before consent: ${fired.join(', ') || 'none'} · tracking cookies: ${cookies.join(', ') || 'none'}`;
+    renderChecks();
+  }
+  async function runConsent() {
+    scrollTo(0, 0);
+    toast('Clearing this site\'s cookies and reloading as a first-time visitor — don\'t click the page');
+    await ask({ type: 'consentRun' }); // the page reloads; the overlay comes back with the result
   }
 
   // ---------- compared with the last run (extension storage, per page) ----------
@@ -2187,7 +2270,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     if (EXT) ask({ type: 'detach' }).catch(() => {}); // resets Large text + user settings, closes the debugger session
     const sp = document.getElementById(SPACING_ID); if (sp) sp.remove();
     if (vision) setVision('');
-    if (EXT && (bp.active || bp.busy)) ask({ type: 'zoomTo', factor: 0 }).catch(() => {});
+    if (stress.undo) stress.undo();
+    if (EXT && (bp.active || bp.busy || stress.active)) ask({ type: 'zoomTo', factor: 0 }).catch(() => {});
     ro.disconnect();
     removeEventListener('resize', reflow);
     removeEventListener('keydown', onKey, true);
@@ -2260,6 +2344,6 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     }
   }).catch(() => {});
   host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit, focusOrder, lcp: () => lcpEl() };
-  (EXT ? ask({ type: 'logs' }).then(r => { pageLogs = r.logs; }, () => {}) : Promise.resolve()).then(run);
+  (EXT ? Promise.all([ask({ type: 'logs' }).then(r => { pageLogs = r.logs; }, () => {}), ask({ type: 'consent' }).then(r => r.res && consentResult(r.res), () => {})]) : Promise.resolve()).then(run);
   if (innerWidth < 600) $('min').click(); // on phones the panel would cover the page — start collapsed, markers stay visible
 })();

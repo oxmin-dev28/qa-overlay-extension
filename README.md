@@ -76,6 +76,8 @@ Some checks interact with the page, so they run when you ask. They live on the *
 | **Forms** | Sends each form empty and with a wrong email (sending is always blocked): does it stop, is the error announced |
 | **SEO files** | hreflang, robots.txt, every sitemap URL, the 404 page |
 | **Breakpoints** | Scans at 1440 / 991 / 767 / 479 and lists content that disappears at some widths |
+| **Content stress** | Swaps in the content clients really paste — 200-character titles, German-length text (+40%), unbroken long words, longer button labels, CMS cards without images — and lists only what that broke, per breakpoint. Click a width to see it live; nothing is saved, the CMS isn't touched |
+| **Consent** | Reloads as a first-time visitor (this site's cookies and storage cleared) and records every request and cookie before any click: GA or a pixel firing, or `_ga` / `_fbp` set, while the banner still waits = a GDPR risk for the client |
 
 </td>
 </tr>
@@ -158,7 +160,7 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 | Images | Missing alt, files far bigger than displayed, no width/height (layout shift), big files without srcset |
 | Links & buttons | No accessible name, `href="#"`, links to `.webflow.io` from the live site, same text → different pages, broken links (404), redirects, dead external domains |
 | Forms | Placeholder-only fields, default "Email Form" name and messages, no reCAPTCHA / Turnstile / honeypot, success/error messages that aren't announced, field text under 16 px on phones (iOS zoom) |
-| Layout | Cut-off text, text spilling out, overlapping elements, tiny tap targets |
+| Layout | Cut-off text, text spilling out, overlapping elements, tiny tap targets, layouts that break with long real-world content |
 | Keyboard | No visible focus, focus on invisible elements, positive tabindex, missing or broken skip link, Tab order that doesn't follow the layout, menus & modals |
 | Motion | Animations that keep moving with reduced motion on, autoplay video with no pause |
 | Performance | Slow LCP and layout shifts with the actual elements, a lazy-loaded LCP image, TTF/OTF fonts, no `font-display: swap`, too many font files, blocking scripts in head, jQuery twice, video players loaded with the page |
@@ -167,7 +169,7 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 | Webflow | Empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, unused classes, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
 | Design consistency | One-off font sizes, near-identical colours (#333 vs #343434) |
 | Console & network | Failed requests, http:// on https, JS and console errors from the first byte (Reload & scan) |
-| Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading before the cookie banner is answered; trackers with no banner; two GTM containers; page_view sent twice. Check in a private window |
+| Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading before the cookie banner is answered; tracking cookies (`_ga`, `_fbp`, `_hj`…) set before consent; trackers with no banner; two GTM containers; page_view sent twice |
 | Page & SEO | lang, title, description, og:image, favicon & webclip, broken JSON-LD, duplicate ids, hreflang, robots.txt, sitemap URLs, soft 404, Webflow's default 404 text, style guide / `-copy` pages in the sitemap, slash duplicates |
 
 **Built to avoid false alarms:** contrast isn't guessed over images, gradients or video; overlap ignores intentional layers (absolute/fixed/sticky, transforms) and clipped content; overflow is reported only when the page really scrolls sideways, and only the culprit; Webflow tabs, sliders, lightboxes and dropdowns aren't reported as dead links.
