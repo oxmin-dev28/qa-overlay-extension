@@ -22,7 +22,7 @@ Full WCAG 2.2 A/AA (axe-core) · real keyboard test · Webflow hygiene · breakp
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. **Load unpacked** → pick the `extension` folder.
 4. Pin it: puzzle icon → pin **QA Overlay**.
-5. On any page: click the icon or press **Alt+Shift+Q**. Click again, or press Esc, to close.
+5. On any page: click the icon or press **Alt+Shift+A** (⌥⇧A on Mac). Click again, or press Esc, to close. Change it at `chrome://extensions/shortcuts`.
 
 Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an update, press ↻ on the extension card.
 
@@ -176,7 +176,7 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 
 | Key | Action |
 |---|---|
-| `Alt+Shift+Q` | Open / close the overlay |
+| `Alt+Shift+A` (⌥⇧A) | Open / close the overlay |
 | `J` / `K` or `↓` / `↑` | Move through rows |
 | `Enter` | Open |
 | `Esc` or `←` | Back |

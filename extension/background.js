@@ -1,4 +1,4 @@
-// Click the icon (or Alt+Shift+Q) to toggle the overlay on the current tab.
+// Click the icon (or Alt+Shift+A) to toggle the overlay on the current tab.
 // activeTab grants access to this one tab only, and only at the moment of the click.
 chrome.action.onClicked.addListener(async tab => {
   try {

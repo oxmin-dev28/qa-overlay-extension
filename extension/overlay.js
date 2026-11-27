@@ -1,5 +1,5 @@
 // QA Overlay — one-click accessibility and quality audit for any page.
-// Chrome extension content script: click the icon (or Alt+Shift+Q) to scan, again (or Esc) to remove.
+// Chrome extension content script: click the icon (or Alt+Shift+A) to scan, again (or Esc) to remove.
 (() => {
   const ID = '__qa-overlay';
   // headless: injected by the site audit (report page) — scan and hand back a summary, no UI

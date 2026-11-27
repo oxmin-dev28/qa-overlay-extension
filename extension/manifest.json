@@ -13,7 +13,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "QA Overlay (Alt+Shift+Q)",
+    "default_title": "QA Overlay (Alt+Shift+A)",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png",
@@ -30,7 +30,7 @@
   "commands": {
     "_execute_action": {
       "suggested_key": {
-        "default": "Alt+Shift+Q"
+        "default": "Alt+Shift+A"
       },
       "description": "Toggle QA Overlay"
     }
