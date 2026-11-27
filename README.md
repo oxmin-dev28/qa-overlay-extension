@@ -181,7 +181,7 @@ The voice is your browser's, not VoiceOver's. Before launch, do a short pass in 
 | Performance | Slow LCP and layout shifts with the actual elements, scripts that block the main thread while loading, mostly unused JavaScript, a lazy-loaded LCP image, TTF/OTF fonts, no `font-display: swap`, too many font files, blocking scripts in head, jQuery twice, video players loaded with the page |
 | Overflow & reflow | The exact element causing sideways scroll |
 | Leftover content | Webflow default copy, Lorem ipsum, an old © year |
-| Webflow | Empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, unused classes, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
+| Webflow | Empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
 | Design consistency | One-off font sizes, near-identical colours (#333 vs #343434) |
 | Console & network | Failed requests, http:// on https, JS and console errors from the first byte (Reload & scan) |
 | Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading before the cookie banner is answered; tracking cookies (`_ga`, `_fbp`, `_hj`…) set before consent; trackers with no banner; two GTM containers; page_view sent twice |

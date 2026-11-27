@@ -166,7 +166,6 @@
     'autocomplete-valid': { t: 'Invalid autocomplete value', why: 'Browsers and password managers can\'t fill the field for people who rely on autofill.', fix: 'Use a valid token: name, email, tel, street-address…', wf: 'Field settings → Custom attributes → autocomplete with a valid value.', wcag: ['1.3.5 Identify Input Purpose', W + 'identify-input-purpose'] },
     // Webflow
     'cms-empty': { t: 'Empty CMS list on the page', why: 'Visitors see "No items found." — or a blank gap where content should be.', fix: 'Add items, fix the list filter, or hide the whole section when the list is empty.', wf: 'Check the Collection List filter and limit. Hide the section with conditional visibility, or delete the "Empty state" text and style the block so an empty list leaves no gap.', wcag: null },
-    'class-unstyled': { t: 'Class without styles', why: 'Empty classes clutter the project, confuse whoever edits the site next and often mean a style was lost (renamed or deleted class).', fix: 'Remove the class, or restore its styles. Keep it only if a script needs it — then name it js-… or use a data attribute.', wf: 'Select the element → Selector field → remove the class. Then Style manager → "Clean up" removes unused styles.', wcag: null },
     'og-image': { t: 'No social share image', why: 'Shared links in Slack, LinkedIn, Telegram and Messenger show no picture — fewer clicks.', fix: 'Add an og:image, 1200×630 px.', wf: 'Page settings → Open Graph settings → Open Graph image URL. CMS template: bind it to an image field. Site-wide default: Site settings → SEO.', wcag: null },
     'canonical-staging': { t: 'Canonical points to the staging domain', why: 'Google is told the real page lives on .webflow.io — the live domain can drop out of search.', fix: 'Canonical must point to the live domain.', wf: 'Site settings → SEO → Global canonical tag URL: set your live domain (https://www.example.com). Check custom code in Head for a hard-coded canonical.', wcag: null },
     'bp-hidden': { t: 'Content hidden at some breakpoints', why: 'Content that exists at one width and disappears at another is easy to forget. Google indexes the mobile version: text hidden on mobile may not count.', fix: 'Intentional (a menu or image swap)? Fine. Otherwise show the same content at every width — restyle instead of hiding.', wf: 'Select the element at the breakpoint where it\'s missing → Layout → Display: it\'s set to None there. Clear it, or adjust the layout instead.', wcag: null },
@@ -252,32 +251,25 @@
   const PLACEHOLDER_SKIP = '.w-lightbox, .w-tab-link, [class*="w-slider-"], .w-nav-button, .w-dropdown-toggle, [role="button"], [role="tab"], [aria-controls], [data-w-tab]';
   const mine = el => host.contains(el) || !!el.closest('[data-qa-ignore]'); // data-qa-ignore: opt an element out
 
-  // Every class name some stylesheet styles. Webflow CSS sits on its CDN (cross-origin, so cssRules throws):
-  // those are re-fetched as text. One unreadable sheet = null, and the "class without styles" check stays off.
   const WF = document.documentElement.hasAttribute('data-wf-site');
   const STAGING = /\.webflow\.io$/.test(location.hostname);
   const T0 = performance.now(); // requests after this are the overlay's own tests, not the page's
   let pageLogs = null, design = null; // console errors from Reload & scan (null = not captured) · type scale stats
-  let cssClasses = null;
-  // Also collects @font-face rules (format, font-display) for the font checks — best effort, any site.
+  // @font-face rules (format, font-display) for the font checks. Webflow CSS sits on its CDN (cross-origin, so cssRules throws):
+  // those are re-fetched as text — best effort, any site.
   let fontFaces = [], ixHidden = null; // ixHidden: data-w-id values hidden (opacity 0) in the published HTML
   async function loadCss() {
-    const set = new Set(); let complete = true;
     const walk = rules => { for (const r of rules) {
-      if (r.selectorText) for (const m of r.selectorText.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) set.add(m[1]);
       if (r.constructor.name === 'CSSFontFaceRule') fontFaces.push({ family: r.style.getPropertyValue('font-family').replace(/["']/g, '').trim(), src: r.style.getPropertyValue('src'), display: r.style.getPropertyValue('font-display') || 'auto' });
       if (r.cssRules) walk(r.cssRules);
     } };
     for (const sh of document.styleSheets) {
       if (sh.ownerNode && host.contains(sh.ownerNode)) continue;
       try { walk(sh.cssRules); continue; } catch (e) { /* cross-origin */ }
-      const fontCss = /fonts\.googleapis|use\.typekit|fonts\.bunny/i.test(sh.href || ''); // no classes in there
       const r = sh.href ? await fetch(sh.href, { credentials: 'omit' }).catch(() => null) : null;
-      if (!r || !r.ok) { if (!fontCss) complete = false; continue; }
+      if (!r || !r.ok) continue;
       const c = new CSSStyleSheet(); c.replaceSync((await r.text()).replace(/@import[^;]+;/g, '')); walk(c.cssRules);
     }
-    if (!complete) return null;
-    return set;
   }
   // Interactions' initial states are inline styles in the published HTML; by scan time the script has usually animated them away.
   async function loadIx() {
@@ -285,7 +277,7 @@
     const d = new DOMParser().parseFromString(await r.text(), 'text/html');
     return new Set([...d.querySelectorAll('[data-w-id][style]')].filter(e => /opacity:\s*0(?![.\d])/.test(e.getAttribute('style'))).map(e => e.getAttribute('data-w-id')));
   }
-  const cssLoad = Promise.all([loadCss().then(s => { cssClasses = s; }, () => {}), WF ? loadIx().then(s => { ixHidden = s; }, () => {}) : null]);
+  const cssLoad = Promise.all([loadCss().catch(() => {}), WF ? loadIx().then(s => { ixHidden = s; }, () => {}) : null]);
 
   // ---------- ignore list (per site, extension storage) ----------
   const IGN_KEY = 'qa-ignore:' + location.host;
@@ -479,13 +471,8 @@
       });
     }
 
-    // Webflow: empty CMS lists, classes nothing styles, staging canonical, share image
+    // Webflow: empty CMS lists, staging canonical, share image
     document.querySelectorAll('.w-dyn-empty').forEach(e => { if (!mine(e) && vis(e)) add('webflow', 'warn', e.closest('.w-dyn-list') || e, `Empty list: "${short(text(e) || 'no items', 30)}"`, 'CMS 0', 'cms-empty'); });
-    if (WF && cssClasses) {
-      const firstUse = new Map();
-      all.forEach(el => el.classList.forEach(c => { if (!/^(w-|w--)/.test(c) && !cssClasses.has(c)) { const f = firstUse.get(c); f ? f.n++ : firstUse.set(c, { el, n: 1 }); } }));
-      [...firstUse].slice(0, 60).forEach(([c, f]) => add('webflow', 'warn', f.el, `.${c} has no styles${f.n > 1 ? ` · used ${f.n}×` : ''}`, '.' + short(c, 18), 'class-unstyled'));
-    }
     const canon = (document.querySelector('link[rel="canonical"]') || {}).href || '', ogUrl = (document.querySelector('meta[property="og:url"]') || {}).content || '';
     if (!/\.webflow\.io$/.test(location.hostname)) for (const [k, u] of [['canonical', canon], ['og:url', ogUrl]]) if (/\.webflow\.io/i.test(u)) add('webflow', 'error', null, `${k} → ${short(u.replace(/^https?:\/\//, ''), 44)}`, null, 'canonical-staging');
     if (!document.querySelector('meta[property="og:image"][content]:not([content=""]), meta[name="twitter:image"][content]:not([content=""])')) add('page', 'warn', null, 'No og:image — shared links show no picture.', null, 'og-image');
@@ -579,7 +566,13 @@
     if (fired.length && !hasLink(/cookie/i)) add('legal', 'warn', null, `Trackers run (${fired.join(', ')}) but nothing links to a cookie policy`, null, 'legal-missing');
     if ((/^de/i.test(document.documentElement.lang) || /\.(de|at)$/.test(location.hostname)) && !hasLink(/impressum|imprint/i)) add('legal', 'warn', null, 'No link to an Impressum (required in Germany and Austria)', null, 'legal-missing');
     // personal data in URLs: GET forms with personal fields, query strings with emails or tokens
-    const PII_Q = /[?&](e-?mail|email_address|token|access_token|auth|password|passwd|pwd|phone|tel|ssn|session_?id|api_?key)=[^&]|[?&][^=&]+=[^&]*(@|%40)[^&]*\./i;
+    const PII_Q = { test: q => { let p; try { p = new URLSearchParams(q); } catch (e) { return false; } // not "@" anywhere: tiktok.com/@name and swiper@14 are fine
+      for (const [k, v] of p) {
+        if (/^[^@\s/:?#]+@[^@\s/:?#]+\.[a-z]{2,}$/i.test(v.trim())) return true; // the value is an email address
+        if (/^(e-?mail|email_?address|password|passwd|pwd|phone|tel|ssn)$/i.test(k) && v.trim()) return true;
+        if (/^(token|access_?token|auth|auth_?token|session_?id|api_?key|secret)$/i.test(k) && v.length >= 8) return true;
+      }
+      return false; } };
     document.querySelectorAll('form').forEach(f => {
       if (mine(f) || (f.getAttribute('method') || 'get').toLowerCase() !== 'get' || (f.closest('.w-form') && !f.getAttribute('action'))) return; // Webflow forms post via AJAX
       const pii = f.querySelector('input[type="email"], input[type="password"], input[type="tel"], input[name*="mail" i], input[name*="phone" i]');
@@ -648,6 +641,7 @@
     const fams = new Map();
     fontFaces.forEach(f => { if (!fams.has(f.family)) fams.set(f.family, []); fams.get(f.family).push(f); });
     fams.forEach((faces, fam) => {
+      if (/icon|awesome|glyph|material symbols/i.test(fam)) return; // icon fonts (webflow-icons, Font Awesome…) use block on purpose: no letters flashing instead of icons
       if (faces.some(f => /\.(ttf|otf)\b/i.test(f.src) && !/woff2/i.test(f.src))) add('performance', 'warn', null, `"${short(fam, 30)}" is served as TTF/OTF, not WOFF2`, null, 'font-format');
       if (faces.some(f => !/swap|optional|fallback/.test(f.display))) add('performance', 'warn', null, `"${short(fam, 30)}" has font-display: ${faces.find(f => !/swap|optional|fallback/.test(f.display)).display}`, null, 'font-display');
     });
