@@ -2,115 +2,214 @@
 
 # QA Overlay
 
-**A Chrome extension that audits any page in one click — and shows every problem right on the page.**
+**Pre-launch QA for any website in one click: accessibility, SEO, performance and Webflow checks, shown right on the page.**
 
-Full WCAG 2.2 A/AA check (axe-core), quality checks built for Webflow sites, keyboard and screen-reader views, breakpoint and whole-site audits, and a report you can hand to a client.
+Full WCAG 2.2 A/AA (axe-core) · real keyboard test · Webflow hygiene · breakpoints · whole-site audit · client-ready report
 
-<img src="docs/overlay.png" alt="QA Overlay panel next to a page with problems outlined in red and amber" width="100%">
+<img src="docs/img/hero.png" alt="QA Overlay panel on a landing page, problems outlined on the page" width="100%">
 
 </div>
 
+---
+
+## Contents
+
+[Install](#install) · [How it works](#how-it-works) · [Fix one problem](#fix-one-problem-at-a-time) · [Inspect](#inspect-any-element) · [Checks](#checks-that-need-a-click) · [Simulate](#simulate-users-settings) · [Page tab](#page-tab) · [Reports](#reports-and-tickets) · [Everything it catches](#everything-it-catches) · [Keyboard shortcuts](#keyboard-shortcuts) · [Permissions](#permissions) · [Limits](#limits)
+
 ## Install
 
-1. Download this repo (or `dist/qa-overlay-extension.zip` and unzip it).
-2. Open `chrome://extensions`, turn on **Developer mode** (top right).
+1. Download this repo, or just `dist/qa-overlay-extension.zip` and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. **Load unpacked** → pick the `extension` folder.
 4. Pin it: puzzle icon → pin **QA Overlay**.
-5. On any page: click the icon or press **Alt+Shift+Q**. Same again, or Esc, to close.
+5. On any page: click the icon or press **Alt+Shift+Q**. Click again, or press Esc, to close.
 
 Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an update, press ↻ on the extension card.
 
-## What you get
+## How it works
 
-**What to fix first.** Every problem type lands in one of three groups: **Blockers** (breaks something for real users or search — fix before launch), **Should fix**, and **Polish** (design consistency, Webflow hygiene, leftovers). *Overview* lists the top ones and the status of every check.
+Open the overlay and the page is scanned straight away. Every problem lands in one of three groups:
 
-**One problem at a time.** Open a type to see why it matters, how to fix it, **where to fix it in Webflow**, the WCAG reference, and every place it occurs. Hover a place and the page dims around that element; click to scroll to it. Copy the selector, copy the whole issue for a ticket, or ignore it on this site.
+| Group | Means | Examples |
+|---|---|---|
+| 🔴 **Blockers** | Breaks something for real users or search. Fix before launch | Low contrast, image without alt, field without a label, canonical pointing to `.webflow.io` |
+| 🟠 **Should fix** | Real problems, but the site still works | Skipped heading level, animation ignores reduced motion, a slow LCP |
+| ⚪ **Polish** | Consistency and hygiene | One-off font sizes, `div-block-12` class names, an old © year |
 
-**Inspect.** Press the crosshair (or `I`) and point at the page: each element shows its problems; click to open them.
+<table>
+<tr>
+<td width="50%"><img src="docs/img/overview.png" alt="Overview tab: Fix first list and check status"></td>
+<td><b>Overview</b> shows what to fix first and the status of every check, with <i>Run all</i>.<br><br><b>Issues</b> lists every problem type grouped by priority, with search (<code>/</code>) and a priority filter.<br><br>The page stays clean: nothing is drawn on the site until you open an issue or turn on <b>On page</b> (top screenshot) to outline everything.</td>
+</tr>
+</table>
 
-**A quiet page.** Nothing is drawn on the site until you ask: the open issue type is outlined, or everything with *On page*.
+## Fix one problem at a time
 
-**Keyboard.** `J`/`K` or arrows move through rows, `Enter` opens, `Esc` or `←` goes back, `/` searches, `I` inspects. The panel moves to either side (⇆), collapses to a bar with the counts, and follows the system light/dark setting.
+Open a problem type to see **why it matters**, **how to fix it**, **where to fix it in Webflow**, the WCAG reference, and every place it occurs. Hover a place and the page dims around that element; click it to scroll there.
+
+<img src="docs/img/detail.png" alt="Issue detail: low colour contrast, how to fix, in Webflow, places; the page dimmed around the hovered element" width="100%">
+
+- **Copy** puts the whole issue (fix, Webflow steps, every selector) on the clipboard for a ticket.
+- **Copy selector** next to each place.
+- **Ignore** one place (⊘) or the whole type on this site. Counts and score update; the ignore list sits at the bottom of Issues, with *Restore*.
+
+## Inspect any element
+
+Press the crosshair or `I`, then point at the page: each element shows its problems. Click to open them.
+
+<img src="docs/img/inspector.png" alt="Inspector: hovering the H1 shows 'One-off font size — click for details'" width="100%">
+
+## Checks that need a click
+
+Some checks interact with the page, so they run when you ask. They live on the **Checks** tab.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/checks.png" alt="Checks tab with Keyboard, Menus & modals, Links, Forms, SEO files, Breakpoints"></td>
+<td>
+
+| Check | What it does |
+|---|---|
+| **Keyboard** | Real Tab presses through the DevTools protocol, so `:focus-visible` styles count. Finds missing focus styles, focus on invisible elements, positive tabindex, a broken skip link, Tab order that doesn't follow the layout |
+| **Menus & modals** | Opens each one: does focus move in, does Esc close it, does focus come back, is `aria-expanded` right |
+| **Links** | Every link: 404s, redirects, dead external domains |
+| **Forms** | Sends each form empty and with a wrong email (sending is always blocked): does it stop, is the error announced |
+| **SEO files** | hreflang, robots.txt, every sitemap URL, the 404 page |
+| **Breakpoints** | Scans at 1440 / 991 / 767 / 479 and lists content that disappears at some widths |
+
+</td>
+</tr>
+</table>
+
+After the keyboard test, **Show Tab order on the page** numbers every stop:
+
+<img src="docs/img/keyboard.png" alt="Tab order numbers on the page next to the Keyboard check result" width="100%">
+
+## Simulate users' settings
+
+Turn a setting on and the page is rescanned under it. All of it applies to **this tab only**.
+
+| Setting | Use it to find |
+|---|---|
+| **Reduced motion** | CSS and script animations (GSAP, Interactions, marquees) that keep moving |
+| **Dark mode** | Unreadable text and invisible logos under `prefers-color-scheme: dark` |
+| **Forced colors** | Missing icons, borders and focus in Windows high contrast |
+| **Print** | Roughly what a PDF or printout looks like |
+| **Zoom 400% / Large text / Text spacing** | Cut-off text and broken layouts (WCAG reflow and resize) |
+| **Vision** | Protanopia, deuteranopia, tritanopia, blur |
+
+<img src="docs/img/motion.png" alt="Reduced motion on: the logo marquee is outlined as 'Animation ignores reduced motion'" width="100%">
+
+Reduced motion, dark mode, forced colors, print and Large text **stay on through reloads** in this tab until you turn them off or close the overlay, because many scripts read them only at page load. Chrome shows its "debugging" bar while they're on.
+
+## Page tab
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/page.png" alt="Page tab: SEO rows for title, description, indexing, canonical, social image, language, H1"></td>
+<td>
+
+- **SEO**: title and description length, a forgotten `noindex`, canonical, social image, language, H1
+- **Performance**: requests, weight, heaviest images
+- **Core Web Vitals of this visit**, with the LCP element and what shifted
+- **Share preview**: how Slack, LinkedIn and Telegram show the link
+- **Detected stack**: Webflow, GSAP, Finsweet, Lumos, Client-First, GTM…
+- **Heading outline**
+- **Screen reader view**: landmarks, headings, links, fields and images in the order a screen reader announces them
+
+</td>
+</tr>
+</table>
+
+## Reports and tickets
+
+- **Export**: a standalone HTML report (score, screenshot, every issue with its fix, page audit, keyboard and breakpoint results) with a *Save as PDF* button. Hand it to a client.
+- **Copy report**: the same as Markdown, for a ticket or an AI assistant.
+- **Whole site** (Checks tab): audits every page from the sitemap and builds one report: duplicate titles and descriptions, one share image on every page, orphan pages, http → https and www redirects, soft 404.
+- **Compared with last run**: "51 → 54 · 3 new" under the counts, per page and per site.
+
+**Rescan vs Reload & scan.** *Rescan* checks the page as it is now; open menus, modals and form state stay. *Reload & scan* reloads and checks the fresh page. Use it after publishing, for accurate LCP and layout shift, and to catch console errors from the first byte. Shift-click bypasses the cache.
+
+## Panel
+
+<img src="docs/img/collapsed.png" alt="Collapsed panel: a bar with blocker, should-fix and polish counts" width="100%">
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/dark.png" alt="Panel in dark theme"></td>
+<td>
+
+- Collapses to a bar with the counts (−)
+- Docks left or right (⇆)
+- Follows the system light/dark setting
+- On phones it starts collapsed
+- `data-qa-ignore` on any element excludes it from every check
+
+</td>
+</tr>
+</table>
+
+## Everything it catches
 
 | Category | Catches |
 |---|---|
 | WCAG A/AA | The full axe-core rule set: contrast, names, labels, ARIA, lists, landmarks, target size… |
 | Headings | Outline, no/extra H1, skipped levels, empty headings |
 | Images | Missing alt, files far bigger than displayed, no width/height (layout shift), big files without srcset |
-| Links & buttons | No accessible name, `href="#"`, links to `.webflow.io` from the live site, same text → different pages, **broken links (404), redirects, dead external domains** |
-| Forms | Placeholder-only fields, default "Email Form" name and messages, no reCAPTCHA / Turnstile / honeypot, Webflow success/error messages that aren't announced, field text under 16 px on phones (iOS zoom) |
+| Links & buttons | No accessible name, `href="#"`, links to `.webflow.io` from the live site, same text → different pages, broken links (404), redirects, dead external domains |
+| Forms | Placeholder-only fields, default "Email Form" name and messages, no reCAPTCHA / Turnstile / honeypot, success/error messages that aren't announced, field text under 16 px on phones (iOS zoom) |
 | Layout | Cut-off text, text spilling out, overlapping elements, tiny tap targets |
-| Keyboard | No visible focus (tested with real Tab presses, so :focus-visible styles count), focus on invisible elements, positive tabindex, missing or broken skip link, **Tab order that doesn't follow the layout** (CSS order, row-reverse, grid placement, absolute), **menus & modals** (focus moves in, Esc closes, focus returns, aria-expanded) |
-| Motion | CSS and script animations (GSAP, Interactions, marquees) that keep moving with reduced motion on, autoplay video with no pause |
-| Performance | **Slow LCP, layout shifts** — with the actual elements; a lazy-loaded LCP image, TTF/OTF fonts, no font-display: swap, too many font files, blocking scripts in head, jQuery twice, YouTube / Vimeo players loaded with the page |
+| Keyboard | No visible focus, focus on invisible elements, positive tabindex, missing or broken skip link, Tab order that doesn't follow the layout, menus & modals |
+| Motion | Animations that keep moving with reduced motion on, autoplay video with no pause |
+| Performance | Slow LCP and layout shifts with the actual elements, a lazy-loaded LCP image, TTF/OTF fonts, no `font-display: swap`, too many font files, blocking scripts in head, jQuery twice, video players loaded with the page |
 | Overflow & reflow | The exact element causing sideways scroll |
 | Leftover content | Webflow default copy, Lorem ipsum, an old © year |
-| Webflow | Empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, classes nothing styles, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
+| Webflow | Empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, unused classes, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
 | Design consistency | One-off font sizes, near-identical colours (#333 vs #343434) |
-| Console & network | Failed requests, http:// on https, **JS and console errors from the first byte** (Reload & scan) |
-| Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading while the cookie banner is still open; trackers with no banner at all; two GTM containers, page_view sent twice |
-| Page & SEO | lang, title, description, og:image, favicon & webclip, JSON-LD that doesn't parse, duplicate ids, **hreflang, robots.txt, sitemap URLs, soft 404, Webflow's default 404 text, style guide / `-copy` pages in the sitemap, slash duplicates** |
+| Console & network | Failed requests, http:// on https, JS and console errors from the first byte (Reload & scan) |
+| Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading before the cookie banner is answered; trackers with no banner; two GTM containers; page_view sent twice. Check in a private window |
+| Page & SEO | lang, title, description, og:image, favicon & webclip, broken JSON-LD, duplicate ids, hreflang, robots.txt, sitemap URLs, soft 404, Webflow's default 404 text, style guide / `-copy` pages in the sitemap, slash duplicates |
 
-**Tabs**
+**Built to avoid false alarms:** contrast isn't guessed over images, gradients or video; overlap ignores intentional layers (absolute/fixed/sticky, transforms) and clipped content; overflow is reported only when the page really scrolls sideways, and only the culprit; Webflow tabs, sliders, lightboxes and dropdowns aren't reported as dead links.
 
-- **Overview** — the counts, what to fix first, every check with its status and a *Run all*.
-- **Issues** — every problem type, grouped by priority, with search and filters.
-- **Checks**
-  - **Keyboard** — real Tab presses; numbers the Tab order on the page. **Menus & modals** opens each one and checks it.
-  - **Links** — checks every link on the page.
-  - **Forms** — tries to send each form empty and with a wrong email (sending is always blocked): does it stop, is the error announced, are required fields marked.
-  - **SEO files** — hreflang (codes, self-reference, return links), robots.txt (is this page blocked, Sitemap line), every sitemap URL (404, redirect, other domain).
-  - **Breakpoints** — scans at 1440 / 991 / 767 / 479 and lists content that disappears at some widths; click a width to open it.
-  - **Simulate** — Zoom 400%, Large text, Text spacing, reduced motion, dark mode, Windows forced colors, print, and colour-blindness / blur.
-  - **Screen reader view** — the page as a screen reader announces it: landmarks, headings, links, buttons, fields, images, in order.
-  - **Whole site** — audits every page from the sitemap and builds one site report: duplicate titles and descriptions, one share image on every page, pages nothing links to, http → https and www redirects, soft 404.
-- **Page** — SEO (title/description length, a forgotten `noindex`, canonical, H1), requests, weight, heaviest images, detected libraries (Webflow, GSAP, Finsweet, Lumos, Client-First, GTM…), **Core Web Vitals of this visit** with the LCP element and what shifted, **share preview** as Slack, LinkedIn and Telegram would show the link, heading outline.
+## Keyboard shortcuts
 
-**Rescan vs Reload & scan** — *Rescan* checks the page as it is now (open menus, modals and form state stay, like axe DevTools). *Reload & scan* reloads and scans the fresh page: use it after publishing and for accurate LCP / layout shift. Shift-click bypasses the cache. If Chrome drops the tab access on reload, the icon shows ↻ — one click finishes the scan. *Reload & scan* also records console errors from the first byte (Chrome shows its debugging bar for a moment).
-
-**Cookie consent** — check it in a private window: trackers that load before you answer the banner show up under Tracking & cookies.
-
-**Ignore list** — ignore one place (⊘ next to it) or a whole type (*Ignore* in its header) on this site; counts and score update. The list sits at the bottom of Issues, with *Restore*.
-
-**Compared with last run** — "21 → 20 · 1 fixed" under the score, per page and per site.
-
-**Export** — a standalone HTML report (score, screenshot, every issue with its fix, page audit, keyboard and breakpoint results) with a *Save as PDF* button. **Copy report** puts the same as Markdown on the clipboard for a ticket or an AI assistant.
-
-Everything that changes the page — zoom, large text, user settings, vision, spacing — applies to **this tab only** and is undone when you close the overlay or leave the page.
-
-## Built to avoid false alarms
-
-- Contrast isn't guessed over images, gradients, video or overlay layers.
-- Overlap ignores intentional layers (absolute/fixed/sticky, transforms), collapsed `<details>` and clipped content.
-- Overflow is reported only when the page really scrolls sideways, and only the culprit.
-- Webflow tabs, sliders, lightboxes and dropdowns aren't reported as dead links; the modal test never clicks real navigation.
-- `data-qa-ignore` on any element excludes it.
+| Key | Action |
+|---|---|
+| `Alt+Shift+Q` | Open / close the overlay |
+| `J` / `K` or `↓` / `↑` | Move through rows |
+| `Enter` | Open |
+| `Esc` or `←` | Back |
+| `/` | Search issues |
+| `I` | Inspect |
 
 ## Permissions
 
 | Permission | Why |
 |---|---|
-| `activeTab`, `scripting` | Run on the tab you click, only when you click |
+| `activeTab`, `scripting` | Runs on the tab you click, only when you click |
 | `debugger` | Per-tab Large text and user-setting emulation, real Tab presses, console errors during Reload & scan. Chrome shows a "debugging" bar meanwhile |
-| `storage` | Last-run comparison, ignore list |
-| optional host access | Whole-site audit asks for access to that one site (and its http / www spellings) when you start it |
+| `storage` | Last-run comparison, ignore list, settings that survive a reload |
+| optional host access | Whole-site audit asks for access to that one site when you start it |
 
 Nothing is sent anywhere.
 
 ## Limits
 
-- Automated checks find part of the WCAG problems. Do a keyboard and screen-reader pass before launch.
-- Many scripts read reduced motion only at load: turn it on, then *Reload & scan* (settings survive the reload). Scroll-driven animations only move when you scroll — check those by hand.
+- Automated checks find only part of the WCAG problems. Do a keyboard and screen-reader pass before launch.
+- Scroll-driven animations only move when you scroll. Check those by hand.
 - External links are checked for "does the domain answer", not for exact status codes.
-- Chrome pages (`chrome://`, Web Store) can't be audited by any extension.
+- Chrome pages (`chrome://`, the Web Store) can't be audited by any extension.
 
 ## Development
 
 ```bash
-node build.mjs   # zips extension/ into dist/qa-overlay-extension.zip
+node build.mjs                                   # zips extension/ into dist/qa-overlay-extension.zip
+npm i playwright && npx playwright install chromium
+node docs/shots.mjs                              # retakes the README screenshots from docs/demo/
 ```
 
-`extension/overlay.js` is the whole audit and panel, `background.js` the per-tab tools, `report.html/js` the site audit. `test/fixture.html` holds planted issues and traps.
+`extension/overlay.js` is the whole audit and panel, `background.js` the per-tab tools, `report.html/js` the site audit. `test/fixture.html` holds planted issues and traps; `docs/demo/` is the landing page used for screenshots.
 
 ## License
 

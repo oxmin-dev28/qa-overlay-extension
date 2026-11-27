@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- Demo landing for README screenshots (docs/shots.mjs). Problems are planted on purpose. -->
+<html data-wf-site="demo" data-wf-page="home">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldnote — notes your team actually reads</title>
+<link rel="canonical" href="https://fieldnote-demo.webflow.io/">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;color:#14161a;background:#fbfaf7}
+  a{color:inherit}
+  .container{max-width:1120px;margin:0 auto;padding:0 32px}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:72px}
+  .logo{font-weight:700;font-size:20px;letter-spacing:-.02em;display:flex;gap:10px;align-items:center;text-decoration:none}
+  .logo i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#ff7a45,#ffb347);display:inline-block}
+  .links{display:flex;gap:28px;font-size:15px}
+  .links a{text-decoration:none;color:#3b3f47}
+  .menu{width:40px;height:40px;border:1px solid #e3e0d8;border-radius:10px;background:#fff;display:grid;place-items:center}
+  .btn{display:inline-block;padding:12px 20px;border-radius:10px;background:#14161a;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+  .btn.ghost{background:transparent;color:#14161a;border:1px solid #d8d4ca}
+  .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;padding:56px 0 72px}
+  .eyebrow{display:inline-block;font-size:13px;font-weight:600;color:#c0531f;background:#ffeadf;padding:5px 10px;border-radius:99px}
+  h1{font-size:56px;line-height:1.05;letter-spacing:-.035em;margin:18px 0 18px}
+  .sub{font-size:19px;color:#a9a9a9;max-width:30em;margin:0 0 28px}
+  .cta{display:flex;gap:12px}
+  .shot{border-radius:18px;box-shadow:0 30px 60px -20px rgba(20,22,26,.25);width:100%;height:auto;display:block}
+  .logos{display:flex;justify-content:space-between;align-items:center;padding:28px 0;border-top:1px solid #ece8df;border-bottom:1px solid #ece8df;color:#9a968d;font-weight:700;font-size:20px;letter-spacing:-.01em}
+  .marquee{overflow:hidden;white-space:nowrap}
+  .marquee span{display:inline-block;animation:slide 18s linear infinite;padding-right:64px}
+  @keyframes slide{to{transform:translateX(-100%)}}
+  .features{padding:80px 0}
+  .features h2{font-size:38px;letter-spacing:-.03em;margin:0 0 40px;max-width:16em}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:#fff;border:1px solid #ece8df;border-radius:16px;padding:24px}
+  .card h4{margin:14px 0 6px;font-size:18px}
+  .card p{margin:0;color:#5b5f68;font-size:15px}
+  .ic{width:40px;height:40px;border-radius:10px;background:#f3efe6;display:grid;place-items:center}
+  .div-block-12{display:flex;gap:6px;margin-top:14px}
+  .tag{font-size:12px;color:#c9c9c9;border:1px solid #f0eee8;border-radius:6px;padding:2px 6px}
+  .quote{background:#14161a;color:#f2f0ea;border-radius:24px;padding:56px;display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:center}
+  .quote blockquote{margin:0;font-size:26px;line-height:1.35;letter-spacing:-.015em}
+  .quote small{display:block;margin-top:16px;color:#5f636b;font-size:15px}
+  .avatar{width:96px;height:96px;border-radius:50%}
+  .signup{padding:80px 0;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+  .signup h3{font-size:34px;letter-spacing:-.03em;margin:0 0 10px}
+  .signup p{color:#5b5f68;margin:0}
+  form{display:flex;gap:10px}
+  input{flex:1;padding:13px 14px;border:1px solid #d8d4ca;border-radius:10px;font:inherit;font-size:14px;background:#fff}
+  footer{border-top:1px solid #ece8df;padding:28px 0;color:#77736a;font-size:14px}
+  footer .container{display:flex;justify-content:space-between;align-items:center}
+  .social{display:flex;gap:6px}
+  .social a{width:18px;height:18px;border-radius:4px;background:#d8d4ca;display:block}
+</style>
+</head>
+<body>
+<header class="container nav">
+  <a class="logo" href="/"><i></i>Fieldnote</a>
+  <nav class="links"><a href="#features">Product</a><a href="#">Pricing</a><a href="https://fieldnote-demo.webflow.io/blog">Blog</a><a href="#">Changelog</a></nav>
+  <div style="display:flex;gap:10px;align-items:center"><a class="btn ghost" href="#">Log in</a><button class="menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 5h14M2 9h14M2 13h14" stroke="#14161a" stroke-width="1.6"/></svg></button></div>
+</header>
+
+<main>
+<section class="container hero">
+  <div>
+    <span class="eyebrow">New · Weekly digests</span>
+    <h1>Notes your team actually reads</h1>
+    <p class="sub">Fieldnote turns meeting notes, decisions and docs into one short weekly page — so nobody has to dig through threads again.</p>
+    <div class="cta"><a class="btn" href="#signup">Start free</a><a class="btn ghost" href="#">Learn more</a></div>
+  </div>
+  <img class="shot" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='1700' viewBox='0 0 600 425'%3E%3Crect width='600' height='425' rx='18' fill='%23fff'/%3E%3Crect width='600' height='44' rx='18' fill='%23f3efe6'/%3E%3Ccircle cx='24' cy='22' r='6' fill='%23ff7a45'/%3E%3Ccircle cx='44' cy='22' r='6' fill='%23ffb347'/%3E%3Ccircle cx='64' cy='22' r='6' fill='%23d8d4ca'/%3E%3Crect x='24' y='72' width='140' height='330' rx='10' fill='%23f7f5f0'/%3E%3Crect x='40' y='92' width='96' height='10' rx='5' fill='%23d8d4ca'/%3E%3Crect x='40' y='116' width='76' height='10' rx='5' fill='%23e8e4da'/%3E%3Crect x='40' y='140' width='86' height='10' rx='5' fill='%23e8e4da'/%3E%3Crect x='188' y='72' width='388' height='26' rx='6' fill='%2314161a'/%3E%3Crect x='188' y='116' width='300' height='12' rx='6' fill='%23e8e4da'/%3E%3Crect x='188' y='140' width='340' height='12' rx='6' fill='%23e8e4da'/%3E%3Crect x='188' y='176' width='182' height='120' rx='12' fill='%23ffeadf'/%3E%3Crect x='394' y='176' width='182' height='120' rx='12' fill='%23eef3ff'/%3E%3Crect x='188' y='316' width='388' height='12' rx='6' fill='%23e8e4da'/%3E%3Crect x='188' y='340' width='260' height='12' rx='6' fill='%23e8e4da'/%3E%3C/svg%3E">
+</section>
+
+<div class="container logos marquee"><span>Northwind · Lumen · Atlas&nbsp;Labs · Orbital · Kestrel · Paperplane · Vanta&nbsp;Co</span><span>Northwind · Lumen · Atlas&nbsp;Labs · Orbital · Kestrel · Paperplane · Vanta&nbsp;Co</span></div>
+
+<section id="features" class="container features">
+  <h2>Everything important, nothing you have to chase</h2>
+  <div class="grid">
+    <div class="card"><div class="ic">✦</div><h4>Weekly digest</h4><p>One page every Friday with the decisions that matter.</p><div class="div-block-12"><span class="tag">Auto</span><span class="tag">Email</span></div></div>
+    <div class="card"><div class="ic">⌘</div><h4>Search that remembers</h4><p>Find why something was decided, not only where.</p><div class="div-block-12"><span class="tag">AI</span></div></div>
+    <div class="card"><div class="ic">↻</div><h4>Works with your tools</h4><p>This is some text inside of a div block.</p><div class="div-block-12"><span class="tag">Slack</span><span class="tag">Notion</span></div></div>
+  </div>
+</section>
+
+<section class="container">
+  <div class="quote">
+    <img class="avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Crect width='96' height='96' fill='%23ffb347'/%3E%3Ccircle cx='48' cy='38' r='16' fill='%23fff8ee'/%3E%3Crect x='20' y='60' width='56' height='40' rx='28' fill='%23fff8ee'/%3E%3C/svg%3E">
+    <div><blockquote>“We stopped writing status updates. Fieldnote writes them for us, and people actually read them.”</blockquote><small>Maya Chen, Head of Ops at Northwind</small></div>
+  </div>
+</section>
+
+<section id="signup" class="container signup">
+  <div><h3>Get the first digest free</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p></div>
+  <form name="email-form" data-name="Email Form" onsubmit="return false"><input type="email" placeholder="you@company.com"><button class="btn" type="submit">Join</button></form>
+</section>
+</main>
+
+<footer><div class="container"><span>© 2023 Fieldnote Inc.</span><div class="social"><a href="#"></a><a href="#"></a><a href="#"></a></div></div></footer>
+</body>
+</html>
