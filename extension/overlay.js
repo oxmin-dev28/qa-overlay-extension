@@ -13,6 +13,9 @@
   let motionTest = false; // true while Tests → Reduced motion is on: scan() then lists animations that keep running
   const host = document.createElement('div'); // created first: the checks use it to skip the overlay's own nodes
   host.id = ID;
+  // smooth-scroll libraries (Lenis, Locomotive) hijack wheel/touch on window: keep the panel's own scroll to itself
+  host.setAttribute('data-lenis-prevent', '');
+  ['wheel', 'touchmove'].forEach(t => host.addEventListener(t, e => e.stopPropagation(), { passive: true }));
 
   // ---------- helpers ----------
   const vis = el => {
@@ -254,6 +257,7 @@
 
   const WF = document.documentElement.hasAttribute('data-wf-site');
   const STAGING = /\.webflow\.io$/.test(location.hostname);
+  const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])$|\.local$/.test(location.hostname); // dev server: headers, CDN, sitemap host are prod's job
   const T0 = performance.now(); // requests after this are the overlay's own tests, not the page's
   let pageLogs = null, design = null; // console errors from Reload & scan (null = not captured) · type scale stats
   // @font-face rules (format, font-display) for the font checks. Webflow CSS sits on its CDN (cross-origin, so cssRules throws):
@@ -546,6 +550,7 @@
       if (!mine(e)) add('errors', /^(SCRIPT|IFRAME|LINK|FORM)$/.test(e.tagName) ? 'error' : 'warn', e.tagName === 'LINK' || e.tagName === 'SCRIPT' ? null : e, `${e.tagName.toLowerCase()} → ${short(e.getAttribute('src') || e.getAttribute('href') || e.getAttribute('action'), 60)}`, 'http:', 'mixed-content');
     });
     (pageLogs || []).forEach(l => {
+      if (LOCAL && /cloudflareinsights/.test(l.text + (l.url || ''))) return; // Cloudflare beacon only works on the real domain
       if (l.type === 'net' && [...failed].some(u => l.text.includes(u) || (l.url && failed.has(l.url)))) return;
       add('errors', l.type === 'js' ? 'error' : 'warn', null, short(l.text, 120) + (l.url ? ` · ${short(l.url.replace(location.origin, ''), 50)}` : ''), null, l.type === 'js' ? 'js-error' : l.type === 'net' ? 'net-failed' : 'console-error');
     });
@@ -642,6 +647,7 @@
     const fams = new Map();
     fontFaces.forEach(f => { if (!fams.has(f.family)) fams.set(f.family, []); fams.get(f.family).push(f); });
     fams.forEach((faces, fam) => {
+      faces = faces.filter(f => /url\(/.test(f.src)); if (!faces.length) return; // src: local() only (Next/Capsize metric fallbacks): nothing is downloaded
       if (/icon|awesome|glyph|material symbols/i.test(fam)) return; // icon fonts (webflow-icons, Font Awesome…) use block on purpose: no letters flashing instead of icons
       if (faces.some(f => /\.(ttf|otf)\b/i.test(f.src) && !/woff2/i.test(f.src))) add('performance', 'warn', null, `"${short(fam, 30)}" is served as TTF/OTF, not WOFF2`, null, 'font-format');
       if (faces.some(f => !/swap|optional|fallback/.test(f.display))) add('performance', 'warn', null, `"${short(fam, 30)}" has font-display: ${faces.find(f => !/swap|optional|fallback/.test(f.display)).display}`, null, 'font-display');
@@ -660,7 +666,7 @@
     [...new Set(gtagIds)].forEach(id => { if (gtagIds.filter(x => x === id).length > 1) add('privacy', 'error', null, `gtag.js for ${id} is included ${gtagIds.filter(x => x === id).length}×`, null, 'tracking-dupe'); });
 
     // scripts: blocking in <head>, jQuery twice
-    document.head.querySelectorAll('script[src]').forEach(x => { if (!x.async && !x.defer && x.type !== 'module' && !CMP_SRC.test(x.src) && !/webfont\.js|webflow\.(js|com)/i.test(x.src)) add('performance', 'warn', null, `Blocking script in <head>: ${short(x.src.replace(/^https?:\/\//, ''), 60)}`, null, 'script-blocking'); });
+    document.head.querySelectorAll('script[src]').forEach(x => { if (!x.async && !x.defer && x.type !== 'module' && !x.noModule && !(LOCAL && /\/_next\/|@vite|webpack/.test(x.src)) && !CMP_SRC.test(x.src) && !/webfont\.js|webflow\.(js|com)/i.test(x.src)) add('performance', 'warn', null, `Blocking script in <head>: ${short(x.src.replace(/^https?:\/\//, ''), 60)}`, null, 'script-blocking'); });
     const jq = srcs.filter(u => /jquery(?!.*(ui|migrate|validate|plugin))[\w.-]*\.js/i.test(u));
     if (jq.length > 1) add('performance', 'warn', null, `jQuery included ${jq.length}×: ${jq.map(u => short(u.split('/').pop(), 30)).join(', ')}`, null, 'jquery-dupe');
     // custom code: the same file or inline script twice, debug code left in production
@@ -1517,7 +1523,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   const snapEl = (el, pseudo) => { if (!el || el.nodeType !== 1) return ''; const cs = getComputedStyle(el, pseudo); return FOCUS_PROPS.map(k => cs[k]).join('|'); };
   // focus styles can sit on the element, its ::before/::after, a wrapper up to 3 levels (:focus-within) or the first child
   const snapAround = el => [snapEl(el), snapEl(el, '::before'), snapEl(el, '::after'), snapEl(el.parentElement), snapEl(el.parentElement && el.parentElement.parentElement),
-    snapEl(el.parentElement && el.parentElement.parentElement && el.parentElement.parentElement.parentElement), snapEl(el.firstElementChild)].join('#');
+    snapEl(el.parentElement && el.parentElement.parentElement && el.parentElement.parentElement.parentElement), snapEl(el.firstElementChild),
+    snapEl(el.nextElementSibling), snapEl(el.labels && el.labels[0])].join('#'); // peer-focus-visible: a hidden radio/checkbox styles the span next to it
   let kbd = { issues: [], order: [], ran: false };
   const ringOf = el => { const cs = getComputedStyle(el); return cs.outlineStyle === 'auto' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && (parseColor(cs.outlineColor) || [0, 0, 0, 1])[3] > 0); };
   const visibleNow = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(), docW = document.documentElement.scrollWidth; return r.width >= 2 && r.height >= 2 && !srOnly(el, cs) && effOpacity(el) && r.right + scrollX > 0 && r.left + scrollX < docW && r.bottom + scrollY > 0; };
@@ -1541,7 +1548,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
         if (el === last) { if (++stuck > 150) { toast('Keyboard test stopped inside an iframe with many Tab stops — check the rest by hand'); break; } continue; } // inside an iframe: keep tabbing until focus comes back
         if (seen.has(el)) break; // wrapped around
         stuck = 0; last = el; seen.add(el);
-        const visible = visibleNow(el), name = short(accName(el) || el.tagName.toLowerCase(), 34);
+        // custom radio/checkbox: the real input is hidden, the sibling span or label is what shows (and gets the focus ring)
+        const visible = visibleNow(el) || (/^(radio|checkbox)$/.test(el.type) && [el.nextElementSibling, el.labels && el.labels[0]].some(x => x && visibleNow(x))), name = short(accName(el) || el.tagName.toLowerCase(), 34);
         order.push({ el, ok: visible });
         if (!visible) { out.push({ cat: 'keyboard', sev: 'warn', el, msg: `Tab stop ${order.length} is invisible · "${name}"`, tag: 'tab ' + order.length, kind: 'focus-hidden' }); continue; }
         const cover = coveredBy(el);
@@ -1854,7 +1862,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const out = [], rows = [];
     let h = null;
     try { h = (await fetch(location.href, { cache: 'no-store', credentials: 'same-origin' })).headers; } catch (e) { /* blocked: headers stay unknown */ }
-    if (h) {
+    if (h && LOCAL) rows.push({ k: 'Headers', v: 'not checked on a local dev server — run on the live domain', st: 'ok' });
+    else if (h) {
       const hv = n => h.get(n) || '', check = (k, ok, good, bad, sev = 'warn') => { rows.push({ k, v: ok ? good : bad, st: ok ? 'ok' : 'warn' }); if (!ok) out.push({ cat: 'security', sev, el: null, msg: `${k}: ${bad}`, kind: 'sec-header' }); };
       const hsts = hv('strict-transport-security'), age = +((/max-age=(\d+)/i.exec(hsts) || [])[1] || 0), csp = hv('content-security-policy');
       check('HSTS', location.protocol === 'https:' && age >= 15552000, `max-age ${Math.round(age / 86400)} days`, location.protocol !== 'https:' ? 'the page is on http' : hsts ? `max-age only ${Math.round(age / 86400)} days (6 months or more expected)` : 'missing — the first visit can be downgraded to http');
@@ -2373,7 +2382,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     let foreign = 0;
     locs.forEach(u => { let x; try { x = new URL(u); } catch (e) { return P('sitemap-broken', 'error', `Not a URL: "${short(u, 40)}"`); }
       if (x.host === location.host) own.push(u);
-      else if (STAGING) own.push(location.origin + x.pathname + x.search); // staging lists the live domain: check the path here
+      else if (STAGING || LOCAL) own.push(location.origin + x.pathname + x.search); // staging lists the live domain: check the path here
       else if (++foreign <= 10) P('sitemap-host', 'warn', `${short(u.replace(/^https?:\/\//, ''), 50)}`); });
     if (foreign > 10) P('sitemap-host', 'warn', `…and ${foreign - 10} more on other domains`);
     const urls = [...new Set(own)].slice(0, 500);
