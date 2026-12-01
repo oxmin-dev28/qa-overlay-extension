@@ -6,11 +6,107 @@
 
 Full WCAG 2.2 A/AA (axe-core) · real keyboard test · Webflow hygiene · breakpoints · whole-site audit · client-ready report
 
+![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
+![WCAG 2.2 AA](https://img.shields.io/badge/WCAG-2.2%20A%2FAA-2E7D32)
+![axe-core](https://img.shields.io/badge/engine-axe--core-663399)
+![No tracking](https://img.shields.io/badge/data-stays%20on%20your%20machine-111)
+![License MIT](https://img.shields.io/badge/license-MIT-blue)
+
+**[⬇ Download the zip](dist/qa-overlay-extension.zip)** · [Quick start](#quick-start-60-seconds) · [Use cases](#use-cases) · [Everything it catches](#everything-it-catches)
+
 <img src="docs/img/hero.png" alt="QA Overlay panel on a landing page, problems outlined on the page" width="100%">
 
 </div>
 
 ---
+
+## Why
+
+Lighthouse gives you a score. axe gives you a list. Neither tells you that the canonical still points to `.webflow.io`, that GA fires before the cookie banner, that the menu traps focus, or that the hero text breaks when the client pastes a German headline.
+
+QA Overlay runs **100+ checks in one click**, draws every problem **on the page itself**, explains **how to fix it and where in Webflow**, and exports a report you can hand to a client. No account, no server, nothing leaves your browser.
+
+## Quick start (60 seconds)
+
+```text
+1. Download dist/qa-overlay-extension.zip → unzip
+2. chrome://extensions → Developer mode ON → Load unpacked → pick the folder
+3. Open any site → press Alt+Shift+A (⌥⇧A)
+4. Fix the 🔴 Blockers first → Export → send the report
+```
+
+## Use cases
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🚀 Pre-launch QA for a client site
+Open staging, **Run all** on the Checks tab, then **Whole site** for every page in the sitemap. Fix blockers, **Reload & scan** after publishing, **Export** the HTML/PDF report as proof of done.
+
+</td>
+<td width="50%" valign="top">
+
+### ♿ Accessibility audit (WCAG 2.2, EAA)
+Full axe-core rule set + things axe can't do: real Tab presses, focus hidden behind sticky headers, menus & modals, **Screen reader view** from Chrome's own accessibility tree, **▶ Listen** to the page.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🧩 Webflow handoff hygiene
+Auto-named classes (`div-block-12`), empty CMS bindings, the 100-item cap, Interactions hiding the first screen, `.webflow.io` links and canonical, default "Email Form" messages, the badge. Each issue says **where to click in the Designer**.
+
+</td>
+<td valign="top">
+
+### 🍪 GDPR & legal before go-live
+**Consent** check visits the page as a first-time visitor: GA, Meta Pixel, `_ga` / `_fbp` before the banner is answered. **Launch readiness** lists security headers, every cookie and third-party vendor, copies them as CSV for the cookie policy and DPA.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 📱 Responsive & content stress
+**Breakpoints** scans 1440 / 991 / 767 / 479. **Content stress** pastes 200-char titles, +40% German text, long words and empty CMS images, and shows only what broke. **Zoom 400%** and **Text spacing** for reflow.
+
+</td>
+<td valign="top">
+
+### ⚡ Performance & SEO sanity pass
+LCP element, layout shifts, scripts that block the main thread, unused JS/CSS, heavy images, font loading, title/description, `noindex` left on, hreflang, robots.txt, sitemap, soft 404, share previews for Slack / LinkedIn / Telegram.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🎫 Turning findings into tickets
+**Copy** any issue (fix + Webflow steps + every selector) or **Copy report** as Markdown for Jira, Linear or an AI assistant. **Ignore** false positives per place or per site.
+
+</td>
+<td valign="top">
+
+### 🔁 Regression check after edits
+"51 → 54 · 3 new" under the counts: every run is compared with the last one, per page and per site, so you see what the last publish broke.
+
+</td>
+</tr>
+</table>
+
+## Launch checklist with QA Overlay
+
+| Step | Where | Done when |
+|---|---|---|
+| 1. Scan the home page | Alt+Shift+A | 0 🔴 Blockers |
+| 2. Interactive checks | Checks → **Run all** | Keyboard, Menus, Forms, Links green |
+| 3. User settings | Checks → Simulate | Reduced motion, Dark mode, Zoom 400% clean |
+| 4. Privacy | Checks → **Consent**, **Launch readiness** | No trackers before consent |
+| 5. Every page | Checks → **Whole site** | No duplicate titles, orphan pages, soft 404 |
+| 6. After publishing | **Reload & scan** on the live domain | LCP and console errors clean |
+| 7. Hand off | **Export** → Save as PDF | Report sent to the client |
 
 ## Contents
 
