@@ -8,6 +8,7 @@
     ['ai', 'Tasks for your AI agent', 'Selectors, HTML and the fix for Claude Code or Cursor, one task per problem'],
   ];
   const FREE_PAGES = 10;
+  const BUY_URL = 'https://vladlypystii.com/qa-overlay'; // the page with the Paddle checkout (see docs/LAUNCH.md)
   let pro = { on: false, key: '', email: '', plan: '', checked: 0 };
   const proLoad = EXT && chrome.storage ? chrome.storage.local.get('qa-licence').then(r => { Object.assign(pro, r['qa-licence'] || {}); }, () => {}) : Promise.resolve();
   let upsellOff = {}; // per feature, remembered for 14 days
@@ -31,7 +32,7 @@
       <div class="grp"><div class="gl">${PRO_FEATURES.map(([, t, d]) => `<div class="row1">${I.check}<span class="kt"><span>${esc(t)}</span><small>${esc(d)}</small></span></div>`).join('')}</div></div>
       ${pro.on ? `<div class="acts"><button class="btn" id="pro-off">Remove licence from this browser</button></div>`
       : `<div class="pp"><b>$7 a month or $49 a year</b><small>Free keeps every check, every issue and the Markdown report.</small>
-        <a class="btn pri" href="https://vladlypystii.com/qa-overlay#pro" target="_blank" rel="noopener">Get Pro</a></div>
+        <a class="btn pri" href="${BUY_URL}" target="_blank" rel="noopener">Get Pro</a></div>
         <form class="lic" id="lic"><label for="lic-k">Already have a key?</label><div class="row-b"><input id="lic-k" autocomplete="off" spellcheck="false" placeholder="QAO-XXXX-XXXX-XXXX"><button class="btn" type="submit">Activate</button></div><p class="res" id="lic-r" role="status"></p></form>`}`;
     const f = $('lic');
     if (f) f.onsubmit = async e => { e.preventDefault(); const k = $('lic-k').value; if (!k.trim()) return; $('lic-r').textContent = 'Checking…'; try { await activate(k); toast('Pro is on — thank you!'); paint(true); } catch (err) { $('lic-r').textContent = err.message; } };
