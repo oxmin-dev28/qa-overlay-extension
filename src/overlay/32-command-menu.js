@@ -5,8 +5,8 @@
     const go = (t, label, key) => ({ g: 'Go to', t: label, k: key, run: () => setTab(t) });
     const simOn = { zoom: tools.zoom, big: tools.big, spacing: tools.spacing, motion: media.motion, dark: media.dark, forced: media.forced, print: media.print };
     const sim = (id, label, fn, ext = true) => ({ g: 'Simulate', t: (simOn[id] ? 'Stop: ' : '') + label, ic: I.sim, run: () => { if (blocked()) return; if (ext && !EXT) return toast('Needs the extension'); fn(); } });
+    const SEVN = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' };
     const list = [
-      ...kindsOf(issues).map(k => ({ g: 'Issues', t: k.t, sub: `${catLabel(k.cat)} · ${k.occ.length}`, sev: k.b, run: () => { setTab('issues'); openSub({ type: 'kind', kind: k.kind }); } })),
       { g: 'Actions', t: 'Rescan this page', k: 'R', ic: I.refresh, run: () => $('rescan').click() },
       { g: 'Actions', t: 'Reload and scan fresh', ic: I.refresh, run: () => $('reload').click() },
       { g: 'Actions', t: inspecting ? 'Stop inspecting' : 'Inspect: point at the page', k: 'I', ic: I.target, run: () => setInspect(!inspecting) },
@@ -15,6 +15,7 @@
       { g: 'Actions', t: 'Export client report', ic: I.doc, run: () => exportReport() },
       { g: 'Actions', t: 'Copy tasks for an AI agent', sub: 'Pro', ic: I.spark, run: () => copyAi() },
       { g: 'Actions', t: 'Audit the whole site', ic: I.chev, run: () => $('siterun').click() },
+      ...kindsOf(issues).map(k => ({ g: 'Issues', id: 'k-' + k.kind, t: k.t, sub: `${SEVN[k.b]} · ${catLabel(k.cat)} · ${k.occ.length} place${k.occ.length > 1 ? 's' : ''}`, sev: k.b, run: () => { setTab('issues'); openSub({ type: 'kind', kind: k.kind }); } })),
       { g: 'Checks', t: 'Run all quick checks', ic: I.play, run: () => runAll() },
       ...CHECKS.map(c => ({ g: 'Checks', t: (c.ran() ? 'Run again: ' : 'Run: ') + c.name, sub: checkState(c)[1], ic: I.play, run: () => runCheck(c) })),
       sim('zoom', 'Zoom 400%', toggleZoom), sim('big', 'Large text', toggleBig), sim('spacing', 'Text spacing', toggleSpacing, false),
@@ -30,40 +31,56 @@
       { g: 'Go to', t: 'Keyboard shortcuts', k: '?', ic: I.kbd, run: () => openSub({ type: 'keys' }) },
       { g: 'Panel', t: 'Move panel to the other side', ic: I.dock, run: () => $('dock').click() },
       { g: 'Panel', t: 'Collapse panel', ic: I.min, run: () => $('min').click() },
-      { g: 'Panel', t: 'Close QA Overlay', k: 'Esc', ic: I.x, run: () => destroy() },
+      { g: 'Panel', t: 'Close QA Overlay', ic: I.x, run: () => destroy() },
     ];
     return list;
   }
   function renderCmd() {
     const q = $('cmdk-q').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
-    cmdItems = commands().filter(c => words.every(w => (c.g + ' ' + c.t + ' ' + (c.sub || '')).toLowerCase().includes(w)));
-    if (!q) cmdItems = cmdItems.filter(c => c.g !== 'Issues' || ['blocker', 'fix'].includes(c.sev)).slice(0, 60); // empty query: actions first, no 50-row wall
+    const all = commands();
+    cmdItems = all.filter(c => words.every(w => (c.g + ' ' + c.t + ' ' + (c.sub || '')).toLowerCase().includes(w)));
+    if (!q) { // empty query: actions first, then the 5 most urgent issues and a way to the rest — no 26-row wall
+      const iss = cmdItems.filter(c => c.g === 'Issues');
+      cmdItems = cmdItems.filter(c => c.g !== 'Issues' || iss.indexOf(c) < 5);
+      if (iss.length > 5) cmdItems.splice(cmdItems.indexOf(iss[4]) + 1, 0, { g: 'Issues', id: 'all-issues', t: `All ${iss.length} issues`, ic: I.chev, run: () => setTab('issues') });
+    }
     const l = $('cmdk-l'); l.replaceChildren();
-    if (!cmdItems.length) { l.innerHTML = '<p class="none">No command or issue matches</p>'; $('cmdk-q').removeAttribute('aria-activedescendant'); return; }
+    $('cmdk-n').textContent = q ? `${cmdItems.length} result${cmdItems.length === 1 ? '' : 's'}` : '';
+    if (!cmdItems.length) { l.innerHTML = '<p class="none" role="presentation">No command or issue matches</p>'; $('cmdk-q').removeAttribute('aria-activedescendant'); return; }
     cmdSel = Math.min(cmdSel, cmdItems.length - 1);
-    let g = '';
+    let g = '', grp = null;
     cmdItems.forEach((c, i) => {
-      if (c.g !== g) { g = c.g; const h = document.createElement('div'); h.className = 'cg'; h.setAttribute('role', 'presentation'); h.textContent = g; l.append(h); }
-      const o = document.createElement('div'); o.id = 'cmd-' + i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(i === cmdSel));
-      o.innerHTML = `${c.sev ? SEV[c.sev] : c.ic || I.chev}<span class="kt"><span></span>${c.sub ? '<small></small>' : ''}</span>${c.k ? `<kbd>${esc(c.k)}</kbd>` : ''}`;
+      if (c.g !== g) {
+        g = c.g; grp = document.createElement('div'); grp.setAttribute('role', 'group');
+        const h = document.createElement('div'); h.className = 'cg'; h.id = 'cg-' + g.replace(/\W/g, ''); h.textContent = g; grp.setAttribute('aria-labelledby', h.id); grp.append(h); l.append(grp);
+      }
+      const o = document.createElement('div'); o.id = 'cmd-' + (c.id || (c.g + '-' + c.t).replace(/[^\w-]/g, '_')); o.dataset.i = i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(i === cmdSel));
+      o.innerHTML = `${c.sev ? SEV[c.sev] : c.ic || I.chev}<span class="kt"><span></span>${c.sub ? '<small></small>' : ''}</span>${c.k ? `<kbd aria-hidden="true">${esc(c.k)}</kbd>` : ''}`;
       o.querySelector('.kt span').textContent = c.t; if (c.sub) o.querySelector('small').textContent = c.sub;
       o.onpointermove = () => { if (cmdSel !== i) { cmdSel = i; markCmd(); } };
       o.onclick = () => runCmd(i);
-      l.append(o);
+      grp.append(o);
     });
     markCmd();
   }
   function markCmd() {
-    $('cmdk-l').querySelectorAll('[role=option]').forEach(o => o.setAttribute('aria-selected', String(o.id === 'cmd-' + cmdSel)));
-    const cur = $('cmd-' + cmdSel); if (cur) { $('cmdk-q').setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({ block: 'nearest' }); }
+    let cur = null; $('cmdk-l').querySelectorAll('[role=option]').forEach(o => { const on = +o.dataset.i === cmdSel; o.setAttribute('aria-selected', String(on)); if (on) cur = o; });
+    if (cur) { $('cmdk-q').setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({ block: 'nearest' }); }
   }
   function openCmd() {
     if (root.querySelector('.p').classList.contains('min')) $('min').click();
     cmdReturn = root.activeElement; menuOpen(false);
-    $('cmdk-box').hidden = false; $('cmdk-q').value = ''; cmdSel = 0; renderCmd(); $('cmdk-q').focus();
+    $('cmdk-box').hidden = false; $('cmdk').setAttribute('aria-expanded', 'true'); $('cmdk-q').value = ''; cmdSel = 0; renderCmd(); $('cmdk-q').focus();
   }
-  function closeCmd() { $('cmdk-box').hidden = true; if (cmdReturn && cmdReturn.isConnected) cmdReturn.focus(); else $('cmdk').focus(); }
-  function runCmd(i) { const c = cmdItems[i]; if (!c) return; cmdReturn = null; closeCmd(); try { c.run(); } catch (e) { toast(e.message); } }
+  function closeCmd(refocus = true) { $('cmdk-box').hidden = true; $('cmdk').setAttribute('aria-expanded', 'false'); if (!refocus) return; if (cmdReturn && cmdReturn.isConnected) cmdReturn.focus(); else $('cmdk').focus(); }
+  function runCmd(i) {
+    const c = cmdItems[i]; if (!c) return; closeCmd(false);
+    try { const r = c.run(); if (r && r.catch) r.catch(e => toast(e.message)); } catch (e) { toast(e.message); }
+    // focus goes where the command took you, not back to the header
+    const a = root.activeElement; if (a && a !== $('cmdk-q') && a.isConnected && a.offsetParent) return;
+    const pane = root.querySelector('.pane:not([hidden])'), t = sub ? pane && pane.querySelector('[data-back]') : $('t-' + tab);
+    (t || root.querySelector('.p')).focus({ preventScroll: true });
+  }
   $('cmdk').onclick = () => (cmdOpen() ? closeCmd() : openCmd());
   $('cmdk-q').oninput = () => { cmdSel = 0; renderCmd(); };
   $('cmdk-box').addEventListener('pointerdown', e => { if (e.target === $('cmdk-box')) closeCmd(); });

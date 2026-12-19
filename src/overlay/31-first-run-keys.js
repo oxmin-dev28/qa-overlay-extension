@@ -6,11 +6,11 @@
     return `<div class="fr" id="fr" role="region" aria-label="Getting started"><b>Three steps to a launch-ready page</b><button class="ic sm x" data-frx aria-label="Dismiss" title="Dismiss">${I.x}</button><ol>
       <li><span>Fix the Blockers first — open one to see why it matters, how to fix it, and every place.</span></li>
       <li><span>Run the Checks: real keyboard, menus, forms, consent.</span></li>
-      <li><span>Export the client report, or hand the tasks to your AI agent.</span></li></ol>
+      <li><span>Export the client report — or, with Pro, tasks for your AI agent.</span></li></ol>
       <div class="row-b"><span class="note tip"><kbd>${MOD}K</kbd> any action · <kbd>?</kbd> shortcuts</span><button class="btn sm" id="fr-ok">Got it</button></div></div>`;
   }
   root.addEventListener('click', e => {
-    if (e.target.closest('#fr-ok, [data-frx]')) { firstRun = false; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-seen': Date.now() }).catch(() => {}); renderPanel(); }
+    if (e.target.closest('#fr-ok, [data-frx]')) { firstRun = false; setTimeout(() => { const f = $('p-overview').querySelector('.nav') || $('t-overview'); f.focus(); }); if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-seen': Date.now() }).catch(() => {}); renderPanel(); }
   });
   SUBVIEWS.keys = pane => {
     const K = [['Alt+Shift+A', 'Open or close the panel'], [MOD + 'K', 'Commands: every action and issue'], ['1 2 3 4', 'Overview, Issues, Checks, Page'], ['J K  or  ↓ ↑', 'Move through rows'], ['Enter', 'Open'], ['Shift+J Shift+K', 'Next or previous issue type'], ['Esc  or  ←', 'Back, then close'],

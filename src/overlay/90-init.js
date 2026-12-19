@@ -26,8 +26,8 @@
     if (e.key === 'i' || e.key === 'I') { setInspect(!inspecting); return; }
     if (e.key === '?') { e.preventDefault(); openSub({ type: 'keys' }); return; }
     if (e.key === 'h' || e.key === 'H') { $('showall').click(); return; }
-    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('rescan').click(); return; }
-    if ((e.key === 'J' || e.key === 'K') && sub && sub.type === 'kind') { e.preventDefault(); stepKind(e.key === 'J' ? 1 : -1); return; }
+    if (e.code === 'KeyR' && !e.shiftKey) { e.preventDefault(); $('rescan').click(); return; }
+    if (e.shiftKey && (e.code === 'KeyJ' || e.code === 'KeyK') && sub && sub.type === 'kind') { e.preventDefault(); stepKind(e.code === 'KeyJ' ? 1 : -1); return; }
     if (/^[1-4]$/.test(e.key)) { e.preventDefault(); setTab(['overview', 'issues', 'tools', 'page'][+e.key - 1]); return; }
     if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && sub) { e.preventDefault(); back(); return; }
     const dir = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
@@ -91,5 +91,7 @@
   }).catch(() => {});
   host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit, focusOrder, lcp: () => lcpEl() };
   (EXT ? ask({ type: 'logs' }).then(r => { pageLogs = r.logs; }, () => {}) : Promise.resolve()).then(run);
+  document.addEventListener('pointerdown', e => { if (e.composedPath().includes(host)) return; if (cmdOpen()) { cmdReturn = null; $('cmdk-box').hidden = true; $('cmdk').setAttribute('aria-expanded', 'false'); } if (!$('xmenu').hidden) menuOpen(false); }, true); // a click on the page closes our menus
+  root.querySelector('.p').focus({ preventScroll: true }); // shortcuts work right away; Esc and Tab start in the panel
   if (innerWidth < 600) $('min').click(); // on phones the panel would cover the page — start collapsed, markers stay visible
 })();

@@ -7,7 +7,7 @@
     const title = document.title.trim(), desc = meta('description'), robots = meta('robots');
     row('SEO', 'Title', title ? `${short(title, 60)} · ${title.length} chars` : 'missing', !title ? 'bad' : title.length > 60 || title.length < 15 ? 'warn' : 'ok', '15–60 characters');
     row('SEO', 'Meta description', desc ? `${desc.length} chars` : 'missing', !desc ? 'bad' : desc.length < 70 || desc.length > 160 ? 'warn' : 'ok', '70–160 characters');
-    row('SEO', 'Indexing', /noindex/i.test(robots) ? 'noindex — hidden from Google' : 'indexable', /noindex/i.test(robots) ? (STAGING ? 'info' : 'bad') : 'ok', STAGING ? 'Staging domains are often noindex on purpose — fine' : 'Check this before launch');
+    row('SEO', 'Indexing', /noindex/i.test(robots) ? 'noindex — hidden from Google' : 'indexable', /noindex/i.test(robots) ? (STAGING ? 'info' : 'bad') : 'ok', STAGING ? 'Staging domains are often noindex on purpose — fine' : 'Search engines can index this page — make sure that is intended');
     const canon = (document.querySelector('link[rel="canonical"]') || {}).href || '';
     row('SEO', 'Canonical', canon ? short(canon.replace(/^https?:\/\//, ''), 44) : 'not set', canon ? 'ok' : 'warn', 'Prevents duplicate-content issues');
     row('SEO', 'Social image', og('og:image') ? 'set' : 'missing', og('og:image') ? 'ok' : 'warn', 'Shown when the link is shared');

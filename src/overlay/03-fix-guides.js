@@ -38,9 +38,9 @@
     // axe-core rules (the most common ones on Webflow sites)
     'color-contrast': { alias: 'contrast' },
     'image-alt': { alias: 'img-alt' },
-    'link-name': { alias: 'name' },
-    'button-name': { alias: 'name' },
-    'input-button-name': { alias: 'name' },
+    'link-name': { alias: 'name', t: 'Link without a name' },
+    'button-name': { alias: 'name', t: 'Button without a name' },
+    'input-button-name': { alias: 'name', t: 'Input button without a name' },
     'html-has-lang': { alias: 'lang' },
     'document-title': { alias: 'title' },
     'select-name': { alias: 'label' },
@@ -136,7 +136,7 @@
     'jquery-dupe': { t: 'jQuery loaded more than once', why: 'Webflow already loads jQuery. A second copy adds ~30 KB and can break plugins attached to the first one.', fix: 'Remove the extra <script src="…jquery…">.', wf: 'Search Site settings and Page settings → Custom code and Embeds for "jquery" and delete it — Webflow\'s copy is enough.', wcag: null },
   };
   const guideFor = kind => {
-    let g = GUIDE[kind], k = kind; if (g && g.alias) { k = g.alias; g = GUIDE[k]; } if (!g) return null;
+    let g = GUIDE[kind], k = kind; if (g && g.alias) { const t = g.t; k = g.alias; g = GUIDE[k] && Object.assign({}, GUIDE[k], t ? { t } : {}); } if (!g) return null; // an alias may name itself: two kinds, two titles
     const pf = PLATFORM && PFIX[PLATFORM] ? PFIX[PLATFORM][kind] || PFIX[PLATFORM][k] : null;
     return Object.assign({}, g, { pl: PLATFORM === 'webflow' ? g.wf : pf || null, plName: PNAME }); // pl: where to fix it on this site's platform
   };

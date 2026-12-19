@@ -147,9 +147,9 @@
     // axe-core rules (the most common ones on Webflow sites)
     'color-contrast': { alias: 'contrast' },
     'image-alt': { alias: 'img-alt' },
-    'link-name': { alias: 'name' },
-    'button-name': { alias: 'name' },
-    'input-button-name': { alias: 'name' },
+    'link-name': { alias: 'name', t: 'Link without a name' },
+    'button-name': { alias: 'name', t: 'Button without a name' },
+    'input-button-name': { alias: 'name', t: 'Input button without a name' },
     'html-has-lang': { alias: 'lang' },
     'document-title': { alias: 'title' },
     'select-name': { alias: 'label' },
@@ -245,7 +245,7 @@
     'jquery-dupe': { t: 'jQuery loaded more than once', why: 'Webflow already loads jQuery. A second copy adds ~30 KB and can break plugins attached to the first one.', fix: 'Remove the extra <script src="…jquery…">.', wf: 'Search Site settings and Page settings → Custom code and Embeds for "jquery" and delete it — Webflow\'s copy is enough.', wcag: null },
   };
   const guideFor = kind => {
-    let g = GUIDE[kind], k = kind; if (g && g.alias) { k = g.alias; g = GUIDE[k]; } if (!g) return null;
+    let g = GUIDE[kind], k = kind; if (g && g.alias) { const t = g.t; k = g.alias; g = GUIDE[k] && Object.assign({}, GUIDE[k], t ? { t } : {}); } if (!g) return null; // an alias may name itself: two kinds, two titles
     const pf = PLATFORM && PFIX[PLATFORM] ? PFIX[PLATFORM][kind] || PFIX[PLATFORM][k] : null;
     return Object.assign({}, g, { pl: PLATFORM === 'webflow' ? g.wf : pf || null, plName: PNAME }); // pl: where to fix it on this site's platform
   };
@@ -896,7 +896,7 @@
     const title = document.title.trim(), desc = meta('description'), robots = meta('robots');
     row('SEO', 'Title', title ? `${short(title, 60)} · ${title.length} chars` : 'missing', !title ? 'bad' : title.length > 60 || title.length < 15 ? 'warn' : 'ok', '15–60 characters');
     row('SEO', 'Meta description', desc ? `${desc.length} chars` : 'missing', !desc ? 'bad' : desc.length < 70 || desc.length > 160 ? 'warn' : 'ok', '70–160 characters');
-    row('SEO', 'Indexing', /noindex/i.test(robots) ? 'noindex — hidden from Google' : 'indexable', /noindex/i.test(robots) ? (STAGING ? 'info' : 'bad') : 'ok', STAGING ? 'Staging domains are often noindex on purpose — fine' : 'Check this before launch');
+    row('SEO', 'Indexing', /noindex/i.test(robots) ? 'noindex — hidden from Google' : 'indexable', /noindex/i.test(robots) ? (STAGING ? 'info' : 'bad') : 'ok', STAGING ? 'Staging domains are often noindex on purpose — fine' : 'Search engines can index this page — make sure that is intended');
     const canon = (document.querySelector('link[rel="canonical"]') || {}).href || '';
     row('SEO', 'Canonical', canon ? short(canon.replace(/^https?:\/\//, ''), 44) : 'not set', canon ? 'ok' : 'warn', 'Prevents duplicate-content issues');
     row('SEO', 'Social image', og('og:image') ? 'set' : 'missing', og('og:image') ? 'ok' : 'warn', 'Shown when the link is shared');
@@ -1040,7 +1040,8 @@ svg{display:block;flex:none}
   background:var(--bg);color:var(--tx);border-radius:var(--r4);box-shadow:var(--sh);font:400 var(--t13)/1.45 var(--f);letter-spacing:-.006em;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01";pointer-events:auto;overflow:hidden;overflow-wrap:anywhere;animation:enter var(--d3) var(--e-in)}
 .p.left{right:auto;left:12px}
 @keyframes enter{from{opacity:0;transform:translateY(-6px) scale(.99)}}
-.p.min{height:auto}.p.min .body{display:none}
+.p.min{height:auto}.p.min .body{display:none}.p.min .ttl b{display:none}.p:focus{outline:none}
+.p.insub .hl,.p.insub .status{display:none} /* a detail view gets the height: the verdict is one Back away */
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
 button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ring);outline-offset:-2px;border-radius:var(--r2)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 11px;border-radius:var(--r2);border:1px solid var(--ln2);background:var(--bg);font-weight:500;font-size:12.5px;white-space:nowrap;box-shadow:0 1px 0 rgb(16 18 27 / .04);transition:background var(--d1) var(--e1),border-color var(--d1) var(--e1)}
@@ -1049,12 +1050,9 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[
 .btn:disabled{opacity:.5;cursor:default}
 .btn.pri{background:var(--tx);border-color:var(--tx);color:var(--bg)}
 .btn.pri:hover{background:var(--tx2);border-color:var(--tx2)}
-.btn.acc{background:var(--ac-s);border-color:var(--ac-s);color:var(--on-ac)}
-.btn.acc:hover{filter:brightness(1.08)}
 .btn:focus-visible{outline-offset:2px}
 a.btn{text-decoration:none}
 .btn.sm{height:26px;padding:0 9px;font-size:12px}
-.btn kbd{font:500 10.5px/1 var(--mono);opacity:.7;margin-left:2px}
 .bgrp{display:inline-flex}.bgrp .btn+.btn{margin-left:-1px}.bgrp .btn:first-child{border-radius:var(--r2) 0 0 var(--r2)}.bgrp .btn:last-child{border-radius:0 var(--r2) var(--r2) 0}.bgrp .btn:focus-visible{position:relative;z-index:1}
 .ic{width:28px;height:28px;display:grid;place-items:center;border-radius:var(--r2);color:var(--mu);transition:background var(--d1),color var(--d1)}
 .ic:hover{background:var(--hv);color:var(--tx)}
@@ -1092,19 +1090,19 @@ a.btn{text-decoration:none}
 .ring .trk{stroke:var(--hv)}
 .ring .val{stroke:currentColor;transition:stroke-dashoffset 600ms var(--e1)}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--t13);font-weight:650;color:var(--tx);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.verdict.blocked .ring{color:var(--er-s)}.verdict.blocked .trk{stroke:var(--er-bg)}.verdict.almost .trk{stroke:var(--wa-bg)}.verdict.ready .trk{stroke:var(--ok-bg)}.verdict.almost .ring{color:var(--wa-s)}.verdict.ready .ring{color:var(--ok-s)}
+.verdict.blocked .ring{color:var(--er-s)}.verdict.blocked .trk{stroke:color-mix(in srgb,var(--er-s) 22%,var(--bg))}.verdict.almost .trk{stroke:color-mix(in srgb,var(--wa-s) 22%,var(--bg))}.verdict.ready .trk{stroke:color-mix(in srgb,var(--ok-s) 22%,var(--bg))}.verdict.almost .ring{color:var(--wa-s)}.verdict.ready .ring{color:var(--ok-s)}
 .vtx{flex:1;min-width:0;display:grid;gap:1px}
 .vtx b{font-size:var(--t16);font-weight:600;letter-spacing:-.015em;line-height:1.25}
 .vtx small{font-size:var(--t12);color:var(--mu)}
 .verdict.scanning .ring svg{animation:spin 1s linear infinite}
 .verdict.scanning .ring .val{stroke-dashoffset:88!important}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s1);padding:3px;border-radius:var(--r3);background:var(--bg2);border:1px solid var(--ln)}
-.stat{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px;min-width:0;border-radius:var(--r2);transition:background var(--d1) var(--e1),box-shadow var(--d1)}
+.stat{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 8px;min-width:0;border-radius:var(--r2);transition:background var(--d1) var(--e1),box-shadow var(--d1)}
 .stat:hover{background:var(--hv)}
-.stat[aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--ln2),0 1px 2px rgb(16 18 27 / .08)}
+.stat[aria-pressed=true]{background:var(--ac-bg2);box-shadow:inset 0 0 0 1.5px var(--ac-s)}.stat[aria-pressed=true] span{color:var(--ac)}
 .stat b{flex:none;font-size:var(--t14);font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
 .stat span{font-size:var(--t12);color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.stat.zero b,.stat.zero svg{opacity:.45}
+.stat.zero b,.stat.zero span{color:var(--mu2)}.stat.zero svg{color:var(--ctl)}
 .status{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:0 var(--s3) var(--s2);font-size:var(--t12);color:var(--mu)}
 .status:has(.busy:empty):has(.delta[hidden]):has(.chips:empty){display:none}
 .busy{display:inline-flex;align-items:center;gap:6px;color:var(--tx2)}
@@ -1114,7 +1112,7 @@ a.btn{text-decoration:none}
 .delta{color:var(--mu);border-radius:var(--r1)}.delta b{color:var(--ok);font-weight:600}.delta:hover{color:var(--tx)}
 #scoretxt{display:none}
 /* tabs */
-.tabs{position:relative;z-index:3;display:flex;gap:var(--s1);padding:0 var(--s2);border-bottom:1px solid var(--ln);background:var(--bg);box-shadow:0 2px 0 var(--bg)} /* covers a subpixel bleed of scrolled rows */
+.tabs{position:relative;z-index:3;display:flex;gap:var(--s1);padding:0 var(--s1);border-bottom:1px solid var(--ln);background:var(--bg);box-shadow:0 2px 0 var(--bg)} /* covers a subpixel bleed of scrolled rows */
 .tab{position:relative;display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 var(--s2);color:var(--mu);font-weight:500;border-radius:var(--r2) var(--r2) 0 0;transition:color var(--d1)}
 .tab:hover{color:var(--tx)}
 .tab::after{content:"";position:absolute;left:var(--s2);right:var(--s2);bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:transparent;transition:background var(--d2) var(--e1)}
@@ -1123,8 +1121,8 @@ a.btn{text-decoration:none}
 .tab:focus-visible{outline-offset:-4px}
 .tab span{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--hv);color:var(--mu);font-size:var(--t11);font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
 .tab span:empty{display:none}
-.tab kbd{display:none}
-.pane{overflow:auto;min-height:0;flex:1;padding:0 var(--s2) var(--s4);scrollbar-width:thin;scrollbar-color:var(--ln2) transparent;scroll-padding:80px 0 12px}
+.pane{overflow:auto;min-height:0;flex:1;padding:0 var(--s2) var(--s4);scrollbar-width:thin;scrollbar-color:var(--ln2) transparent;scroll-padding:12px 0}
+#p-issues{scroll-padding-top:calc(var(--barh,84px) + 44px)}#p-detail{scroll-padding-top:120px}
 .pane[hidden]{display:none}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 8px 4px;font-size:var(--t12);font-weight:600;color:var(--mu)}
 .sh .n{font-weight:400;color:var(--mu2);font-variant-numeric:tabular-nums}
@@ -1132,13 +1130,12 @@ a.btn{text-decoration:none}
 /* rows */
 .nav{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:7px 10px;border-radius:var(--r2);transition:background var(--d1)}
 .nav:hover{background:var(--hv)}
-.nav:focus-visible{background:var(--hv);outline-offset:-2px}
-.nav:focus-visible::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--ring)}
+.nav:focus-visible{background:var(--hv);outline:none;box-shadow:inset 0 0 0 2px var(--ring)}
 .kt{flex:1;min-width:0;display:grid;gap:1px}
 .kt span{font-weight:500;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kt small{font-size:var(--t12);color:var(--mu2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .n{font-size:var(--t12);color:var(--mu);font-variant-numeric:tabular-nums}
-.nav>.n{min-width:22px;height:20px;padding:0 6px;border-radius:99px;background:var(--hv);line-height:20px;text-align:center;font-weight:500}
+.nav>.n{min-width:20px;height:18px;padding:0 6px;border-radius:99px;background:var(--hv);line-height:18px;text-align:center;font-weight:500}
 .nav:hover>.n,.nav:focus-visible>.n{background:var(--bg)}
 .nav>svg{color:var(--mu2)}
 .nav>svg:last-child{opacity:.6;transition:transform var(--d1) var(--e1),opacity var(--d1)}
@@ -1159,7 +1156,7 @@ a.btn{text-decoration:none}
 .seg{display:flex;gap:2px;padding:2px;border-radius:var(--r3);background:var(--bg2);border:1px solid var(--ln)}
 .seg button{font-size:var(--t12);height:24px;padding:0 9px;border-radius:var(--r2);color:var(--mu);font-weight:500;transition:background var(--d1),color var(--d1)}
 .seg button:hover{color:var(--tx)}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--tx);box-shadow:0 0 0 1px var(--ln2),0 1px 2px rgb(16 18 27 / .08)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--tx);box-shadow:inset 0 0 0 1.5px var(--tx)}
 .tgl{display:inline-flex;align-items:center;gap:7px;font-size:var(--t12);color:var(--mu);font-weight:500;cursor:pointer}
 .sw{position:relative;width:30px;height:18px;border-radius:99px;background:var(--ctl);flex:none;transition:background var(--d2) var(--e1)}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .3);transition:transform var(--d2) var(--e1)}
@@ -1168,7 +1165,7 @@ a.btn{text-decoration:none}
 .sw:focus-visible{outline-offset:2px;border-radius:99px}
 .sw.ext-only{opacity:.4}
 /* detail */
-.vh{display:flex;align-items:flex-start;gap:6px;padding:var(--s3) var(--s1) var(--s2)}
+.vh{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;gap:6px;padding:var(--s3) var(--s1) var(--s2);background:var(--bg)}
 .vt{flex:1;min-width:0;padding-top:3px}
 .vt b{display:block;font-size:var(--t16);font-weight:600;letter-spacing:-.015em;line-height:1.3}
 .vt small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--t12);color:var(--mu)}
@@ -1195,8 +1192,8 @@ a.btn{text-decoration:none}
 .oc .nav span{color:var(--tx2);font-size:12.5px}
 .oc .nav small{font:11px/1.45 var(--mono);color:var(--mu2)}
 .oc .nav.page{cursor:default}
-.oa{display:flex;gap:2px;padding-right:6px;opacity:.55;transition:opacity var(--d1)}
-.oc:hover .oa,.oc:focus-within .oa{opacity:1}
+.oa{display:flex;gap:2px;padding-right:6px}
+.oa .ic{color:var(--mu2)}.oc:hover .oa .ic,.oc:focus-within .oa .ic{color:var(--mu)}
 .oa .ic{width:26px;height:26px}
 .more{display:block;width:100%;padding:8px 12px;color:var(--ac);font-size:var(--t12);font-weight:500}
 .more:hover{background:var(--hv)}
@@ -1216,7 +1213,7 @@ a.btn{text-decoration:none}
 .gl>*+*{border-top:1px solid var(--ln)}
 .gl .nav,.gl .ck,.gl .opt,.gl .row,.gl .oc{border-radius:0}
 .gl>.nav,.gl>.opt,.gl>.row{padding:9px 12px}
-.gl .nav:focus-visible{outline-offset:-2px;border-radius:0}
+.gl .nav:focus-visible{border-radius:0}
 .gl .more{padding:9px 12px}
 .it2>.ck{padding:10px 12px}
 .it2>.res{padding:0 12px 10px}
@@ -1232,7 +1229,7 @@ a.btn{text-decoration:none}
 .ckn small{font-size:var(--t12);color:var(--mu)}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:var(--t11);font-weight:600;height:20px;padding:0 8px;border-radius:99px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9}
-.badge.idle{background:var(--hv);color:var(--mu)}.badge.idle::before{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
+.badge.idle{display:none} /* "Not run" is what the Run button already says */
 .badge.run{background:var(--ac-bg);color:var(--ac)}.badge.run::before{background:none;border:1.5px solid currentColor;border-top-color:transparent;width:8px;height:8px;box-sizing:border-box;animation:spin .7s linear infinite}
 .badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.bad{background:var(--er-bg);color:var(--er)}.badge.on{background:var(--ac-bg);color:var(--ac)}
 .res{padding:0 8px 6px;font-size:var(--t12);color:var(--mu)}
@@ -1321,6 +1318,8 @@ a.btn{text-decoration:none}
 .toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;display:flex;align-items:center;gap:8px;max-width:min(360px,calc((100vw - 32px * var(--z,1)) / var(--z,1)));background:#1c2024;color:#fff;font:500 12.5px/1.4 var(--f);padding:10px 14px;border-radius:var(--r3);box-shadow:0 0 0 1px rgb(255 255 255 / .08),0 12px 28px rgb(0 0 0 / .28);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity var(--d2) var(--e1),transform var(--d2) var(--e1)}
 .toast.left{right:auto;left:16px}
 .toast.on{opacity:1;transform:none}
+.toast.act{pointer-events:auto}
+.tact{flex:none;margin-left:6px;padding:3px 8px;border-radius:var(--r2);color:#c3c0ff;font-weight:600;background:rgb(255 255 255 / .08)}.tact:hover{background:rgb(255 255 255 / .16)}.tact:focus-visible{outline:2px solid #c3c0ff;outline-offset:1px}
 /* resize handle on the inner edge */
 .rz{position:absolute;top:0;bottom:0;left:-3px;width:7px;cursor:ew-resize;z-index:5}
 .p.left .rz{left:auto;right:-3px}
@@ -1332,7 +1331,7 @@ a.btn{text-decoration:none}
 .ic.sm{width:24px;height:24px}
 .pp{display:grid;gap:4px;margin:var(--s2) var(--s1);padding:16px;border-radius:var(--r4);background:linear-gradient(160deg,var(--ac-bg2),var(--ac-bg));border:1px solid color-mix(in srgb,var(--ac-s) 25%,var(--ln))}
 .pp b{font-size:var(--t16);letter-spacing:-.01em}.pp small{color:var(--tx2);font-size:12.5px;margin-bottom:8px}.pp .btn{justify-self:start}
-.row1{display:flex;gap:10px;align-items:flex-start;padding:10px 12px}.row1>svg{color:var(--ok);margin-top:2px}
+.row1{display:flex;gap:10px;align-items:flex-start;padding:10px 12px}.row1>svg{color:var(--ok);margin-top:2px}.row1 .kt span,.row1 .kt small{white-space:normal}
 .lic,.frm{display:grid;gap:10px;padding:8px}
 .lic label,.frm label{display:grid;gap:4px;font-size:var(--t12);font-weight:600;color:var(--mu)}
 .frm label small{font-weight:400}
@@ -1356,10 +1355,10 @@ a.btn{text-decoration:none}
 .fr .x{position:absolute;top:8px;right:8px}
 .fr kbd,.keys kbd,.cmdk kbd,.tip kbd{font:500 11px/16px var(--mono);border:1px solid var(--ln2);border-bottom-width:2px;border-radius:var(--r1);padding:0 4px;color:var(--tx2);background:var(--bg)}
 /* export menu */
-.menu{position:absolute;bottom:calc(100% + 6px);right:12px;min-width:260px;padding:4px;border-radius:var(--r3);background:var(--bg);box-shadow:var(--sh-pop);display:grid;z-index:6;animation:pop var(--d2) var(--e-in);transform-origin:bottom right}
+.menu{position:absolute;bottom:calc(100% + 6px);right:12px;width:min(300px,calc(100% - 24px));padding:4px;border-radius:var(--r3);background:var(--bg);box-shadow:var(--sh-pop);display:grid;z-index:6;animation:pop var(--d2) var(--e-in);transform-origin:bottom right}
 @keyframes pop{from{opacity:0;transform:translateY(4px) scale(.98)}}
 .menu[hidden]{display:none}
-.menu button{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r2)}
+.menu button{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:var(--r2)}.menu button>svg{margin-top:2px;color:var(--mu)}
 .menu button:hover,.menu button:focus-visible{background:var(--hv)}
 .menu .kt small{white-space:normal}
 .menu hr{border:0;border-top:1px solid var(--ln);margin:4px 0}
@@ -1367,10 +1366,10 @@ a.btn{text-decoration:none}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;padding:12px 14px;font-size:12.5px;color:var(--tx2)}
 .keys dt{text-align:right;white-space:nowrap}.keys dd{margin:0}
 /* command menu (Ctrl/⌘ K) */
-.cmdk{position:absolute;inset:0;z-index:8;display:grid;align-items:start;padding:52px 10px 10px;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(2px);animation:fade var(--d2) var(--e1)}
+.cmdk{position:absolute;inset:0;z-index:8;display:grid;align-items:start;padding:52px 10px 10px;background:var(--shade);animation:fade var(--d2) var(--e1)}
 .cmdk[hidden]{display:none}
 @keyframes fade{from{opacity:0}}
-.cmdk-in{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:100%;border-radius:var(--r4);background:var(--bg);box-shadow:var(--sh-pop);overflow:hidden;animation:pop var(--d2) var(--e-in);transform-origin:top center}
+.cmdk-in{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:min(100%,460px);border-radius:var(--r4);background:var(--bg);box-shadow:var(--sh-pop);overflow:hidden;animation:pop var(--d2) var(--e-in);transform-origin:top center}
 .cmdk-q{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--ln);color:var(--mu2)}
 .cmdk-q input{flex:1;height:44px;border:0;background:none;color:var(--tx);font:inherit;font-size:var(--t14);outline:none}
 .cmdk-q input::placeholder{color:var(--mu2)}
@@ -1378,26 +1377,27 @@ a.btn{text-decoration:none}
 .cmdk-l .cg{padding:8px 8px 4px;font-size:var(--t11);font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
 .cmdk-l [role=option]{display:flex;align-items:center;gap:10px;min-height:34px;padding:6px 8px;border-radius:var(--r2);cursor:pointer;color:var(--tx)}
 .cmdk-l [role=option] .kt span{font-weight:450}
-.cmdk-l [role=option] svg{color:var(--mu)}
+.cmdk-l [role=option]>svg{color:var(--mu)}.cmdk-l [role=option]>svg.sv-blocker{color:var(--er-s)}.cmdk-l [role=option]>svg.sv-fix{color:var(--wa-s)}.cmdk-l [role=option]>svg.sv-polish{color:var(--po)}
+.vh-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cmdk-l [role=option][aria-selected=true]{background:var(--hv);box-shadow:inset 2px 0 0 var(--ring)}
 .cmdk-l [role=option] kbd{margin-left:auto}
 .cmdk-l .none{padding:24px 8px;text-align:center;color:var(--mu)}
 .cmdk-f{display:flex;gap:12px;padding:8px 12px;border-top:1px solid var(--ln);font-size:var(--t11);color:var(--mu)}
 .cmdk-f span{display:inline-flex;align-items:center;gap:4px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <div class="layer" id="layer"></div>
 <div class="spot" id="spot" hidden></div>
 <div class="hov" id="hov" hidden><span></span></div>
 <div class="tl" id="tl"></div>
-<section class="p" role="dialog" aria-label="QA Overlay">
+<section class="p" role="dialog" aria-label="QA Overlay" tabindex="-1">
   <div class="rz" id="rz" title="Drag to resize" aria-hidden="true"></div>
   <header class="hd">
     <span class="logo" aria-hidden="true">${I.logo}</span>
     <div class="ttl"><b>QA Overlay</b><small id="url"></small></div>
     <div class="mini" id="mini"></div>
     <div class="hic">
-      <button class="ic" id="cmdk" title="Commands (${MOD}K)" aria-label="Open commands" aria-haspopup="dialog">${I.cmd}</button>
+      <button class="ic" id="cmdk" title="Commands (${MOD}K)" aria-label="Open commands" aria-haspopup="dialog" aria-expanded="false">${MOD === '⌘' ? I.cmd : I.search}</button>
       <button class="ic" id="insp" aria-pressed="false" title="Inspect: point at the page to see its issues (I)" aria-label="Inspect the page">${I.target}</button>
       <span class="sep" aria-hidden="true"></span>
       <button class="ic" id="dock" title="Move to the other side" aria-label="Move panel to the other side">${I.dock}</button>
@@ -1407,7 +1407,7 @@ a.btn{text-decoration:none}
   </header>
   <div class="body">
     <div class="hl">
-      <div class="verdict scanning" id="verdict" role="status" aria-live="polite"><span class="ring" title="Health score: 100 minus points for each problem type, blockers weigh most"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="trk" cx="22" cy="22" r="18" fill="none" stroke-width="4"/><circle class="val" id="ringv" cx="22" cy="22" r="18" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1"/></svg><b id="ringn"></b></span><span class="vtx"><b id="vt">Scanning this page…</b><small id="vs">Accessibility, SEO, performance and ${PNAME || 'platform'} checks</small></span></div>
+      <div class="verdict scanning" id="verdict"><span class="ring" role="img" aria-label="Scanning"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="trk" cx="22" cy="22" r="18" fill="none" stroke-width="4"/><circle class="val" id="ringv" cx="22" cy="22" r="18" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1"/></svg><b id="ringn"></b></span><span class="vtx" role="status"><b id="vt">Scanning this page…</b><small id="vs">Accessibility, SEO, performance and ${PNAME || 'platform'} checks</small></span></div>
       <div class="sum" role="group" aria-label="Filter by priority">
         <button class="stat" id="s-blocker" aria-pressed="false" title="Breaks something for real users or search — fix before launch">${SEV.blocker}<b id="n-blocker">–</b><span>Blockers</span></button>
         <button class="stat" id="s-fix" aria-pressed="false" title="Real problems, less urgent">${SEV.fix}<b id="n-fix">–</b><span>Should fix</span></button>
@@ -1426,7 +1426,7 @@ a.btn{text-decoration:none}
       <div class="bar">
         <label class="search">${I.search}<input id="q" type="search" placeholder="Filter issues" aria-label="Filter issues" autocomplete="off"><kbd>/</kbd></label>
         <div class="row-b"><div class="seg" id="bf"><button data-b="all" aria-pressed="true">All</button><button data-b="blocker" aria-pressed="false">Blockers</button><button data-b="fix" aria-pressed="false">Should fix</button><button data-b="polish" aria-pressed="false">Polish</button></div>
-          <label class="tgl" title="Outline every issue on the page">On page<button class="sw" id="showall" aria-pressed="false" aria-label="Show every issue on the page"></button></label></div>
+          <label class="tgl" title="Outline every issue on the page (H)">Outline on page<button class="sw" id="showall" aria-pressed="false" aria-label="Show every issue on the page"></button></label></div>
       </div>
       <div id="groups"></div>
     </div>
@@ -1465,8 +1465,8 @@ a.btn{text-decoration:none}
       </div></div>
     </div>
     <div class="pane" id="p-page" role="tabpanel" hidden></div>
-    <footer class="ft"><span class="bgrp"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state (R)">${I.refresh}Rescan</button><button class="btn" id="reload" title="Reload and scan fresh — after publishing, and for accurate LCP / layout shift. Shift-click skips the cache">Reload</button></span><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client, or tasks for an AI agent">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html">${I.doc}<span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button><button role="menuitem" id="x-ai">${I.spark}<span class="kt"><span>Tasks for an AI agent${proPill}</span><small>One task per problem, with selectors and HTML, for Claude Code or Cursor</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown — paste it into a ticket">${I.copy}Copy report</button></footer>
-  <div class="cmdk" id="cmdk-box" role="dialog" aria-modal="true" aria-label="Commands" hidden><div class="cmdk-in"><label class="cmdk-q">${I.search}<input id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-l" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a command or an issue…" aria-label="Search commands and issues"></label><div class="cmdk-l" id="cmdk-l" role="listbox" aria-label="Commands"></div><div class="cmdk-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></div></div></div>
+    <footer class="ft"><span class="bgrp"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state (R)">${I.refresh}Rescan</button><button class="btn" id="reload" title="Reload the page and scan it fresh — after you publish, and for accurate LCP and layout shift. Shift-click skips the cache">Reload &amp; scan</button></span><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client, or tasks for an AI agent">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html">${I.doc}<span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button><button role="menuitem" id="x-ai">${I.spark}<span class="kt"><span>Tasks for an AI agent${proPill}</span><small>One task per problem, with selectors and HTML, for Claude Code or Cursor</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown — paste it into a ticket">${I.copy}Copy report</button></footer>
+  <div class="cmdk" id="cmdk-box" role="dialog" aria-modal="true" aria-label="Commands" hidden><div class="cmdk-in"><label class="cmdk-q">${I.search}<input id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-l" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a command or an issue…" aria-label="Search commands and issues"></label><div class="cmdk-l" id="cmdk-l" role="listbox" aria-label="Commands"></div><span class="vh-only" id="cmdk-n" role="status"></span><div class="cmdk-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></div></div></div>
   </div>
 </section>
 <div class="toast" id="toast" role="status"></div>`;
@@ -1549,13 +1549,17 @@ a.btn{text-decoration:none}
     const [cls, title, small] = scanning ? ['scanning', 'Scanning this page…', `Accessibility, SEO, performance${PNAME ? ' and ' + PNAME : ''} checks`]
       : n('blocker') ? ['blocked', 'Not ready to launch', `${n('blocker')} blocker${n('blocker') > 1 ? 's' : ''} in ${places('blocker')} place${places('blocker') > 1 ? 's' : ''} — fix these first`]
       : n('fix') ? ['almost', 'Almost ready', `No blockers · ${n('fix')} thing${n('fix') > 1 ? 's' : ''} worth fixing`]
-      : n('polish') ? ['ready', 'Ready to launch', `${n('polish')} polish item${n('polish') > 1 ? 's' : ''} left`]
-      : ['ready', 'Ready to launch', 'No problems found — do a quick keyboard pass too'];
+      : ['ready', 'No blockers found', n('polish') ? `${n('polish')} polish item${n('polish') > 1 ? 's' : ''} left` : 'Nothing flagged by the scan'];
+    const notRun = CHECKS.filter(c => !c.ran() && (!c.ext || EXT)).length; // a clean scan isn't a clean site until the real-browser checks ran
+    const sm = small + (busy && !scanning ? ' · still checking' : cls === 'ready' && notRun ? ` · ${notRun} checks not run yet` : '');
     v.className = 'verdict ' + cls;
-    $('vt').textContent = title; $('vs').textContent = small + (busy && !scanning ? ' · still checking' : '');
+    if ($('vt').textContent !== title) $('vt').textContent = title; if ($('vs').textContent !== sm) $('vs').textContent = sm;
     $('ringn').textContent = scanning ? '' : sc;
     $('ringv').style.strokeDashoffset = scanning ? '' : String(113.1 * (1 - sc / 100));
-    v.querySelector('.ring').setAttribute('aria-label', scanning ? 'Scanning' : `Health ${sc} of 100`);
+    v.querySelector('.ring').setAttribute('aria-label', scanning ? 'Scanning' : `Health score ${sc} of 100`);
+    v.querySelector('.ring').title = scanning ? '' : `Health score ${sc} / 100 — starts at 100, each problem type takes points off, blockers most`;
+    root.querySelector('.p').classList.toggle('insub', !!sub);
+    ['overview', 'issues', 'tools', 'page'].forEach(x => $('t-' + x).setAttribute('aria-selected', String(x === tab && (!sub || (sub.type === 'kind' || sub.type === 'el' || sub.type === 'reader')))));
     $('scoretxt').textContent = scanning ? '' : `Score ${sc}`;
     $('url').textContent = location.host + location.pathname + (PNAME ? ' · ' + PNAME : '');
     proRows();
@@ -1639,20 +1643,32 @@ a.btn{text-decoration:none}
     toast(msg);
   }
   // Shift+J / Shift+K and the arrows in the detail header: walk the issue types in list order without going back (Linear)
+  function visibleKinds() { // the Issues list as filtered now: prev / next walk the same list the user came from
+    let ks = kindsOf(issues).filter(k => bucketF === 'all' || k.b === bucketF);
+    if (query) { const q = query.toLowerCase(); ks = ks.filter(k => [k.t, k.kind, catLabel(k.cat), ...k.occ.map(i => i.msg + ' ' + (i.el ? selector(i.el) : ''))].join(' ').toLowerCase().includes(q)); }
+    return ks;
+  }
   function stepKind(d) {
-    const ks = kindsOf(issues), i = ks.findIndex(k => k.kind === sub.kind), n = ks[i + d];
-    if (!n) { toast(d > 0 ? 'That was the last issue type' : 'This is the first issue type'); return; }
-    sub = { type: 'kind', kind: n.kind }; kindMarks = true; paint(true); const b = $('d-' + (d > 0 ? 'next' : 'prev')); if (b && !b.disabled) b.focus();
+    const ks = visibleKinds(), i = ks.findIndex(k => k.kind === sub.kind), n = ks[i + d];
+    if (!n) { toast(d > 0 ? 'That was the last issue' : 'This is the first issue'); return; }
+    sub = { type: 'kind', kind: n.kind }; kindMarks = true; paint(true);
+    const b = $('d-' + (d > 0 ? 'next' : 'prev')), o = $('d-' + (d > 0 ? 'prev' : 'next'));
+    (b && !b.disabled ? b : o && !o.disabled ? o : $('p-detail').querySelector('[data-back]')).focus();
   }
   async function recheck(kind) {
     if (blocked()) return;
-    const before = issues.filter(i => i.kind === kind).length; await run();
+    const before = issues.filter(i => i.kind === kind).length; $('d-re').disabled = true; $('d-re').lastChild.textContent = 'Checking…';
+    await run();
     const after = issues.filter(i => i.kind === kind).length;
-    toast(!after ? 'Fixed — nothing of this kind left' : after < before ? `${before - after} fixed, ${after} left` : `Still ${after} — the page hasn't changed yet`);
+    if (!after) toast('Fixed — none of these left on the page');
+    else if (after < before) toast(`${before - after} fixed, ${after} left`);
+    else toast(`Still ${after}. Published the fix? Reload the page to scan the live version`, { label: 'Reload & scan', fn: () => $('reload').click() });
+    const b = $('d-re') || $('d-nextfix'); if (b) b.focus();
   }
   function renderKind(kind) {
     const pane = $('p-detail'), occ = issues.filter(i => i.kind === kind), g = guideFor(kind);
-    const ks = kindsOf(issues), at = ks.findIndex(k => k.kind === kind);
+    const ks = visibleKinds(), at = ks.findIndex(k => k.kind === kind);
+    if (!occ.length && axeBusy) { pane.innerHTML = `<div class="vh">${backBtn()}<div class="vt"><b>Checking…</b><small>Running WCAG checks again</small></div></div><div class="sk"><i></i><i></i><i></i></div>`; return; }
     if (!occ.length) {
       const nx = ks[0];
       pane.innerHTML = `<div class="vh">${backBtn()}</div><div class="gone"><span class="ok-ic">${I.check}</span><b>Not on the page any more</b><span>Fixed, or ignored on this site.</span>${nx ? '<button class="btn sm" id="d-nextfix">Next issue</button>' : ''}</div>`;
@@ -1661,8 +1677,8 @@ a.btn{text-decoration:none}
     }
     const b = occ.reduce((m, i) => (ORDER[bucket(i)] < ORDER[m] ? bucket(i) : m), 'polish'), label = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[b];
     pane.innerHTML = `<div class="vh">${backBtn()}<div class="vt"><b></b><small><span class="sev ${b}">${SEV[b]}${label}</span><span class="tag"${occ[0].axe ? ` title="axe-core rule ${esc(kind)}"` : ''}>${esc(catLabel(occ[0].cat))}</span>${g && g.wcag ? `<span class="tag">WCAG ${esc(g.wcag[0].split(' ')[0])}</span>` : ''}</small></div>
-        <div class="pn" role="group" aria-label="Issue types"><button class="ic sm" id="d-prev" title="Previous issue (Shift+K)" aria-label="Previous issue type"${at <= 0 ? ' disabled' : ''}>${I.up}</button><span>${at + 1} / ${ks.length}</span><button class="ic sm" id="d-next" title="Next issue (Shift+J)" aria-label="Next issue type"${at >= ks.length - 1 ? ' disabled' : ''}>${I.down}</button></div></div>
-      <div class="acts"><label class="tgl">On page<button class="sw" id="d-show" aria-pressed="${kindMarks}" aria-label="Outline these on the page"></button></label><button class="btn sm" id="d-re" title="Scan again after you change the page — keeps you here">${I.refresh}Recheck</button><button class="btn sm" id="d-copy" title="Copy as a ticket in Markdown">${I.copy}Copy</button><button class="btn sm" id="d-ign" title="Not a problem on this site">${I.ban}Ignore</button></div>
+        <div class="pn" role="group" aria-label="Issue types"><button class="ic sm" id="d-prev" title="Previous issue (Shift+K)" aria-label="Previous issue type"${at <= 0 ? ' disabled' : ''}>${I.up}</button><span>${at < 0 ? '–' : at + 1} / ${ks.length}</span><button class="ic sm" id="d-next" title="Next issue (Shift+J)" aria-label="Next issue type"${at < 0 || at >= ks.length - 1 ? ' disabled' : ''}>${I.down}</button></div></div>
+      <div class="acts"><label class="tgl">Outline on page<button class="sw" id="d-show" aria-pressed="${kindMarks}" aria-label="Outline these on the page"></button></label><button class="ic" id="d-copy" title="Copy as a ticket (Markdown)" aria-label="Copy as a ticket">${I.copy}</button><button class="ic" id="d-ign" title="Ignore this issue everywhere on ${esc(location.host)}" aria-label="Ignore on this site">${I.ban}</button><button class="btn sm" id="d-re" title="Scan again after you change the page — keeps you on this issue">${I.refresh}<span>Recheck</span></button></div>
       ${g ? `<div class="grp"><div class="gh"><span>How to fix</span>${g.wcag ? `<a class="ref link" href="${esc(g.wcag[1])}" target="_blank" rel="noopener">WCAG ${esc(g.wcag[0].split(' ')[0])} ↗</a>` : ''}</div><div class="gl gd"><p><b>Why it matters</b>${esc(g.why)}</p><p><b>Fix</b>${esc(g.fix)}</p>${g.pl ? `<div class="wf"><b>In ${esc(g.plName)}</b>${esc(g.pl)}</div>` : ''}</div></div>` : ''}
       <div class="grp"><div class="gh"><span>${occ.length === 1 ? 'Where' : occ.length + ' places'}</span><span class="n">${occ.some(i => i.el) ? 'hover to preview · click to scroll' : ''}</span></div><div class="gl" id="d-occ"></div></div>`;
     pane.querySelector('.vt b').textContent = g ? g.t : occ[0].msg;
@@ -1670,7 +1686,7 @@ a.btn{text-decoration:none}
     $('d-copy').onclick = () => clip(kindMd(kind), 'Copied — paste it into a ticket');
     $('d-re').onclick = () => recheck(kind);
     $('d-prev').onclick = () => stepKind(-1); $('d-next').onclick = () => stepKind(1);
-    $('d-ign').onclick = () => { addIgnore({ k: kind }, `"${g ? g.t : kind}" ignored on this site`); back(); };
+    $('d-ign').onclick = () => { addIgnore({ k: kind }, `“${short(g ? g.t : kind, 40)}” ignored on ${location.host}`); back(); };
     const lim = expanded.has(kind) ? occ.length : 50, list = $('d-occ');
     occ.slice(0, lim).forEach(is => {
       const r = document.createElement('div'); r.className = 'oc';
@@ -1735,7 +1751,7 @@ a.btn{text-decoration:none}
   }
 
   // ---- ignore list ----
-  function addIgnore(x, msg) { ignore.push(x); saveIgnore(); issues = unignored(issues); renderMarkers(); renderPanel(); toast(msg); }
+  function addIgnore(x, msg) { ignore.push(x); saveIgnore(); issues = unignored(issues); renderMarkers(); renderPanel(); toast(msg, { label: 'Undo', fn: () => { const n = ignore.indexOf(x); if (n >= 0) ignore.splice(n, 1); saveIgnore(); run(); } }); }
   function ignoreList() {
     if (!ignore.length) return null;
     const d = document.createElement('details'); d.className = 'ignl';
@@ -1781,6 +1797,7 @@ a.btn{text-decoration:none}
   const PANES = ['overview', 'issues', 'tools', 'page', 'detail', 'reader'];
   const SUBVIEWS = {}; // extra full-height views (Pro, branding, history, shortcuts), filled in by their modules
   function paint(fresh) {
+    const fa = root.activeElement, fid = fa && fa.id;
     const cur = sub ? (sub.type === 'reader' ? 'reader' : 'detail') : tab, pane = $('p-' + cur), y = fresh ? 0 : pane.scrollTop;
     PANES.forEach(x => ($('p-' + x).hidden = x !== cur));
     if (cur !== 'reader' && voOn) voStop();
@@ -1792,6 +1809,7 @@ a.btn{text-decoration:none}
     else if (cur === 'reader' && fresh) renderReader();
     pane.scrollTop = y;
     renderHeader(); renderMarkers();
+    if (fa && !fa.isConnected) { const f = (fid && $(fid)) || (sub ? $('p-' + cur).querySelector('[data-back]') : $('t-' + tab)); if (f) f.focus({ preventScroll: true }); } // the focused control was re-rendered: don't drop focus to the page
   }
   function setTab(t) { tab = t; sub = null; stack = []; pinEl = null; preview(null); paint(true); }
   function openSub(s) { if (sub) stack.push(sub); sub = s; kindMarks = true; paint(true); }
@@ -1858,7 +1876,11 @@ a.btn{text-decoration:none}
     return lines.join('\n');
   }
 
-  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
+  function toast(t, act) { // act: { label, fn } adds one button and keeps the toast up longer
+    const el = $('toast'); el.replaceChildren(t);
+    if (act) { const b = document.createElement('button'); b.className = 'tact'; b.textContent = act.label; b.onclick = () => { el.classList.remove('on', 'act'); act.fn(); }; el.append(b); }
+    el.classList.toggle('act', !!act); el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on', 'act'), act ? 7000 : 2600);
+  }
 
   async function copy() {
     const t = report();
@@ -1867,16 +1889,26 @@ a.btn{text-decoration:none}
     toast('Report copied — paste it into a ticket or an AI assistant');
   }
 
-  let axeBusy = false;
+  let axeBusy = false, axeLast = [], axeP = Promise.resolve();
+  // a quick rescan while axe still runs keeps the last axe results (else axe kinds would vanish and Recheck would report them fixed);
+  // run() resolves only when the axe pass in flight is done, so callers like Recheck see the whole picture
   const run = async () => {
     const withAxe = AXE && !axeBusy;
     if (withAxe) { axeBusy = true; $('busy').textContent = 'Running WCAG 2.2 checks (axe)…'; } // set before the first paint so groups auto-open with axe results
     await cssLoad; await ignLoad; // both cached after the first run
-    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues, stress.issues, consent.issues, ent.issues, cov.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues())); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
-    if (!withAxe) return;
-    try { const a = await runAxe(); if (host.isConnected) { issues = issues.concat(unignored(a)); if (motionTest) { const mv = (await motionSample()).filter(m => !issues.some(i => i.kind === 'motion-ignored' && i.el && (i.el === m.el || m.el.contains(i.el)))); issues = issues.concat(unignored(mv)); } if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } } // forced colors: the user's system palette decides, page contrast isn't meaningful
-    catch (e) { toast('axe failed: ' + e.message); }
-    axeBusy = false; $('busy').textContent = ''; if (host.isConnected) { renderPanel(); compareAndSave(); }
+    issues = unignored(scan().concat(kbd.issues, links.issues, pop.issues, forms.issues, seo.issues, bp.issues, stress.issues, consent.issues, ent.issues, cov.issues).filter(i => !i.el || i.el.isConnected).concat(perfIssues()))
+      .concat(unignored(axeLast.filter(i => !i.el || i.el.isConnected))); renderMarkers(); renderPanel(); if (showTabs) renderTabs();
+    if (!withAxe) return axeP;
+    axeP = (async () => {
+      try {
+        let a = await runAxe();
+        if (motionTest) a = a.concat((await motionSample()).filter(m => !issues.some(i => i.kind === 'motion-ignored' && i.el && (i.el === m.el || m.el.contains(i.el)))));
+        const old = new Set(axeLast); axeLast = a;
+        if (host.isConnected) { issues = issues.filter(i => !old.has(i)).concat(unignored(a)); if (media.forced) issues = issues.filter(i => !/contrast/.test(i.kind)); renderMarkers(); } // forced colors: the user's system palette decides, page contrast isn't meaningful
+      } catch (e) { toast('WCAG checks (axe) failed: ' + e.message); }
+      axeBusy = false; $('busy').textContent = ''; if (host.isConnected) { renderPanel(); compareAndSave(); }
+    })();
+    return axeP;
   };
 
   // ---------- tools: zoom 400%, large text, text spacing ----------
@@ -2904,12 +2936,14 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   // Esc: stop inspecting → go back → close. The menus & modals test sends synthetic Esc — that must not reach us.
   const onKey = e => {
     if (!e.isTrusted) return;
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k' && e.composedPath().includes(host)) { e.preventDefault(); e.stopPropagation(); cmdOpen() ? closeCmd() : openCmd(); return; }
+    const inPanel = e.composedPath().includes(host);
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.key.toLowerCase() === 'k') && inPanel) { e.preventDefault(); e.stopPropagation(); cmdOpen() ? closeCmd() : openCmd(); return; } // e.code: works on Cyrillic and other layouts
     if (e.key !== 'Escape') return;
+    if (inspecting) { setInspect(false); e.stopPropagation(); return; } // inspecting happens on the page itself
+    if (!inPanel) return; // Esc on the page belongs to the page: testing a site's own modal must not close QA Overlay
     if (cmdOpen()) { closeCmd(); e.stopPropagation(); return; } // one Esc closes one layer: command menu, export menu, view, panel
     if (!$('xmenu').hidden) { menuOpen(false); $('export').focus(); e.stopPropagation(); return; }
     if (e.composedPath()[0] === $('q')) return; // the search box clears itself first
-    if (inspecting) { setInspect(false); e.stopPropagation(); return; }
     if (sub) { back(); e.stopPropagation(); return; }
     destroy();
   };
@@ -3073,11 +3107,11 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     return `<div class="fr" id="fr" role="region" aria-label="Getting started"><b>Three steps to a launch-ready page</b><button class="ic sm x" data-frx aria-label="Dismiss" title="Dismiss">${I.x}</button><ol>
       <li><span>Fix the Blockers first — open one to see why it matters, how to fix it, and every place.</span></li>
       <li><span>Run the Checks: real keyboard, menus, forms, consent.</span></li>
-      <li><span>Export the client report, or hand the tasks to your AI agent.</span></li></ol>
+      <li><span>Export the client report — or, with Pro, tasks for your AI agent.</span></li></ol>
       <div class="row-b"><span class="note tip"><kbd>${MOD}K</kbd> any action · <kbd>?</kbd> shortcuts</span><button class="btn sm" id="fr-ok">Got it</button></div></div>`;
   }
   root.addEventListener('click', e => {
-    if (e.target.closest('#fr-ok, [data-frx]')) { firstRun = false; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-seen': Date.now() }).catch(() => {}); renderPanel(); }
+    if (e.target.closest('#fr-ok, [data-frx]')) { firstRun = false; setTimeout(() => { const f = $('p-overview').querySelector('.nav') || $('t-overview'); f.focus(); }); if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-seen': Date.now() }).catch(() => {}); renderPanel(); }
   });
   SUBVIEWS.keys = pane => {
     const K = [['Alt+Shift+A', 'Open or close the panel'], [MOD + 'K', 'Commands: every action and issue'], ['1 2 3 4', 'Overview, Issues, Checks, Page'], ['J K  or  ↓ ↑', 'Move through rows'], ['Enter', 'Open'], ['Shift+J Shift+K', 'Next or previous issue type'], ['Esc  or  ←', 'Back, then close'],
@@ -3116,8 +3150,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     const go = (t, label, key) => ({ g: 'Go to', t: label, k: key, run: () => setTab(t) });
     const simOn = { zoom: tools.zoom, big: tools.big, spacing: tools.spacing, motion: media.motion, dark: media.dark, forced: media.forced, print: media.print };
     const sim = (id, label, fn, ext = true) => ({ g: 'Simulate', t: (simOn[id] ? 'Stop: ' : '') + label, ic: I.sim, run: () => { if (blocked()) return; if (ext && !EXT) return toast('Needs the extension'); fn(); } });
+    const SEVN = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' };
     const list = [
-      ...kindsOf(issues).map(k => ({ g: 'Issues', t: k.t, sub: `${catLabel(k.cat)} · ${k.occ.length}`, sev: k.b, run: () => { setTab('issues'); openSub({ type: 'kind', kind: k.kind }); } })),
       { g: 'Actions', t: 'Rescan this page', k: 'R', ic: I.refresh, run: () => $('rescan').click() },
       { g: 'Actions', t: 'Reload and scan fresh', ic: I.refresh, run: () => $('reload').click() },
       { g: 'Actions', t: inspecting ? 'Stop inspecting' : 'Inspect: point at the page', k: 'I', ic: I.target, run: () => setInspect(!inspecting) },
@@ -3126,6 +3160,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
       { g: 'Actions', t: 'Export client report', ic: I.doc, run: () => exportReport() },
       { g: 'Actions', t: 'Copy tasks for an AI agent', sub: 'Pro', ic: I.spark, run: () => copyAi() },
       { g: 'Actions', t: 'Audit the whole site', ic: I.chev, run: () => $('siterun').click() },
+      ...kindsOf(issues).map(k => ({ g: 'Issues', id: 'k-' + k.kind, t: k.t, sub: `${SEVN[k.b]} · ${catLabel(k.cat)} · ${k.occ.length} place${k.occ.length > 1 ? 's' : ''}`, sev: k.b, run: () => { setTab('issues'); openSub({ type: 'kind', kind: k.kind }); } })),
       { g: 'Checks', t: 'Run all quick checks', ic: I.play, run: () => runAll() },
       ...CHECKS.map(c => ({ g: 'Checks', t: (c.ran() ? 'Run again: ' : 'Run: ') + c.name, sub: checkState(c)[1], ic: I.play, run: () => runCheck(c) })),
       sim('zoom', 'Zoom 400%', toggleZoom), sim('big', 'Large text', toggleBig), sim('spacing', 'Text spacing', toggleSpacing, false),
@@ -3141,40 +3176,56 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
       { g: 'Go to', t: 'Keyboard shortcuts', k: '?', ic: I.kbd, run: () => openSub({ type: 'keys' }) },
       { g: 'Panel', t: 'Move panel to the other side', ic: I.dock, run: () => $('dock').click() },
       { g: 'Panel', t: 'Collapse panel', ic: I.min, run: () => $('min').click() },
-      { g: 'Panel', t: 'Close QA Overlay', k: 'Esc', ic: I.x, run: () => destroy() },
+      { g: 'Panel', t: 'Close QA Overlay', ic: I.x, run: () => destroy() },
     ];
     return list;
   }
   function renderCmd() {
     const q = $('cmdk-q').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
-    cmdItems = commands().filter(c => words.every(w => (c.g + ' ' + c.t + ' ' + (c.sub || '')).toLowerCase().includes(w)));
-    if (!q) cmdItems = cmdItems.filter(c => c.g !== 'Issues' || ['blocker', 'fix'].includes(c.sev)).slice(0, 60); // empty query: actions first, no 50-row wall
+    const all = commands();
+    cmdItems = all.filter(c => words.every(w => (c.g + ' ' + c.t + ' ' + (c.sub || '')).toLowerCase().includes(w)));
+    if (!q) { // empty query: actions first, then the 5 most urgent issues and a way to the rest — no 26-row wall
+      const iss = cmdItems.filter(c => c.g === 'Issues');
+      cmdItems = cmdItems.filter(c => c.g !== 'Issues' || iss.indexOf(c) < 5);
+      if (iss.length > 5) cmdItems.splice(cmdItems.indexOf(iss[4]) + 1, 0, { g: 'Issues', id: 'all-issues', t: `All ${iss.length} issues`, ic: I.chev, run: () => setTab('issues') });
+    }
     const l = $('cmdk-l'); l.replaceChildren();
-    if (!cmdItems.length) { l.innerHTML = '<p class="none">No command or issue matches</p>'; $('cmdk-q').removeAttribute('aria-activedescendant'); return; }
+    $('cmdk-n').textContent = q ? `${cmdItems.length} result${cmdItems.length === 1 ? '' : 's'}` : '';
+    if (!cmdItems.length) { l.innerHTML = '<p class="none" role="presentation">No command or issue matches</p>'; $('cmdk-q').removeAttribute('aria-activedescendant'); return; }
     cmdSel = Math.min(cmdSel, cmdItems.length - 1);
-    let g = '';
+    let g = '', grp = null;
     cmdItems.forEach((c, i) => {
-      if (c.g !== g) { g = c.g; const h = document.createElement('div'); h.className = 'cg'; h.setAttribute('role', 'presentation'); h.textContent = g; l.append(h); }
-      const o = document.createElement('div'); o.id = 'cmd-' + i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(i === cmdSel));
-      o.innerHTML = `${c.sev ? SEV[c.sev] : c.ic || I.chev}<span class="kt"><span></span>${c.sub ? '<small></small>' : ''}</span>${c.k ? `<kbd>${esc(c.k)}</kbd>` : ''}`;
+      if (c.g !== g) {
+        g = c.g; grp = document.createElement('div'); grp.setAttribute('role', 'group');
+        const h = document.createElement('div'); h.className = 'cg'; h.id = 'cg-' + g.replace(/\W/g, ''); h.textContent = g; grp.setAttribute('aria-labelledby', h.id); grp.append(h); l.append(grp);
+      }
+      const o = document.createElement('div'); o.id = 'cmd-' + (c.id || (c.g + '-' + c.t).replace(/[^\w-]/g, '_')); o.dataset.i = i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(i === cmdSel));
+      o.innerHTML = `${c.sev ? SEV[c.sev] : c.ic || I.chev}<span class="kt"><span></span>${c.sub ? '<small></small>' : ''}</span>${c.k ? `<kbd aria-hidden="true">${esc(c.k)}</kbd>` : ''}`;
       o.querySelector('.kt span').textContent = c.t; if (c.sub) o.querySelector('small').textContent = c.sub;
       o.onpointermove = () => { if (cmdSel !== i) { cmdSel = i; markCmd(); } };
       o.onclick = () => runCmd(i);
-      l.append(o);
+      grp.append(o);
     });
     markCmd();
   }
   function markCmd() {
-    $('cmdk-l').querySelectorAll('[role=option]').forEach(o => o.setAttribute('aria-selected', String(o.id === 'cmd-' + cmdSel)));
-    const cur = $('cmd-' + cmdSel); if (cur) { $('cmdk-q').setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({ block: 'nearest' }); }
+    let cur = null; $('cmdk-l').querySelectorAll('[role=option]').forEach(o => { const on = +o.dataset.i === cmdSel; o.setAttribute('aria-selected', String(on)); if (on) cur = o; });
+    if (cur) { $('cmdk-q').setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({ block: 'nearest' }); }
   }
   function openCmd() {
     if (root.querySelector('.p').classList.contains('min')) $('min').click();
     cmdReturn = root.activeElement; menuOpen(false);
-    $('cmdk-box').hidden = false; $('cmdk-q').value = ''; cmdSel = 0; renderCmd(); $('cmdk-q').focus();
+    $('cmdk-box').hidden = false; $('cmdk').setAttribute('aria-expanded', 'true'); $('cmdk-q').value = ''; cmdSel = 0; renderCmd(); $('cmdk-q').focus();
   }
-  function closeCmd() { $('cmdk-box').hidden = true; if (cmdReturn && cmdReturn.isConnected) cmdReturn.focus(); else $('cmdk').focus(); }
-  function runCmd(i) { const c = cmdItems[i]; if (!c) return; cmdReturn = null; closeCmd(); try { c.run(); } catch (e) { toast(e.message); } }
+  function closeCmd(refocus = true) { $('cmdk-box').hidden = true; $('cmdk').setAttribute('aria-expanded', 'false'); if (!refocus) return; if (cmdReturn && cmdReturn.isConnected) cmdReturn.focus(); else $('cmdk').focus(); }
+  function runCmd(i) {
+    const c = cmdItems[i]; if (!c) return; closeCmd(false);
+    try { const r = c.run(); if (r && r.catch) r.catch(e => toast(e.message)); } catch (e) { toast(e.message); }
+    // focus goes where the command took you, not back to the header
+    const a = root.activeElement; if (a && a !== $('cmdk-q') && a.isConnected && a.offsetParent) return;
+    const pane = root.querySelector('.pane:not([hidden])'), t = sub ? pane && pane.querySelector('[data-back]') : $('t-' + tab);
+    (t || root.querySelector('.p')).focus({ preventScroll: true });
+  }
   $('cmdk').onclick = () => (cmdOpen() ? closeCmd() : openCmd());
   $('cmdk-q').oninput = () => { cmdSel = 0; renderCmd(); };
   $('cmdk-box').addEventListener('pointerdown', e => { if (e.target === $('cmdk-box')) closeCmd(); });
@@ -3212,8 +3263,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     if (e.key === 'i' || e.key === 'I') { setInspect(!inspecting); return; }
     if (e.key === '?') { e.preventDefault(); openSub({ type: 'keys' }); return; }
     if (e.key === 'h' || e.key === 'H') { $('showall').click(); return; }
-    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('rescan').click(); return; }
-    if ((e.key === 'J' || e.key === 'K') && sub && sub.type === 'kind') { e.preventDefault(); stepKind(e.key === 'J' ? 1 : -1); return; }
+    if (e.code === 'KeyR' && !e.shiftKey) { e.preventDefault(); $('rescan').click(); return; }
+    if (e.shiftKey && (e.code === 'KeyJ' || e.code === 'KeyK') && sub && sub.type === 'kind') { e.preventDefault(); stepKind(e.code === 'KeyJ' ? 1 : -1); return; }
     if (/^[1-4]$/.test(e.key)) { e.preventDefault(); setTab(['overview', 'issues', 'tools', 'page'][+e.key - 1]); return; }
     if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && sub) { e.preventDefault(); back(); return; }
     const dir = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
@@ -3277,5 +3328,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   }).catch(() => {});
   host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit, focusOrder, lcp: () => lcpEl() };
   (EXT ? ask({ type: 'logs' }).then(r => { pageLogs = r.logs; }, () => {}) : Promise.resolve()).then(run);
+  document.addEventListener('pointerdown', e => { if (e.composedPath().includes(host)) return; if (cmdOpen()) { cmdReturn = null; $('cmdk-box').hidden = true; $('cmdk').setAttribute('aria-expanded', 'false'); } if (!$('xmenu').hidden) menuOpen(false); }, true); // a click on the page closes our menus
+  root.querySelector('.p').focus({ preventScroll: true }); // shortcuts work right away; Esc and Tab start in the panel
   if (innerWidth < 600) $('min').click(); // on phones the panel would cover the page — start collapsed, markers stay visible
 })();
