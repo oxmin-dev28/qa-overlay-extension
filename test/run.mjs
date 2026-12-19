@@ -41,6 +41,8 @@ const inject = (files, headless) => sw.evaluate(async ({ files, headless }) => {
   return result;
 }, { files, headless });
 
+// depend on the fonts the machine has (text width decides tap-target sizes): not compared
+const VARIES = new Set(['target-size']);
 let failed = 0;
 const fail = m => { failed++; console.error('  ✗ ' + m); };
 mkdirSync(join(repo, 'test/snapshots'), { recursive: true });
@@ -48,7 +50,7 @@ mkdirSync(join(repo, 'test/snapshots'), { recursive: true });
 for (const f of fixtures) {
   await page.goto('http://fixture.test/' + f); await page.waitForTimeout(800);
   const sum = await inject(['vendor/axe.min.js', 'overlay.js'], true);
-  const got = Object.fromEntries(Object.entries(sum.kinds).map(([k, v]) => [k, v.sev]).sort());
+  const got = Object.fromEntries(Object.entries(sum.kinds).filter(([k]) => !VARIES.has(k)).map(([k, v]) => [k, v.sev]).sort());
   const snap = join(repo, 'test/snapshots', f.replace(/\.html$/, '.json'));
   console.log(`${f}: ${Object.keys(got).length} problem types, platform ${sum.platform || '—'}`);
   if (UPDATE || !existsSync(snap)) { writeFileSync(snap, JSON.stringify({ platform: sum.platform || null, kinds: got }, null, 2) + '\n'); console.log('  snapshot written'); continue; }
