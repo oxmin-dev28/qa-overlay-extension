@@ -1,5 +1,5 @@
 // Retakes the README screenshots: loads the extension into Chromium, opens docs/demo/index.html and walks the panel.
-// npm i playwright && npx playwright install chromium && node docs/shots.mjs
+// npm ci && npx playwright install chromium && node docs/shots.mjs   (CHROME_PATH=… to use another Chromium)
 // The extension copy gets <all_urls> so the script can inject it without a toolbar click (activeTab).
 import { chromium } from 'playwright';
 import { cpSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -15,7 +15,7 @@ writeFileSync(join(ext, 'manifest.json'), JSON.stringify(mf));
 
 const URL_ = 'http://fieldnote.test/';
 const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'qa-prof-')), {
-  channel: 'chromium', headless: true, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2,
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chromium' }), headless: true, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2,
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
 });
 await ctx.route('http://fieldnote.test/**', r => (new URL(r.request().url()).pathname === '/' ? r.fulfill({ path: join(repo, 'docs/demo/index.html') }) : r.fulfill({ status: 404, body: 'Not found' })));

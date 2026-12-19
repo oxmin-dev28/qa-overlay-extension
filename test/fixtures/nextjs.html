@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixture Next.js app — Next checks</title>
+<meta name="description" content="A Next.js fixture: development build on a public host and oversized __NEXT_DATA__.">
+<link rel="canonical" href="https://fixture-app.vercel.app/">
+<script src="/_next/static/chunks/main.js" defer></script>
+</head>
+<body>
+<!-- expected: platform nextjs; next-dev, next-data-large, canonical-staging -->
+<div id="__next"><main><h1>Dashboard</h1><p>Hello.</p></main></div>
+<script id="__NEXT_DATA__" type="application/json"></script>
+<script>document.getElementById('__NEXT_DATA__').textContent = JSON.stringify({ buildId: 'development', props: { pageProps: { rows: 'x'.repeat(140000) } } });</script>
+</body>
+</html>

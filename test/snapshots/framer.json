@@ -1,0 +1,11 @@
+{
+  "platform": "framer",
+  "kinds": {
+    "a11y-statement": "warn",
+    "canonical-staging": "error",
+    "favicon": "warn",
+    "framer-badge": "warn",
+    "legal-missing": "warn",
+    "og-image": "warn"
+  }
+}

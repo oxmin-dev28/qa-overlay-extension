@@ -205,11 +205,35 @@ chrome.tabs.onUpdated.addListener(async (tabId, info) => {
   }); }, 800); // let late scripts and fonts settle, like a person would
 });
 
+// ---------- Pro licence ----------
+// LICENCE_API: the licence server (server/worker.js). Empty = no server yet: only the developer key works, and only
+// in an unpacked build (Web Store builds have an update_url), so a store user can't unlock Pro with it.
+const LICENCE_API = '';
+const DEV_KEY = 'QAO-DEV-PRO';
+async function checkLicence(key) {
+  if (!/^QAO-[A-Z0-9-]{6,40}$/.test(key)) return { valid: false, error: 'Keys look like QAO-XXXX-XXXX-XXXX' };
+  if (!LICENCE_API) {
+    const unpacked = !chrome.runtime.getManifest().update_url;
+    return unpacked && key === DEV_KEY ? { valid: true, plan: 'Pro (developer)', email: '' } : { valid: false, error: 'Licences open soon — this build has no licence server yet' };
+  }
+  const r = await fetch(LICENCE_API + '/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key }) });
+  if (!r.ok) return { valid: false, error: 'Licence server answered ' + r.status };
+  return r.json(); // { valid, plan, email, error? }
+}
+// re-check once a week; a cancelled subscription turns Pro off, a network error keeps it on
+async function recheckLicence() {
+  const { 'qa-licence': l } = await chrome.storage.local.get('qa-licence');
+  if (!l || !l.on || Date.now() - (l.checked || 0) < 7 * 864e5) return;
+  try { const r = await checkLicence(l.key); await chrome.storage.local.set({ 'qa-licence': r.valid ? { ...l, checked: Date.now() } : { on: false } }); } catch (e) { /* offline: try next time */ }
+}
+chrome.runtime.onStartup.addListener(() => { recheckLicence(); });
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const tab = sender.tab;
   if (!tab) return;
   (async () => {
-    if (msg.type === 'zoom') reply({ factor: await setTabZoom(tab.id, msg.on ? 4 : 0) });
+    if (msg.type === 'licence') { try { reply(await checkLicence(msg.key)); } catch (e) { reply({ valid: false, error: 'Can\'t reach the licence server: ' + e.message }); } }
+    else if (msg.type === 'zoom') reply({ factor: await setTabZoom(tab.id, msg.on ? 4 : 0) });
     else if (msg.type === 'zoomTo') reply({ factor: await setTabZoom(tab.id, msg.factor) });
     else if (msg.type === 'font') { await setTabFont(tab.id, msg.on); reply({ ok: true }); }
     else if (msg.type === 'tab') { // one real Tab key press in this tab (keyboard test)
@@ -243,7 +267,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }
     else if (msg.type === 'capture') reply({ dataUrl: await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 72 }) });
     else if (msg.type === 'siteAudit') {
-      await chrome.storage.session.set({ site: { origin: msg.origin, urls: msg.urls, from: msg.from, startedAt: Date.now() } });
+      await chrome.storage.session.set({ site: { origin: msg.origin, urls: msg.urls, from: msg.from, total: msg.total || msg.urls.length, startedAt: Date.now() } });
       await chrome.tabs.create({ url: chrome.runtime.getURL('report.html'), index: tab.index + 1 });
       reply({ ok: true });
     } else reply({ error: 'unknown message' });

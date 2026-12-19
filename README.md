@@ -2,9 +2,9 @@
 
 # QA Overlay
 
-**Pre-launch QA for any website in one click: accessibility, SEO, performance and Webflow checks, shown right on the page.**
+**Pre-launch QA for any website in one click: accessibility, privacy, SEO and performance checks, shown right on the page.**
 
-Full WCAG 2.2 A/AA (axe-core) · real keyboard test · Webflow hygiene · breakpoints · whole-site audit · client-ready report
+Full WCAG 2.2 A/AA (axe-core) · real keyboard test · cookie consent · Webflow, WordPress, Shopify, Framer, Next.js · whole-site audit · client report · tasks for your AI agent
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
 ![WCAG 2.2 AA](https://img.shields.io/badge/WCAG-2.2%20A%2FAA-2E7D32)
@@ -22,9 +22,36 @@ Full WCAG 2.2 A/AA (axe-core) · real keyboard test · Webflow hygiene · breakp
 
 ## Why
 
-Lighthouse gives you a score. axe gives you a list. Neither tells you that the canonical still points to `.webflow.io`, that GA fires before the cookie banner, that the menu traps focus, or that the hero text breaks when the client pastes a German headline.
+Lighthouse gives you a score. axe gives you a list. Neither tells you that the canonical still points to a staging domain, that GA fires before the cookie banner, that the menu traps focus, or that the hero text breaks when the client pastes a German headline.
 
-QA Overlay runs **100+ checks in one click**, draws every problem **on the page itself**, explains **how to fix it and where in Webflow**, and exports a report you can hand to a client. No account, no server, nothing leaves your browser.
+QA Overlay runs **100+ checks in one click**, draws every problem **on the page itself**, explains **how to fix it and where on your platform**, and exports a report you can hand to a client, or a task list for your AI coding agent. No account, no server, nothing leaves your browser.
+
+## Works on any site
+
+QA Overlay detects the platform and adds its own checks and fix steps. Everything else runs on any site, hand-coded included.
+
+| Platform | Detected by | Extra checks | Fix steps for |
+|---|---|---|---|
+| Webflow | `data-wf-site` | auto-named classes, CMS limits and empty bindings, Interactions hiding the first screen, `.webflow.io` canonicals, the badge, default form messages | Designer panels |
+| WordPress | generator tag, `/wp-content/` | version in the page, XML-RPC advertised, "Hello world!" and other sample content, jQuery Migrate, public "Uncategorized" | block editor, Customizer, Yoast / Rank Math, common plugins |
+| Shopify | `cdn.shopify.com`, checkout token | `.myshopify.com` canonicals and links, "Powered by Shopify" | theme editor, Liquid, admin settings |
+| Framer | generator tag, `framerusercontent.com` | "Made in Framer" badge, `.framer.app` canonicals | Framer panels and settings |
+| Next.js | `__NEXT_DATA__`, `/_next/` | development build on a public host, oversized `__NEXT_DATA__`, `.vercel.app` canonicals | `metadata`, `next/image`, `next/script`, `next/font` |
+| Wix, Squarespace | generator tag | staging domains | generic steps |
+
+## Free and Pro
+
+Free is complete for one page: every check, every issue, the Markdown report and the HTML/PDF report.
+
+| | Free | Pro |
+|---|---|---|
+| Checks on the page you're on, highlights, fix steps | ✓ | ✓ |
+| Whole-site audit from the sitemap | first 10 pages | every page |
+| Client report | QA Overlay branding | your name, logo, colour and contact |
+| History | last run vs this run | every run per page, with what each one fixed and broke |
+| Tasks for an AI agent | Markdown report | one task per problem with selectors, rendered HTML and the fix for your platform |
+
+Pro is checked by a small licence server ([`server/`](server/)) that turns a paid Paddle transaction into a key.
 
 ## Quick start (60 seconds)
 
@@ -55,7 +82,7 @@ Full axe-core rule set + things axe can't do: real Tab presses, focus hidden beh
 <tr>
 <td valign="top">
 
-### 🧩 Webflow handoff hygiene
+### 🧩 Platform handoff hygiene
 Auto-named classes (`div-block-12`), empty CMS bindings, the 100-item cap, Interactions hiding the first screen, `.webflow.io` links and canonical, default "Email Form" messages, the badge. Each issue says **where to click in the Designer**.
 
 </td>
@@ -84,7 +111,7 @@ LCP element, layout shifts, scripts that block the main thread, unused JS/CSS, h
 <td valign="top">
 
 ### 🎫 Turning findings into tickets
-**Copy** any issue (fix + Webflow steps + every selector) or **Copy report** as Markdown for Jira, Linear or an AI assistant. **Ignore** false positives per place or per site.
+**Copy** any issue (fix + platform steps + every selector) or **Copy report** as Markdown for Jira, Linear or an AI assistant. **Ignore** false positives per place or per site.
 
 </td>
 <td valign="top">
@@ -118,7 +145,7 @@ LCP element, layout shifts, scripts that block the main thread, unused JS/CSS, h
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. **Load unpacked** → pick the `extension` folder.
 4. Pin it: puzzle icon → pin **QA Overlay**.
-5. On any page: click the icon or press **Alt+Shift+A** (⌥⇧A on Mac). Click again, or press Esc, to close. Change it at `chrome://extensions/shortcuts`.
+5. On any page: click the icon or press **Alt+Shift+A** (⌥⇧A on Mac). Click again, or press Esc while the panel has focus, to close. Esc on the page itself stays with the page, so you can test the site's own modals. Change it at `chrome://extensions/shortcuts`.
 
 Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an update, press ↻ on the extension card.
 
@@ -141,13 +168,13 @@ Open the overlay and the page is scanned straight away. Every problem lands in o
 
 ## Fix one problem at a time
 
-Open a problem type to see **why it matters**, **how to fix it**, **where to fix it in Webflow**, the WCAG reference, and every place it occurs. Hover a place and the page dims around that element; click it to scroll there.
+Open a problem type to see **why it matters**, **how to fix it**, **where to fix it on your platform**, the WCAG reference, and every place it occurs. Hover a place and the page dims around that element; click it to scroll there.
 
 <img src="docs/img/detail.png" alt="Issue detail: low colour contrast, how to fix, in Webflow, places; the page dimmed around the hovered element" width="100%">
 
-- **Copy** puts the whole issue (fix, Webflow steps, every selector) on the clipboard for a ticket.
+- **Copy** puts the whole issue (fix, platform steps, every selector) on the clipboard for a ticket.
 - **Copy selector** next to each place.
-- **Ignore** one place (⊘) or the whole type on this site. Counts and score update; the ignore list sits at the bottom of Issues, with *Restore*.
+- **Ignore** one place (⊘) or the whole type on this site, with *Undo* right away. Counts and score update; the ignore list sits at the bottom of Issues, with *Restore*, and the Markdown report says how many types were ignored.
 
 ## Inspect any element
 
@@ -213,7 +240,7 @@ Reduced motion, dark mode, forced colors, print and Large text **stay on through
 - **Performance**: requests, weight, heaviest images
 - **Core Web Vitals of this visit**, with the LCP element and what shifted
 - **Share preview**: how Slack, LinkedIn and Telegram show the link
-- **Detected stack**: Webflow, GSAP, Finsweet, Lumos, Client-First, GTM…
+- **Detected stack**: Webflow, WordPress, Shopify, Framer, Next.js, GSAP, Finsweet, Lumos, Client-First, GTM…
 - **Heading outline**
 - **Main thread at load**: which scripts kept the page busy while loading, in ms (Long Animation Frames) — what to cut first
 - **Custom code**: every script with source, size, where it sits (head, body, Embed) and how it loads (blocking, async, defer); *Copy CSV*
@@ -276,8 +303,8 @@ The voice is your browser's, not VoiceOver's. Before launch, do a short pass in 
 | Motion | Animations that keep moving with reduced motion on, autoplay video with no pause |
 | Performance | Slow LCP and layout shifts with the actual elements, scripts that block the main thread while loading, mostly unused JavaScript, a lazy-loaded LCP image, TTF/OTF fonts, no `font-display: swap`, too many font files, blocking scripts in head, jQuery twice, video players loaded with the page |
 | Overflow & reflow | The exact element causing sideways scroll |
-| Leftover content | Webflow default copy, Lorem ipsum, an old © year |
-| Webflow | Empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
+| Leftover content | Webflow and WordPress default copy, Lorem ipsum, an old © year |
+| Platforms | WordPress version and XML-RPC exposed, sample content, Shopify and Framer badges, Next.js dev builds and oversized page data, staging domains of every platform. Webflow: empty CMS lists, lists stuck at the 100-item cap, elements bound to empty CMS fields, auto-named classes (`div-block-12`), long class chains, inline styles in Embeds, first screen hidden by an Interactions initial state, `&zwj;` blank lines in Rich Text, canonical / og:url pointing to .webflow.io, the "Made in Webflow" badge |
 | Design consistency | One-off font sizes, near-identical colours (#333 vs #343434) |
 | Console & network | Failed requests, http:// on https, JS and console errors from the first byte (Reload & scan) |
 | Tracking & cookies | GA, Meta Pixel, Hotjar, Clarity, LinkedIn, TikTok loading before the cookie banner is answered; tracking cookies (`_ga`, `_fbp`, `_hj`…) set before consent; trackers with no banner; two GTM containers; page_view sent twice |
@@ -291,12 +318,21 @@ The voice is your browser's, not VoiceOver's. Before launch, do a short pass in 
 
 ## Keyboard shortcuts
 
+Press `?` in the panel for this list.
+
 | Key | Action |
 |---|---|
 | `Alt+Shift+A` (⌥⇧A) | Open / close the overlay |
+| `Ctrl+K` (⌘K) | Command menu: every action, check, simulation and issue |
+| `1` `2` `3` `4` | Overview, Issues, Checks, Page |
+| `H` | Outline every issue on the page |
+| `?` | Keyboard shortcuts |
 | `J` / `K` or `↓` / `↑` | Move through rows |
 | `Enter` | Open |
-| `Esc` or `←` | Back |
+| `Shift+J` / `Shift+K` | Next / previous issue in the detail view |
+| `R` | Rescan |
+| `Z` | Undo (while the toast offers it) |
+| `Esc` or `←` | Back, then close |
 | `/` | Search issues |
 | `I` | Inspect |
 
@@ -306,10 +342,10 @@ The voice is your browser's, not VoiceOver's. Before launch, do a short pass in 
 |---|---|
 | `activeTab`, `scripting` | Runs on the tab you click, only when you click |
 | `debugger` | Per-tab Large text and user-setting emulation, real Tab presses, console errors during Reload & scan, the accessibility tree, cookie flags, the Consent check's background visit. Chrome shows a "debugging" bar meanwhile |
-| `storage` | Last-run comparison, ignore list, settings that survive a reload |
+| `storage` | Last-run comparison and history, ignore list, report branding, settings that survive a reload |
 | optional host access | Whole-site audit asks for access to that one site when you start it |
 
-Nothing is sent anywhere.
+No page content or browsing data is sent anywhere. The only request to a server of ours is the Pro licence check: the key, when you activate it and once a week after.
 
 ## Limits
 
@@ -321,12 +357,16 @@ Nothing is sent anywhere.
 ## Development
 
 ```bash
-node build.mjs                                   # zips extension/ into dist/qa-overlay-extension.zip
-npm i playwright && npx playwright install chromium
-node docs/shots.mjs                              # retakes the README screenshots from docs/demo/
+node build.mjs                 # builds extension/overlay.js from src/overlay/, zips extension/ into dist/
+npm ci && npx playwright install chromium
+npm test                       # scans the six fixture sites in test/fixtures and compares with test/snapshots
+npm run test:update            # after an intended change in what a fixture should report
+node server/test.mjs           # licence server: Paddle signature, keys, routes
+node docs/shots.mjs            # README screenshots from docs/demo/
+node docs/store.mjs            # Chrome Web Store screenshots and promo tile into store/
 ```
 
-`extension/overlay.js` is the whole audit and panel, `background.js` the per-tab tools, `report.html/js` the site audit. `test/fixture.html` holds planted issues and traps; `docs/demo/` is the landing page used for screenshots.
+Edit `src/overlay/*.js`, never `extension/overlay.js`: the files are concatenated in name order into one content script (CI fails if the built file is out of date). `background.js` holds the per-tab tools and the licence check, `report.html/js` the site audit. `test/fixtures/` has one page per platform with planted problems; `docs/demo/` is the landing page used for screenshots. `CHROME_PATH=/path/to/chrome` makes the scripts use another Chromium.
 
 ## License
 

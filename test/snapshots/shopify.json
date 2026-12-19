@@ -1,0 +1,13 @@
+{
+  "platform": "shopify",
+  "kinds": {
+    "a11y-statement": "warn",
+    "canonical-staging": "error",
+    "favicon": "warn",
+    "image-alt": "error",
+    "legal-missing": "warn",
+    "link-staging": "error",
+    "og-image": "warn",
+    "shop-powered": "warn"
+  }
+}
