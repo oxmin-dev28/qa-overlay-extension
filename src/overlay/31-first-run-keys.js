@@ -3,18 +3,18 @@
   if (EXT && chrome.storage) chrome.storage.local.get('qa-seen').then(r => { firstRun = !r['qa-seen']; if (firstRun && tab === 'overview' && !sub) renderPanel(); }, () => {});
   function firstRunCard() {
     if (!firstRun) return '';
-    return `<div class="fr" id="fr"><b>Three steps to a launch-ready page</b><ol>
-      <li>Fix the ${SEV.blocker} Blockers first — open one to see why, how, and every place.</li>
-      <li>Run the Checks: real keyboard, menus, forms, consent.</li>
-      <li>Export the client report, or hand the tasks to your AI agent.</li></ol>
-      <div class="row-b"><span class="note">Press <kbd>?</kbd> for shortcuts</span><button class="btn sm" id="fr-ok">Got it</button></div></div>`;
+    return `<div class="fr" id="fr" role="region" aria-label="Getting started"><b>Three steps to a launch-ready page</b><button class="ic sm x" data-frx aria-label="Dismiss" title="Dismiss">${I.x}</button><ol>
+      <li><span>Fix the Blockers first — open one to see why it matters, how to fix it, and every place.</span></li>
+      <li><span>Run the Checks: real keyboard, menus, forms, consent.</span></li>
+      <li><span>Export the client report — or, with Pro, tasks for your AI agent.</span></li></ol>
+      <div class="row-b"><span class="note tip"><kbd>${MOD}K</kbd> any action · <kbd>?</kbd> shortcuts</span><button class="btn sm" id="fr-ok">Got it</button></div></div>`;
   }
   root.addEventListener('click', e => {
-    if (e.target.closest('#fr-ok')) { firstRun = false; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-seen': Date.now() }).catch(() => {}); renderPanel(); }
+    if (e.target.closest('#fr-ok, [data-frx]')) { firstRun = false; setTimeout(() => { const f = $('p-overview').querySelector('.nav') || $('t-overview'); f.focus(); }); if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-seen': Date.now() }).catch(() => {}); renderPanel(); }
   });
   SUBVIEWS.keys = pane => {
-    const K = [['Alt+Shift+A', 'Open or close the panel'], ['1 2 3 4', 'Overview, Issues, Checks, Page'], ['J K  or  ↓ ↑', 'Move through rows'], ['Enter', 'Open'], ['Esc  or  ←', 'Back, then close'],
-      ['/', 'Filter issues'], ['I', 'Inspect: point at the page'], ['H', 'Outline every issue on the page'], ['?', 'This sheet']];
+    const K = [['Alt+Shift+A', 'Open or close the panel'], [MOD + 'K', 'Commands: every action and issue'], ['1 2 3 4', 'Overview, Issues, Checks, Page'], ['J K  or  ↓ ↑', 'Move through rows'], ['Enter', 'Open'], ['Shift+J Shift+K', 'Next or previous issue type'], ['Esc  or  ←', 'Back, then close'],
+      ['/', 'Filter issues'], ['I', 'Inspect: point at the page'], ['H', 'Outline every issue on the page'], ['R', 'Rescan'], ['Z', 'Undo, while the toast offers it'], ['?', 'This sheet']];
     pane.innerHTML = `<div class="vh"><button class="ic" data-back title="Back (Esc)" aria-label="Back">${I.back}</button><div class="vt"><b>Keyboard shortcuts</b><small>When the panel has focus</small></div></div>
       <div class="grp"><dl class="keys">${K.map(([k, d]) => `<dt>${k.split('  or  ').map(x => x.split(/(?<=\S) (?=\S)/).map(y => `<kbd>${esc(y)}</kbd>`).join(' ')).join(' or ')}</dt><dd>${esc(d)}</dd>`).join('')}</dl></div>`;
   };
@@ -38,7 +38,7 @@
   });
   function proRows() { // Pro state in the Checks tab
     if ($('pro-row')) $('pro-row').innerHTML = pro.on ? `QA Overlay Pro <span class="pro">On</span>` : 'QA Overlay Pro';
-    if ($('pro-sub')) $('pro-sub').textContent = pro.on ? (pro.email || 'Licence active') + ' · manage' : 'Whole site, branded report, history, AI tasks · $49/year';
+    if ($('pro-sub')) $('pro-sub').textContent = pro.on ? (pro.email || 'Licence active') + ' · manage' : 'Whole site, branded report, history, AI tasks · from $7/month';
     if ($('site-sub')) $('site-sub').textContent = pro.on ? 'Every page in the sitemap, one report' : `Every page in the sitemap, one report · Free: first ${FREE_PAGES} pages`;
   }
   proLoad.then(proRows);

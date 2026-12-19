@@ -145,7 +145,7 @@ LCP element, layout shifts, scripts that block the main thread, unused JS/CSS, h
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. **Load unpacked** → pick the `extension` folder.
 4. Pin it: puzzle icon → pin **QA Overlay**.
-5. On any page: click the icon or press **Alt+Shift+A** (⌥⇧A on Mac). Click again, or press Esc, to close. Change it at `chrome://extensions/shortcuts`.
+5. On any page: click the icon or press **Alt+Shift+A** (⌥⇧A on Mac). Click again, or press Esc while the panel has focus, to close. Esc on the page itself stays with the page, so you can test the site's own modals. Change it at `chrome://extensions/shortcuts`.
 
 Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an update, press ↻ on the extension card.
 
@@ -174,7 +174,7 @@ Open a problem type to see **why it matters**, **how to fix it**, **where to fix
 
 - **Copy** puts the whole issue (fix, platform steps, every selector) on the clipboard for a ticket.
 - **Copy selector** next to each place.
-- **Ignore** one place (⊘) or the whole type on this site. Counts and score update; the ignore list sits at the bottom of Issues, with *Restore*.
+- **Ignore** one place (⊘) or the whole type on this site, with *Undo* right away. Counts and score update; the ignore list sits at the bottom of Issues, with *Restore*, and the Markdown report says how many types were ignored.
 
 ## Inspect any element
 
@@ -323,12 +323,16 @@ Press `?` in the panel for this list.
 | Key | Action |
 |---|---|
 | `Alt+Shift+A` (⌥⇧A) | Open / close the overlay |
+| `Ctrl+K` (⌘K) | Command menu: every action, check, simulation and issue |
 | `1` `2` `3` `4` | Overview, Issues, Checks, Page |
 | `H` | Outline every issue on the page |
 | `?` | Keyboard shortcuts |
 | `J` / `K` or `↓` / `↑` | Move through rows |
 | `Enter` | Open |
-| `Esc` or `←` | Back |
+| `Shift+J` / `Shift+K` | Next / previous issue in the detail view |
+| `R` | Rescan |
+| `Z` | Undo (while the toast offers it) |
+| `Esc` or `←` | Back, then close |
 | `/` | Search issues |
 | `I` | Inspect |
 

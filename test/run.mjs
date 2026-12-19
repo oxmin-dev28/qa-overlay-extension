@@ -85,6 +85,43 @@ try {
   } catch (e) { throw new Error(step + ': ' + e.message.split('\n')[0]); }
   console.log('UI: Pro, history, branding, export menu and shortcuts open');
 
+  // design pass: command menu, issue pager, Recheck, Esc layering, Esc on the page
+  step = 'command menu';
+  const open = () => P('#cmdk-box').isVisible();
+  await page.keyboard.press('Escape'); await P('#t-issues').click(); await P('#t-issues').focus();
+  await page.keyboard.press('ControlOrMeta+k'); await P('#cmdk-q').waitFor({ timeout: 3000 });
+  if (!await P('#cmdk-l [role=option]').count()) throw new Error(step + ': no options');
+  const firstGroup = await P('#cmdk-l .cg').first().textContent(); if (firstGroup !== 'Actions') throw new Error(`${step}: first group is ${firstGroup}, want Actions`);
+  await page.keyboard.type('issues'); await page.keyboard.press('Escape');
+  if (await open()) throw new Error(step + ': Esc did not close it');
+  if (!await P('section.p').isVisible()) throw new Error(step + ': Esc closed the panel instead of the menu');
+  await P('#cmdk').click(); await page.keyboard.type(await P('#groups button.nav .kt span').first().textContent()); await page.keyboard.press('Enter');
+  await P('#d-occ').waitFor({ timeout: 3000 });
+  const focused = () => page.evaluate(() => { const a = document.getElementById('__qa-overlay').shadowRoot.activeElement; return a ? a.id || a.className || a.tagName : ''; });
+  const tabFocus = await focused();
+  if (!tabFocus || /cmdk/.test(tabFocus)) throw new Error(step + ': focus not moved into the opened view: ' + (tabFocus || 'page'));
+  step = 'issue pager';
+  const pos = async () => (await P('.pn span').textContent()).trim();
+  const p0 = await pos(); await P('#d-next').click(); const p1 = await pos(); await page.keyboard.press('Shift+K'); const p2 = await pos();
+  if (p0 === p1 || p2 !== p0) throw new Error(`${step}: ${p0} → ${p1} → ${p2}`);
+  step = 'recheck';
+  await P('#d-re').click(); await P('#toast.on').waitFor({ timeout: 15000 });
+  const t = await P('#toast').textContent(); if (/Fixed/.test(t)) throw new Error(`${step}: claims fixed on an unchanged page: ${t}`);
+  step = 'keyboard focus';
+  await page.keyboard.press('Escape'); if (!await focused()) throw new Error(step + ': Esc from a detail dropped focus to the page');
+  await P('#t-issues').click(); await P('#groups button.nav').first().focus(); await page.keyboard.press('Enter'); await P('#d-occ').waitFor({ timeout: 3000 });
+  if (!await focused()) throw new Error(step + ': Enter on an issue dropped focus to the page');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  if (await P('#d-occ').isVisible()) throw new Error(step + ': Esc after Enter did not go back');
+  if (!/nav/.test(await focused())) throw new Error(step + ': Back did not return focus to the row');
+  step = 'toast';
+  await P('#rescan').click(); await page.waitForTimeout(3200);
+  if (!await P('#toast').evaluate(e => e.inert)) throw new Error(step + ': a hidden toast is still focusable');
+  step = 'Esc on the page';
+  await page.mouse.click(200, 600); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  if (!await P('section.p').isVisible()) throw new Error(step + ' closed the panel');
+  console.log('UI: command menu, issue pager, Recheck and Esc layering work');
+
 } catch (e) { fail('UI: ' + e.message.split('\n')[0]); }
 if (errs.length) fail('UI errors: ' + errs.join('; '));
 

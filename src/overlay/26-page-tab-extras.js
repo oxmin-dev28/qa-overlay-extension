@@ -38,9 +38,15 @@
   const reflow = () => { clearTimeout(timer); timer = setTimeout(() => { renderMarkers(); renderTabs(); }, 200); };
   // Esc: stop inspecting → go back → close. The menus & modals test sends synthetic Esc — that must not reach us.
   const onKey = e => {
-    if (e.key !== 'Escape' || !e.isTrusted) return;
+    if (!e.isTrusted) return;
+    const inPanel = e.composedPath().includes(host);
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && letter(e) === 'k' && inPanel) { e.preventDefault(); e.stopPropagation(); cmdOpen() ? closeCmd() : openCmd(); return; } // e.code: works on Cyrillic and other layouts
+    if (e.key !== 'Escape') return;
+    if (inspecting) { setInspect(false); e.stopPropagation(); return; } // inspecting happens on the page itself
+    if (!inPanel) return; // Esc on the page belongs to the page: testing a site's own modal must not close QA Overlay
+    if (cmdOpen()) { closeCmd(); e.stopPropagation(); return; } // one Esc closes one layer: command menu, export menu, view, panel
+    if (!$('xmenu').hidden) { menuOpen(false); $('export').focus(); e.stopPropagation(); return; }
     if (e.composedPath()[0] === $('q')) return; // the search box clears itself first
-    if (inspecting) { setInspect(false); e.stopPropagation(); return; }
     if (sub) { back(); e.stopPropagation(); return; }
     destroy();
   };

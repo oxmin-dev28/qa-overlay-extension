@@ -13,7 +13,10 @@
   const proLoad = EXT && chrome.storage ? chrome.storage.local.get('qa-licence').then(r => { Object.assign(pro, r['qa-licence'] || {}); }, () => {}) : Promise.resolve();
   let upsellOff = {}; // per feature, remembered for 14 days
   if (EXT && chrome.storage) chrome.storage.local.get('qa-upsell-off').then(r => { upsellOff = r['qa-upsell-off'] || {}; }, () => {});
-  const upsellShown = f => !pro.on && !(upsellOff[f] > Date.now());
+  let handedOver = false; // the branding line helps only once someone has handed a report over
+  if (EXT && chrome.storage) chrome.storage.local.get('qa-handed').then(r => { handedOver = !!r['qa-handed']; }, () => {});
+  function markHanded() { if (handedOver) return; handedOver = true; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-handed': Date.now() }).catch(() => {}); }
+  const upsellShown = f => !pro.on && !(upsellOff[f] > Date.now()) && (f !== 'brand' || handedOver);
   function dismissUpsell(f) { upsellOff[f] = Date.now() + 14 * 864e5; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-upsell-off': upsellOff }).catch(() => {}); }
   // one quiet line at the moment it would help; never during the first run or a scan
   function upsellLine(f, text) {
@@ -32,10 +35,12 @@
       <div class="grp"><div class="gl">${PRO_FEATURES.map(([, t, d]) => `<div class="row1">${I.check}<span class="kt"><span>${esc(t)}</span><small>${esc(d)}</small></span></div>`).join('')}</div></div>
       ${pro.on ? `<div class="acts"><button class="btn" id="pro-off">Remove licence from this browser</button></div>`
       : `<div class="pp"><b>$7 a month or $49 a year</b><small>Free keeps every check, every issue and the Markdown report.</small>
-        <a class="btn pri" href="${BUY_URL}" target="_blank" rel="noopener">Get Pro</a></div>
+        <a class="btn acc" href="${BUY_URL}" target="_blank" rel="noopener">Get Pro</a><small class="pp2">Yearly is $49 — 42% less than monthly.</small></div>
+        <div class="up free"><span>On Free, <b>Copy report</b> gives your AI agent the same issues as Markdown.</span><button class="link" id="pro-copy">Copy report</button></div>
         <form class="lic" id="lic"><label for="lic-k">Already have a key?</label><div class="row-b"><input id="lic-k" autocomplete="off" spellcheck="false" placeholder="QAO-XXXX-XXXX-XXXX"><button class="btn" type="submit">Activate</button></div><p class="res" id="lic-r" role="status"></p></form>`}`;
     const f = $('lic');
     if (f) f.onsubmit = async e => { e.preventDefault(); const k = $('lic-k').value; if (!k.trim()) return; $('lic-r').textContent = 'Checking…'; try { await activate(k); toast('Pro is on — thank you!'); paint(true); } catch (err) { $('lic-r').textContent = err.message; } };
+    if ($('pro-copy')) $('pro-copy').onclick = () => copy();
     if ($('pro-off')) $('pro-off').onclick = async () => { await deactivate(); toast('Licence removed'); paint(true); };
   };
   root.addEventListener('click', e => {

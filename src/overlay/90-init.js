@@ -10,6 +10,7 @@
     ro.disconnect();
     removeEventListener('resize', reflow);
     removeEventListener('keydown', onKey, true);
+    document.removeEventListener('pointerdown', onOutside, true);
     host.remove();
   }
 
@@ -22,13 +23,17 @@
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = letter(e);
+    if (k === 'z' && $('toast').classList.contains('act')) { e.preventDefault(); const u = $('toast').querySelector('.tact'); if (u) u.click(); return; } // Z: the toast's action (Undo)
     if (e.key === '/') { e.preventDefault(); if (tab !== 'issues' || sub) setTab('issues'); $('q').focus(); return; }
-    if (e.key === 'i' || e.key === 'I') { setInspect(!inspecting); return; }
+    if (k === 'i') { setInspect(!inspecting); return; }
     if (e.key === '?') { e.preventDefault(); openSub({ type: 'keys' }); return; }
-    if (e.key === 'h' || e.key === 'H') { $('showall').click(); return; }
+    if (k === 'h') { $('showall').click(); return; }
+    if (k === 'r' && !e.shiftKey) { e.preventDefault(); $('rescan').click(); return; }
+    if (e.shiftKey && (k === 'j' || k === 'k') && sub && sub.type === 'kind') { e.preventDefault(); stepKind(k === 'j' ? 1 : -1); return; }
     if (/^[1-4]$/.test(e.key)) { e.preventDefault(); setTab(['overview', 'issues', 'tools', 'page'][+e.key - 1]); return; }
     if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && sub) { e.preventDefault(); back(); return; }
-    const dir = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
+    const dir = k === 'j' || e.key === 'ArrowDown' ? 1 : k === 'k' || e.key === 'ArrowUp' ? -1 : 0;
     if (!dir) return;
     const pane = root.querySelector('.pane:not([hidden])'), navs = [...pane.querySelectorAll('.nav')];
     if (!navs.length) return;
@@ -45,13 +50,12 @@
 
   $('x').onclick = destroy;
   $('min').onclick = () => { const on = root.querySelector('.p').classList.toggle('min'); $('min').innerHTML = on ? I.max : I.min; $('min').setAttribute('aria-label', on ? 'Expand' : 'Collapse'); $('min').title = on ? 'Expand' : 'Collapse'; };
-  const dockTo = left => { root.querySelector('.p').classList.toggle('left', left); $('toast').classList.toggle('left', left); };
+  const dockTo = left => root.querySelector('.p').classList.toggle('left', left);
   $('dock').onclick = () => { const left = !root.querySelector('.p').classList.contains('left'); dockTo(left); if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-ui-left': left }).catch(() => {}); };
   if (EXT && chrome.storage) chrome.storage.local.get('qa-ui-left').then(r => dockTo(!!r['qa-ui-left']), () => {});
   $('insp').onclick = () => setInspect(!inspecting);
   ['overview', 'issues', 'tools', 'page'].forEach(t => ($('t-' + t).onclick = () => setTab(t)));
-  BUCKETS.forEach(([b]) => ($('s-' + b).onclick = () => { bucketF = tab === 'issues' && !sub && bucketF === b ? 'all' : b; $('bf').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.b === bucketF))); setTab('issues'); }));
-  $('bf').onclick = e => { const b = e.target.closest('button'); if (!b) return; bucketF = b.dataset.b; $('bf').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderIssues(); renderHeader(); };
+  BUCKETS.forEach(([b]) => ($('s-' + b).onclick = () => { bucketF = tab === 'issues' && !sub && bucketF === b ? 'all' : b; setTab('issues'); $('s-' + b).focus(); })); // the counters are the one priority filter; press again for all
   $('q').oninput = () => { query = $('q').value.trim(); renderIssues(); };
   $('showall').onclick = e => { e.preventDefault(); showAll = !showAll; $('showall').setAttribute('aria-pressed', String(showAll)); renderMarkers(); };
   CHECKS.forEach(c => ($(c.btn).onclick = () => runCheck(c)));
@@ -89,5 +93,8 @@
   }).catch(() => {});
   host.__qa = { destroy, scan, report, stats: () => stats, issues: () => issues, audit: pageAudit, focusOrder, lcp: () => lcpEl() };
   (EXT ? ask({ type: 'logs' }).then(r => { pageLogs = r.logs; }, () => {}) : Promise.resolve()).then(run);
+  document.addEventListener('pointerdown', onOutside, true);
+  function onOutside(e) { if (e.composedPath().includes(host)) return; if (cmdOpen()) { cmdReturn = null; $('cmdk-box').hidden = true; $('cmdk').setAttribute('aria-expanded', 'false'); } if (!$('xmenu').hidden) menuOpen(false); } // a click on the page closes our menus
+  root.querySelector('.p').focus({ preventScroll: true }); // shortcuts work right away; Esc and Tab start in the panel
   if (innerWidth < 600) $('min').click(); // on phones the panel would cover the page — start collapsed, markers stay visible
 })();
