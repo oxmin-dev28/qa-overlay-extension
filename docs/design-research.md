@@ -2,6 +2,10 @@
 
 Date: 2026-12-19. What we studied before the design pass on branch `design-pass`. Scope: floating ~400px shadow-DOM side panel that audits the host page. Every pattern below was read on the cited page unless marked **unverified**.
 
+## What this pass applied
+
+Tokens and type from section 3; verdict line, priority counters as the one filter, grouped rule rows with counts, hover-to-preview and click-to-show, panel that moves off the element it covers (2.4.11), command menu (Raycast, Linear), Undo instead of confirm, quiet upsell only after a hand-off (Silktide). Review log: [design-review.md](design-review.md).
+
 ---
 
 ## 1. References
