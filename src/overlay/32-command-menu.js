@@ -6,14 +6,21 @@
     const simOn = { zoom: tools.zoom, big: tools.big, spacing: tools.spacing, motion: media.motion, dark: media.dark, forced: media.forced, print: media.print };
     const sim = (id, label, fn, ext = true) => ({ g: 'Simulate', t: (simOn[id] ? 'Stop: ' : '') + label, ic: I.sim, run: () => { if (blocked()) return; if (ext && !EXT) return toast('Needs the extension'); fn(); } });
     const SEVN = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' };
+    const here = sub && sub.type === 'kind' && issues.some(i => i.kind === sub.kind) ? sub.kind : null, ht = here && ((guideFor(here) || {}).t || here);
     const list = [
+      ...(here ? [ // the issue that's open: its actions first, so the keyboard needs no Tab hunt
+        { g: 'This issue', t: 'Recheck: ' + ht, ic: I.refresh, run: () => recheck(here) },
+        { g: 'This issue', t: 'Copy as a ticket', ic: I.copy, run: () => clip(kindMd(here), 'Copied — paste it into a ticket') },
+        { g: 'This issue', t: 'Ignore on this site', ic: I.ban, run: () => $('d-ign').click() },
+        { g: 'This issue', t: 'Next issue', k: '⇧J', ic: I.down, run: () => stepKind(1) },
+      ] : []),
       { g: 'Actions', t: 'Rescan this page', k: 'R', ic: I.refresh, run: () => $('rescan').click() },
       { g: 'Actions', t: 'Reload and scan fresh', ic: I.refresh, run: () => $('reload').click() },
       { g: 'Actions', t: inspecting ? 'Stop inspecting' : 'Inspect: point at the page', k: 'I', ic: I.target, run: () => setInspect(!inspecting) },
       { g: 'Actions', t: showAll ? 'Hide outlines on the page' : 'Outline every issue on the page', k: 'H', ic: I.eye, run: () => $('showall').click() },
       { g: 'Actions', t: 'Copy report as Markdown', ic: I.copy, run: () => copy() },
       { g: 'Actions', t: 'Export client report', ic: I.doc, run: () => exportReport() },
-      { g: 'Actions', t: 'Copy tasks for an AI agent', sub: 'Pro', ic: I.spark, run: () => copyAi() },
+      { g: 'Actions', t: 'Copy tasks for an AI agent', pro: true, ic: I.spark, run: () => copyAi() },
       { g: 'Actions', t: 'Audit the whole site', ic: I.chev, run: () => $('siterun').click() },
       ...kindsOf(issues).map(k => ({ g: 'Issues', id: 'k-' + k.kind, t: k.t, sub: `${SEVN[k.b]} · ${catLabel(k.cat)} · ${k.occ.length} place${k.occ.length > 1 ? 's' : ''}`, sev: k.b, run: () => { setTab('issues'); openSub({ type: 'kind', kind: k.kind }); } })),
       { g: 'Checks', t: 'Run all quick checks', ic: I.play, run: () => runAll() },
@@ -25,8 +32,8 @@
         .map(([v, l]) => ({ g: 'Simulate', t: 'Vision: ' + l, ic: I.eye, run: () => { if (!blocked()) setVision(v); } })),
       go('overview', 'Overview', '1'), go('issues', 'Issues', '2'), go('tools', 'Checks', '3'), go('page', 'Page', '4'),
       { g: 'Go to', t: 'Screen reader view', ic: I.chev, run: () => $('openreader').click() },
-      { g: 'Go to', t: 'History', sub: 'Pro', ic: I.hist, run: () => openSub({ type: 'history' }) },
-      { g: 'Go to', t: 'Report branding', sub: 'Pro', ic: I.brand, run: () => openSub({ type: 'brand' }) },
+      { g: 'Go to', t: 'History', pro: true, ic: I.hist, run: () => openSub({ type: 'history' }) },
+      { g: 'Go to', t: 'Report branding', pro: true, ic: I.brand, run: () => openSub({ type: 'brand' }) },
       { g: 'Go to', t: 'QA Overlay Pro', ic: I.spark, run: () => openSub({ type: 'pro' }) },
       { g: 'Go to', t: 'Keyboard shortcuts', k: '?', ic: I.kbd, run: () => openSub({ type: 'keys' }) },
       { g: 'Panel', t: 'Move panel to the other side', ic: I.dock, run: () => $('dock').click() },
@@ -46,7 +53,8 @@
     }
     const l = $('cmdk-l'); l.replaceChildren();
     $('cmdk-n').textContent = q ? `${cmdItems.length} result${cmdItems.length === 1 ? '' : 's'}` : '';
-    if (!cmdItems.length) { l.innerHTML = '<p class="none" role="presentation">No command or issue matches</p>'; $('cmdk-q').removeAttribute('aria-activedescendant'); return; }
+    $('cmdk-none').hidden = !!cmdItems.length; l.hidden = !cmdItems.length; $('cmdk-q').setAttribute('aria-expanded', String(!!cmdItems.length));
+    if (!cmdItems.length) { $('cmdk-q').removeAttribute('aria-activedescendant'); return; } // no options: no empty listbox either
     cmdSel = Math.min(cmdSel, cmdItems.length - 1);
     let g = '', grp = null;
     cmdItems.forEach((c, i) => {
@@ -56,7 +64,8 @@
       }
       const o = document.createElement('div'); o.id = 'cmd-' + (c.id || (c.g + '-' + c.t).replace(/[^\w-]/g, '_')); o.dataset.i = i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(i === cmdSel));
       o.innerHTML = `${c.sev ? SEV[c.sev] : c.ic || I.chev}<span class="kt"><span></span>${c.sub ? '<small></small>' : ''}</span>${c.k ? `<kbd aria-hidden="true">${esc(c.k)}</kbd>` : ''}`;
-      o.querySelector('.kt span').textContent = c.t; if (c.sub) o.querySelector('small').textContent = c.sub;
+      o.querySelector('.kt span').textContent = c.t; if (c.pro) o.querySelector('.kt span').insertAdjacentHTML('beforeend', proPill);
+      if (c.sev) o.querySelector('.kt span').insertAdjacentHTML('afterbegin', `<span class="vh-only">${{ blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[c.sev]}: </span>`); if (c.sub) o.querySelector('small').textContent = c.sub;
       o.onpointermove = () => { if (cmdSel !== i) { cmdSel = i; markCmd(); } };
       o.onclick = () => runCmd(i);
       grp.append(o);

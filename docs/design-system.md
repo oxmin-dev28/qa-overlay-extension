@@ -52,10 +52,13 @@ Material 3: 100 ms hover and press, 200 ms state changes, 250 ms panel entry wit
 ## Patterns
 
 - **Verdict first.** Under the header one sentence answers "can this page ship?" — *Not ready to launch / Almost ready / Ready to launch* — with the health ring and where the problems are.
-- **Priority counters are filters** (segmented, `aria-pressed`), not decoration.
+- **Priority counters are the one priority filter** (`aria-pressed`; press again for all). The Issues tab has no second filter control.
+- **Health score** `100 · e^(−points/50)`: a blocker type costs 7 points (+0.8 per extra place), anything else 2.5 (+0.3). One blocker ≈ 87; on a page with many problems every fix still moves it instead of sitting at 0.
 - **One list, grouped by rule, instance count on the right** (Accessibility Insights, Silktide, DevTools).
-- **Detail = why → fix → where on your platform → every place**, prev / next through issue types (Shift+J / Shift+K), Recheck without leaving.
+- **Detail = why → fix → where on your platform → every place**, prev / next through the list you came from (Shift+J / Shift+K), Recheck without leaving (a check-owned issue re-runs its check). Colour-contrast places render as data: ratio, the two colours, the target.
+- **Focus never falls to the page**: after Enter, Back, a command or a re-render, focus lands on the view's Back button or the row you came from.
+- **Undo, not confirm**: Ignore and the panel's auto-move offer an action in the toast (`Z`); a hidden toast is inert.
 - **Hover previews, click scrolls**; if the picked element ends up under the panel, the panel moves to the other side once (WCAG 2.4.11).
 - **Command menu** `⌘K` / `Ctrl+K`: every action, check, simulation and issue type in one searchable list (Raycast, Linear).
-- **One Esc closes one layer**: command menu → export menu → view → panel.
-- **Pro is a quiet dashed line where it helps**, dismissible for 14 days; never a modal, never during a scan or the first run.
+- **One Esc closes one layer**: command menu → export menu → view → panel — and only while focus is in the panel; Esc on the page belongs to the page.
+- **Pro is a quiet dashed line where it helps** — the branding line only after you first copied or exported a report — dismissible for 14 days; never a modal, never during a scan or the first run. The Pro view tells free users how to hand issues to an AI agent without paying.

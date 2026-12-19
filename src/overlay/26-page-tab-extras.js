@@ -40,7 +40,7 @@
   const onKey = e => {
     if (!e.isTrusted) return;
     const inPanel = e.composedPath().includes(host);
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.key.toLowerCase() === 'k') && inPanel) { e.preventDefault(); e.stopPropagation(); cmdOpen() ? closeCmd() : openCmd(); return; } // e.code: works on Cyrillic and other layouts
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && letter(e) === 'k' && inPanel) { e.preventDefault(); e.stopPropagation(); cmdOpen() ? closeCmd() : openCmd(); return; } // e.code: works on Cyrillic and other layouts
     if (e.key !== 'Escape') return;
     if (inspecting) { setInspect(false); e.stopPropagation(); return; } // inspecting happens on the page itself
     if (!inPanel) return; // Esc on the page belongs to the page: testing a site's own modal must not close QA Overlay

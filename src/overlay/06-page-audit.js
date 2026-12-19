@@ -9,7 +9,8 @@
     row('SEO', 'Meta description', desc ? `${desc.length} chars` : 'missing', !desc ? 'bad' : desc.length < 70 || desc.length > 160 ? 'warn' : 'ok', '70–160 characters');
     row('SEO', 'Indexing', /noindex/i.test(robots) ? 'noindex — hidden from Google' : 'indexable', /noindex/i.test(robots) ? (STAGING ? 'info' : 'bad') : 'ok', STAGING ? 'Staging domains are often noindex on purpose — fine' : 'Search engines can index this page — make sure that is intended');
     const canon = (document.querySelector('link[rel="canonical"]') || {}).href || '';
-    row('SEO', 'Canonical', canon ? short(canon.replace(/^https?:\/\//, ''), 44) : 'not set', canon ? 'ok' : 'warn', 'Prevents duplicate-content issues');
+    const canonStaging = !STAGING && canon && isStagingHost((() => { try { return new URL(canon, location.href).hostname; } catch (e) { return ''; } })()); // same rule as the Blocker, so the two never disagree
+    row('SEO', 'Canonical', canon ? short(canon.replace(/^https?:\/\//, ''), 44) : 'not set', canonStaging ? 'bad' : canon ? 'ok' : 'warn', canonStaging ? 'Points to the staging domain — see the Blocker in Issues' : 'Prevents duplicate-content issues');
     row('SEO', 'Social image', og('og:image') ? 'set' : 'missing', og('og:image') ? 'ok' : 'warn', 'Shown when the link is shared');
     row('SEO', 'Language', document.documentElement.lang || 'missing', document.documentElement.lang ? 'ok' : 'bad', '');
     const h1 = [...document.querySelectorAll('h1')].filter(h => !mine(h) && vis(h));
