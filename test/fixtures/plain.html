@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plain hand-coded site — no platform</title>
+<meta name="description" content="A hand-coded fixture with no builder: platform checks must stay silent, generic checks still run.">
+</head>
+<body>
+<!-- expected: platform none; no platform hygiene issues; img-alt, contrast -->
+<main><h1>Plain site</h1>
+<p style="color:#bbb">Light grey text on white fails contrast</p>
+<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='100'/%3E" width="300" height="100">
+<p><a href="https://someone-else.webflow.io/">A friend's Webflow site</a> <a href="https://other.vercel.app/">A demo on Vercel</a></p>
+</main>
+</body>
+</html>

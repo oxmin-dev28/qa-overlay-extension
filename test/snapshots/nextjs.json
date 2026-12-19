@@ -1,0 +1,13 @@
+{
+  "platform": "nextjs",
+  "kinds": {
+    "a11y-statement": "warn",
+    "canonical-staging": "error",
+    "favicon": "warn",
+    "legal-missing": "warn",
+    "net-failed": "error",
+    "next-data-large": "warn",
+    "next-dev": "error",
+    "og-image": "warn"
+  }
+}

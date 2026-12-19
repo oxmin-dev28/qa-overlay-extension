@@ -1,0 +1,15 @@
+{
+  "name": "qa-overlay-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "node test/run.mjs",
+    "test:update": "node test/run.mjs --update",
+    "shots": "node docs/shots.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

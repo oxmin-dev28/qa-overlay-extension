@@ -1,0 +1,16 @@
+{
+  "platform": "wordpress",
+  "kinds": {
+    "a11y-statement": "warn",
+    "favicon": "warn",
+    "image-alt": "error",
+    "net-failed": "error",
+    "og-image": "warn",
+    "script-blocking": "warn",
+    "wp-default-content": "warn",
+    "wp-generator": "warn",
+    "wp-jquery-migrate": "warn",
+    "wp-uncategorized": "warn",
+    "wp-xmlrpc": "warn"
+  }
+}

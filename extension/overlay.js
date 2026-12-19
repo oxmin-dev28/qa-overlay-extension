@@ -171,7 +171,7 @@
     // Webflow
     'cms-empty': { t: 'Empty CMS list on the page', why: 'Visitors see "No items found." — or a blank gap where content should be.', fix: 'Add items, fix the list filter, or hide the whole section when the list is empty.', wf: 'Check the Collection List filter and limit. Hide the section with conditional visibility, or delete the "Empty state" text and style the block so an empty list leaves no gap.', wcag: null },
     'og-image': { t: 'No social share image', why: 'Shared links in Slack, LinkedIn, Telegram and Messenger show no picture — fewer clicks.', fix: 'Add an og:image, 1200×630 px.', wf: 'Page settings → Open Graph settings → Open Graph image URL. CMS template: bind it to an image field. Site-wide default: Site settings → SEO.', wcag: null },
-    'canonical-staging': { t: 'Canonical points to the staging domain', why: 'Google is told the real page lives on .webflow.io — the live domain can drop out of search.', fix: 'Canonical must point to the live domain.', wf: 'Site settings → SEO → Global canonical tag URL: set your live domain (https://www.example.com). Check custom code in Head for a hard-coded canonical.', wcag: null },
+    'canonical-staging': { t: 'Canonical points to the staging domain', why: 'Google is told the real page lives on a staging domain (.webflow.io, .myshopify.com, .vercel.app…) — the live domain can drop out of search.', fix: 'Canonical must point to the live domain.', wf: 'Site settings → SEO → Global canonical tag URL: set your live domain (https://www.example.com). Check custom code in Head for a hard-coded canonical.', wcag: null },
     'bp-hidden': { t: 'Content hidden at some breakpoints', why: 'Content that exists at one width and disappears at another is easy to forget. Google indexes the mobile version: text hidden on mobile may not count.', fix: 'Intentional (a menu or image swap)? Fine. Otherwise show the same content at every width — restyle instead of hiding.', wf: 'Select the element at the breakpoint where it\'s missing → Layout → Display: it\'s set to None there. Clear it, or adjust the layout instead.', wcag: null },
     // forms test
     'form-no-validation': { t: 'Form sends with every field empty', why: 'Empty submissions reach the inbox; users who missed a field get no hint.', fix: 'Mark the fields you need as required, so the browser stops the form and points at the empty field.', wf: 'Select each field → Field settings → tick "Required".', wcag: ['3.3.1 Error Identification', W + 'error-identification'] },
@@ -186,10 +186,10 @@
     'robots': { t: 'robots.txt problem', why: 'robots.txt tells search engines what they may crawl. A wrong line can hide the whole site.', fix: 'Allow the pages you want found, and add a Sitemap: line with the live sitemap URL.', wf: 'Site settings → SEO → robots.txt. Webflow staging (.webflow.io) blocks crawling on its own — the live domain must not.', wcag: null },
     'sitemap-broken': { t: 'Sitemap lists a broken URL', why: 'Search engines waste crawl budget on dead pages and trust the sitemap less.', fix: 'Remove the URL, restore the page, or add a 301 redirect.', wf: 'Webflow builds the sitemap: unpublish, redirect or exclude the page (Page settings → Sitemap indexing). Manual sitemap: Site settings → SEO.', wcag: null },
     'sitemap-redirect': { t: 'Sitemap lists a redirecting URL', why: 'A sitemap should list final URLs only; redirects send mixed signals.', fix: 'List the final URL.', wf: 'Usually an old slug: check Site settings → Publishing → 301 redirects, and the slug in Page/CMS settings.', wcag: null },
-    'sitemap-host': { t: 'Sitemap lists another domain', why: 'URLs on a different host (often .webflow.io) are ignored or index the wrong site.', fix: 'All sitemap URLs must be on the live domain.', wf: 'Set the default domain in Site settings → Publishing (make it the primary one), then publish again.', wcag: null },
+    'sitemap-host': { t: 'Sitemap lists another domain', why: 'URLs on a different host (often a staging domain) are ignored or index the wrong site.', fix: 'All sitemap URLs must be on the live domain.', wf: 'Set the default domain in Site settings → Publishing (make it the primary one), then publish again.', wcag: null },
     // round 3: things that slip through before launch
     'year-old': { t: 'Old year in the footer', why: 'An old copyright year makes the site look abandoned.', fix: 'Update the year, or let a script write the current one.', wf: 'Wrap the year in a span with a class (e.g. js-year) and add to Site settings → Custom code → Footer: <script>document.querySelectorAll(\'.js-year\').forEach(e=>e.textContent=new Date().getFullYear())</script>', wcag: null },
-    'link-staging': { t: 'Link to the staging site', why: 'Visitors land on the .webflow.io copy, which may be outdated or noindex, and search engines see links to a duplicate site.', fix: 'Link to pages on the live domain, or use relative links.', wf: 'Link settings → choose the Page instead of pasting a URL. Search Rich Text and CMS fields for "webflow.io" — pasted links hide there.', wcag: null },
+    'link-staging': { t: 'Link to the staging site', why: 'Visitors land on the staging copy, which may be outdated or noindex, and search engines see links to a duplicate site.', fix: 'Link to pages on the live domain, or use relative links.', wf: 'Link settings → choose the Page instead of pasting a URL. Search Rich Text and CMS fields for "webflow.io" — pasted links hide there.', wcag: null },
     'wf-badge': { t: '"Made in Webflow" badge is showing', why: 'On a client site it looks unfinished, and it covers content in the corner on mobile.', fix: 'Turn the badge off (needs a paid site plan).', wf: 'Site settings → General → Webflow badge → Off, then publish. Free plan: the badge can\'t be removed.', wcag: null },
     'input-zoom': { t: 'Form text smaller than 16 px on mobile', why: 'iPhone zooms the page in when you tap a field with text under 16 px, and doesn\'t zoom back out. The layout jumps sideways.', fix: 'Set font-size: 16px (1rem) on inputs, selects and textareas at mobile widths.', wf: 'Select a field at the Mobile breakpoint → Typography → Size 16px. Do it on the shared field class so every form is fixed.', wcag: null },
     'net-failed': { t: 'Failed request', why: 'Something the page asked for is missing: a script, font, image or API call. Parts of the page may not work.', fix: 'Fix the URL, restore the file, or remove the reference.', wf: 'Usually custom code (Site settings or Page settings → Custom code, Embeds) pointing to a deleted file or an old CDN version.', wcag: null },
@@ -244,19 +244,199 @@
     'script-blocking': { t: 'Render-blocking script in the head', why: 'The browser stops building the page until this script downloads and runs. Everything appears later.', fix: 'Add defer (or async for independent scripts), or move it before </body>.', wf: 'Site settings / Page settings → Custom code: move it to "Before </body> tag", or add defer to the <script> tag. Consent tools that must block are the exception.', wcag: null },
     'jquery-dupe': { t: 'jQuery loaded more than once', why: 'Webflow already loads jQuery. A second copy adds ~30 KB and can break plugins attached to the first one.', fix: 'Remove the extra <script src="…jquery…">.', wf: 'Search Site settings and Page settings → Custom code and Embeds for "jquery" and delete it — Webflow\'s copy is enough.', wcag: null },
   };
-  const guideFor = kind => { let g = GUIDE[kind]; if (g && g.alias) g = GUIDE[g.alias]; return g || null; };
+  const guideFor = kind => {
+    let g = GUIDE[kind], k = kind; if (g && g.alias) { k = g.alias; g = GUIDE[k]; } if (!g) return null;
+    const pf = PLATFORM && PFIX[PLATFORM] ? PFIX[PLATFORM][kind] || PFIX[PLATFORM][k] : null;
+    return Object.assign({}, g, { pl: PLATFORM === 'webflow' ? g.wf : pf || null, plName: PNAME }); // pl: where to fix it on this site's platform
+  };
   const AXE_CAT = { 'color-contrast': 'contrast', 'link-in-text-block': 'contrast', 'image-alt': 'images', 'svg-img-alt': 'images', 'role-img-alt': 'images', 'input-image-alt': 'images',
     'link-name': 'links', 'button-name': 'links', 'input-button-name': 'links', 'nested-interactive': 'links', 'target-size': 'layout',
     label: 'forms', 'select-name': 'forms', 'autocomplete-valid': 'forms', 'html-has-lang': 'page', 'html-lang-valid': 'page', 'document-title': 'page', 'meta-viewport': 'page', 'frame-title': 'page',
     list: 'structure', listitem: 'structure', 'definition-list': 'structure', dlitem: 'structure', 'scrollable-region-focusable': 'structure' };
 
+  // ---------- platforms: which builder made the site, its staging hosts, where to fix things in it ----------
+  // Detection reads only the DOM (the content script runs in an isolated world and can't see page globals).
+  const metaGen = ((document.querySelector('meta[name="generator" i]') || {}).content || '').trim();
+  const srcs = () => [...document.querySelectorAll('script[src], link[href]')].map(e => e.src || e.href).join(' ');
+  const PLATFORMS = {
+    webflow: { name: 'Webflow', staging: /\.webflow\.io$/i, detect: () => document.documentElement.hasAttribute('data-wf-site') },
+    wordpress: { name: 'WordPress', staging: /\.(wpengine\.com|wpenginepowered\.com|wpcomstaging\.com|kinsta\.cloud|pantheonsite\.io|flywheelsites\.com)$/i,
+      detect: () => /^WordPress/i.test(metaGen) || /\/wp-(content|includes)\//.test(srcs()) },
+    shopify: { name: 'Shopify', staging: /\.myshopify\.com$/i,
+      detect: () => !!document.querySelector('meta[name="shopify-checkout-api-token"], meta[name="shopify-digital-wallet"]') || /cdn\.shopify\.com|\/cdn\/shop\//.test(srcs()) },
+    framer: { name: 'Framer', staging: /\.(framer\.app|framer\.website|framer\.ai|framer\.photos)$/i,
+      detect: () => /^Framer/i.test(metaGen) || !!document.querySelector('[data-framer-hydrate-v2], [data-framer-name]') || /framerusercontent\.com/.test(srcs()) },
+    nextjs: { name: 'Next.js', staging: /\.(vercel\.app|netlify\.app)$/i,
+      detect: () => !!document.getElementById('__NEXT_DATA__') || /\/_next\/static\//.test(srcs()) },
+    wix: { name: 'Wix', staging: /\.(wixsite\.com|wixstudio\.io)$/i, detect: () => /^Wix/i.test(metaGen) },
+    squarespace: { name: 'Squarespace', staging: /\.squarespace\.com$/i, detect: () => /Squarespace/i.test(metaGen) },
+  };
+  const PLATFORM = Object.keys(PLATFORMS).find(k => { try { return PLATFORMS[k].detect(); } catch (e) { return false; } }) || null;
+  const PNAME = PLATFORM ? PLATFORMS[PLATFORM].name : '';
+  const STAGING_ANY = new RegExp(Object.values(PLATFORMS).map(p => p.staging.source).join('|'), 'i');
+  const isStagingHost = h => STAGING_ANY.test(h); // any builder's preview/staging domain
+
+  // Where to fix it, per platform. Webflow steps live in GUIDE[kind].wf; the rest is here.
+  // Missing entry = the generic Fix applies as is.
+  const PFIX = {
+    wordpress: {
+      'h1-missing': 'In the block editor select the main heading → Block toolbar → H1. Themes often print the page title as H1: check Appearance → Editor → Templates.',
+      'h1-extra': 'Usually the theme prints the title as H1 and the content adds another. Change the one in the content to H2 (block toolbar).',
+      'img-alt': 'Media → Library → the image → Alternative Text. Already placed images keep their old alt: select the Image block → Alt text in the sidebar.',
+      'img-oversized': 'Upload images near 2× display size. WordPress makes srcset sizes for the Image block; background images in Cover blocks get none.',
+      'name': 'Icon-only buttons often come from the theme or a plugin. Add an aria-label in the block\'s Advanced → Additional CSS class is not enough: edit the template part or use a Custom HTML block.',
+      'label': 'Form plugins (Contact Form 7, Gravity Forms, WPForms): turn on visible field labels in the form settings instead of placeholders.',
+      'contrast': 'Appearance → Editor → Styles → Colors. Change the palette colour once so every block using it updates.',
+      'focus-indicator': 'Appearance → Customize → Additional CSS (or theme.json): a:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }.',
+      'lcp-lazy': 'WordPress lazy-loads images by default. Since 6.3 it skips the first image; page builders may not. In the Image block remove loading="lazy" for the hero, or exclude it in your speed plugin.',
+      'lcp-slow': 'Exclude the hero image from lazy loading, preload it, and check the speed plugin (WP Rocket, LiteSpeed Cache) for delayed CSS that hides the first screen.',
+      'meta-desc': 'Yoast / Rank Math box under the editor → Meta description. Without an SEO plugin WordPress outputs none.',
+      'title': 'Settings → General → Site Title, and the SEO plugin\'s title template.',
+      'lang': 'Settings → General → Site Language.',
+      'og-image': 'Yoast / Rank Math → Social tab → Facebook image. Set a default in the plugin\'s Social settings.',
+      'canonical-staging': 'Settings → General → WordPress Address and Site Address must be the live domain. Then search-replace the database (WP-CLI or a plugin).',
+      'link-staging': 'Search-replace the staging host in the database (WP-CLI: wp search-replace old.host new.host).',
+      'favicon': 'Appearance → Customize → Site Identity → Site Icon (512×512).',
+      'tracker-before-consent': 'Load GA / Pixel through the consent plugin (Complianz, CookieYes) or Site Kit with Consent Mode, not pasted into header.php.',
+      'cookie-before-consent': 'Move tracking snippets into the consent plugin\'s script blocker, then rerun the Consent check.',
+      'no-consent': 'Install a consent plugin (Complianz, CookieYes) and let it block scripts until Accept.',
+      'legal-missing': 'Settings → Privacy creates a Privacy Policy page. Link it in the footer menu (Appearance → Menus or the Footer template part).',
+      'script-blocking': 'Most come from plugins. Use the speed plugin\'s Defer JS option, or dequeue the script on pages that don\'t need it.',
+      'heavy-script': 'Find the plugin that adds it (the URL usually has /wp-content/plugins/<name>/). Load it only where needed (Asset CleanUp, Perfmatters).',
+      'unused-code': 'Plugins often load everywhere. Unload per page with Asset CleanUp or Perfmatters.',
+      'font-display': 'Self-host Google Fonts (theme.json fontFace or a plugin) and set font-display: swap.',
+      'robots': 'Settings → Reading → "Discourage search engines" adds noindex and a blocking robots.txt: untick it on the live site.',
+      'sitemap-broken': 'The SEO plugin builds the sitemap: exclude or redirect the page, then clear the plugin\'s cache.',
+      'form-spam': 'Turn on the form plugin\'s honeypot, reCAPTCHA or Cloudflare Turnstile.',
+      'sec-header': 'Add headers on the server or CDN (Cloudflare) or via a headers plugin; WordPress itself sends none.',
+      'skip-link': 'Block themes add one automatically; classic themes need it in header.php: <a class="skip-link screen-reader-text" href="#main">Skip to content</a>.',
+      'year-old': 'Edit the footer template part; use a dynamic year block or shortcode instead of typed text.',
+      'jquery-dupe': 'A plugin or theme enqueues its own jQuery. Remove that copy and depend on WordPress\'s jquery handle.',
+    },
+    shopify: {
+      'h1-missing': 'Online Store → Themes → Customize → the section with the main heading: set its heading tag, or edit the section .liquid file.',
+      'img-alt': 'Products → product → media → Add alt text. For theme images: Customize → the image setting → Alt text.',
+      'img-oversized': 'Use image_url with a width (e.g. | image_url: width: 1600) and image_tag with widths for srcset in the theme code.',
+      'name': 'Icon buttons (cart, search, menu) live in the theme sections: add aria-label in header.liquid or the snippet.',
+      'label': 'Edit the form snippet in the theme: every input needs a <label for>. Placeholders alone don\'t count.',
+      'contrast': 'Customize → Theme settings → Colors: change the colour scheme once for every section.',
+      'focus-indicator': 'Theme settings or base.css: :focus-visible { outline: 2px solid currentColor; outline-offset: 2px }.',
+      'lcp-lazy': 'In the hero section\'s Liquid, render the first image with loading: \'eager\' and fetchpriority: \'high\'.',
+      'lcp-slow': 'Eager-load the hero, remove unused apps (each adds scripts), and check Online Store → Themes → speed report.',
+      'meta-desc': 'Products / pages / collections → Search engine listing → Edit → Description. Home: Online Store → Preferences.',
+      'title': 'Search engine listing → Page title; home page in Online Store → Preferences.',
+      'og-image': 'Online Store → Preferences → Social sharing image.',
+      'canonical-staging': 'Settings → Domains → set the live domain as primary, so canonicals stop using .myshopify.com.',
+      'link-staging': 'Search menus, pages and theme code for "myshopify.com" links and switch them to relative URLs.',
+      'favicon': 'Customize → Theme settings → Logo → Favicon.',
+      'tracker-before-consent': 'Use Shopify\'s Customer Privacy API: Settings → Customer privacy → cookie banner, and load pixels through Customer events.',
+      'cookie-before-consent': 'Move pixels from theme.liquid into Settings → Customer events, which respects the consent banner.',
+      'no-consent': 'Settings → Customer privacy → Cookie banner: turn it on for the regions you sell to.',
+      'legal-missing': 'Settings → Policies: generate the policies and add them to the footer menu (Online Store → Navigation).',
+      'script-blocking': 'Usually an app or code pasted into theme.liquid <head>. Remove leftover app snippets after uninstalling apps.',
+      'heavy-script': 'Online Store → Apps: remove apps you don\'t use; uninstalled apps can leave code in theme.liquid.',
+      'unused-code': 'Apps load on every page. Check each app\'s settings for page targeting, and remove leftover snippets.',
+      'robots': 'Shopify generates robots.txt; customise it only through robots.txt.liquid in the theme.',
+      'sitemap-broken': 'Shopify builds /sitemap.xml: unpublish the item or add a URL redirect in Online Store → Navigation → URL Redirects.',
+      'form-spam': 'Online Store → Preferences → Spam protection: turn on hCaptcha for contact and signup forms.',
+      'year-old': 'Footer section in Customize, or use {{ \'now\' | date: \'%Y\' }} in the footer Liquid.',
+    },
+    framer: {
+      'h1-missing': 'Select the main heading → right panel → Text → Tag: H1.',
+      'h1-extra': 'Select the extra heading → Text → Tag: H2. Check components and CMS pages too.',
+      'img-alt': 'Select the image → Image → Alt text. For CMS images, set Alt Text on the CMS field.',
+      'name': 'Select the icon link → Accessibility → Label (Framer\'s aria-label).',
+      'contrast': 'Change the colour style in Assets → Colors so every use updates.',
+      'lcp-lazy': 'Select the hero image → Image → Loading: Eager.',
+      'meta-desc': 'Site Settings → General → Description, and per page: Page Settings → Description.',
+      'title': 'Page Settings → Title.',
+      'og-image': 'Site Settings → General → Social Preview, or per page.',
+      'canonical-staging': 'Connect your domain in Site Settings → Domains and make it primary; Framer then canonicalises to it.',
+      'link-staging': 'Replace pasted .framer.app/.framer.website URLs with page links (Link → Page).',
+      'favicon': 'Site Settings → General → Favicon.',
+      'tracker-before-consent': 'Use Framer\'s Cookie Banner component and put tracking in its consent-gated slots, not in Site Settings → Custom Code.',
+      'no-consent': 'Insert → Cookie Banner, then move tracking code into it.',
+      'script-blocking': 'Site Settings → Custom Code: move scripts to End of <body> and add defer.',
+      'font-display': 'Framer serves its fonts with swap. Custom uploaded fonts: re-upload as WOFF2.',
+      'robots': 'Site Settings → SEO → disable "Allow search engines to index" only on staging.',
+      'year-old': 'Use a Code Component or the built-in Date variable instead of typed text.',
+    },
+    nextjs: {
+      'h1-missing': 'Render one <h1> in the page component (app/…/page.tsx). Layout components shouldn\'t add another.',
+      'img-alt': 'next/image requires alt: pass alt="" only for decorative images.',
+      'img-oversized': 'Use next/image with sizes, e.g. sizes="(max-width: 768px) 100vw, 50vw", so the browser picks a smaller file.',
+      'name': 'Add aria-label to icon-only <button>/<Link> in the component.',
+      'label': 'Pair every input with <label htmlFor>; placeholders alone don\'t count.',
+      'lcp-lazy': 'Give the hero next/image the priority prop (or preload + fetchPriority="high"); it is lazy by default.',
+      'lcp-slow': 'priority on the hero image, server-render above-the-fold content, and move client-only widgets below it with next/dynamic.',
+      'cls': 'next/image with width/height or fill + a sized parent; next/font to avoid font swap shifts.',
+      'img-no-size': 'next/image needs width/height or fill inside a sized parent.',
+      'meta-desc': 'export const metadata = { description: … } in the page or generateMetadata.',
+      'title': 'export const metadata = { title: … }, with a title.template in the root layout.',
+      'lang': '<html lang="en"> in app/layout.tsx.',
+      'og-image': 'metadata.openGraph.images, or an opengraph-image.tsx file in the route.',
+      'canonical-staging': 'Set metadataBase to the live URL and alternates.canonical; preview deployments should use noindex.',
+      'link-staging': 'Use relative <Link href="/…"> instead of absolute preview URLs.',
+      'favicon': 'Put icon.png / favicon.ico in the app folder.',
+      'tracker-before-consent': 'Load analytics with next/script only after consent (strategy="afterInteractive" inside a consent check).',
+      'script-blocking': 'Use next/script with strategy="afterInteractive" or "lazyOnload" instead of a raw <script> in the head.',
+      'heavy-script': 'Load third-party scripts with next/script lazyOnload, or @next/third-parties.',
+      'unused-code': 'Split client components with next/dynamic and check the bundle with @next/bundle-analyzer.',
+      'font-display': 'next/font sets swap and self-hosts the files.',
+      'robots': 'app/robots.ts: allow the live host, disallow preview deployments.',
+      'sitemap-broken': 'app/sitemap.ts builds it: filter out drafts and redirected slugs.',
+      'sec-header': 'headers() in next.config.js or middleware; on Vercel also vercel.json headers.',
+      'year-old': 'new Date().getFullYear() in the footer component.',
+    },
+  };
+
+  // guides for the platform checks below (the generic GUIDE lives above)
+  Object.assign(GUIDE, {
+    'wp-generator': { t: 'WordPress version shown in the page', why: 'The exact version tells bots which known vulnerabilities to try first.', fix: 'Remove the generator meta tag (remove_action(\'wp_head\', \'wp_generator\') or a security plugin) and keep WordPress updated.', wcag: null },
+    'wp-xmlrpc': { t: 'XML-RPC endpoint advertised', why: 'xmlrpc.php is a common target for password guessing and DDoS amplification. Most sites don\'t need it.', fix: 'Disable XML-RPC (security plugin, or block /xmlrpc.php on the server) unless the Jetpack or mobile app needs it.', wcag: null },
+    'wp-default-content': { t: 'WordPress sample content left', why: '"Hello world!", "Sample Page" or "Just another WordPress site" tell visitors the site isn\'t finished.', fix: 'Delete the sample post and page, and set a real tagline in Settings → General.', wcag: null },
+    'wp-jquery-migrate': { t: 'jQuery Migrate loaded', why: 'A compatibility layer for old jQuery code, about 10 KB on every page. Modern themes don\'t need it.', fix: 'Test without it (a performance plugin can remove it), and update plugins that depend on it.', wcag: null },
+    'wp-uncategorized': { t: '"Uncategorized" category is public', why: 'An "Uncategorized" archive looks unfinished and makes a thin page in search.', fix: 'Rename the default category in Posts → Categories and move posts into real categories.', wcag: null },
+    'shop-powered': { t: '"Powered by Shopify" link is showing', why: 'Looks like a default theme and links visitors away from the store.', fix: 'Online Store → Themes → Edit default theme content → search "Powered by Shopify" and clear it, or remove {{ powered_by_link }} from the footer.', wcag: null },
+    'framer-badge': { t: '"Made in Framer" badge is showing', why: 'Looks unfinished on a client site and links visitors away.', fix: 'Site Settings → General → turn off the Framer badge (paid plans).', wcag: null },
+    'next-dev': { t: 'Development build is live', why: 'A dev build is slow, shows error overlays to visitors and exposes source code.', fix: 'Deploy the output of next build and run next start, never next dev.', wcag: null },
+    'next-data-large': { t: 'Large page data (__NEXT_DATA__)', why: 'Everything in __NEXT_DATA__ is downloaded and parsed before the page becomes interactive.', fix: 'Return only the fields the page renders from getStaticProps / getServerSideProps, or move to the App Router with server components.', wcag: null },
+  });
+
+  // platform hygiene beyond Webflow (Webflow's own checks sit in scan()); add(cat, sev, el, msg, tag, kind)
+  function platformChecks(add, mine, vis, text) {
+    const linkText = re => [...document.querySelectorAll('a[href]')].filter(a => !mine(a) && vis(a) && re.test(text(a)));
+    if (PLATFORM === 'wordpress') {
+      if (/WordPress\s+\d/i.test(metaGen)) add('security', 'warn', null, `Generator meta tag: "${metaGen.slice(0, 40)}"`, null, 'wp-generator');
+      const rpc = document.querySelector('link[rel="pingback"][href*="xmlrpc.php"], link[rel="EditURI"][href*="xmlrpc.php"]');
+      if (rpc) add('security', 'warn', null, `Advertised in <head>: ${rpc.getAttribute('href').replace(/^https?:\/\//, '').slice(0, 60)}`, null, 'wp-xmlrpc');
+      const hello = [...document.querySelectorAll('h1, h2, h3, .entry-title, .wp-block-post-title')].find(h => !mine(h) && /^Hello world!?$/i.test(text(h)));
+      if (hello) add('content', 'warn', hello, 'Sample post "Hello world!"', 'Hello world', 'wp-default-content');
+      const tag = [...document.querySelectorAll('.site-description, .wp-block-site-tagline, p')].find(p => !mine(p) && /^Just another WordPress site$/i.test(text(p)));
+      if (tag) add('content', 'warn', tag, 'Default tagline "Just another WordPress site"', 'tagline', 'wp-default-content');
+      linkText(/^Sample Page$/i).slice(0, 1).forEach(a => add('content', 'warn', a, 'Link to the default "Sample Page"', 'Sample Page', 'wp-default-content'));
+      if (/jquery-migrate(\.min)?\.js/.test(srcs())) add('performance', 'warn', null, 'jquery-migrate.js is loaded', null, 'wp-jquery-migrate');
+      const unc = [...document.querySelectorAll('a[href*="/category/uncategorized"]')].find(a => !mine(a) && vis(a));
+      if (unc) add('content', 'warn', unc, 'Link to the "Uncategorized" archive', 'Uncategorized', 'wp-uncategorized');
+    }
+    if (PLATFORM === 'shopify') linkText(/^Powered by Shopify$/i).slice(0, 1).forEach(a => add('platform', 'warn', a, '"Powered by Shopify" in the footer', 'Powered by', 'shop-powered'));
+    if (PLATFORM === 'framer') { const b = document.getElementById('__framer-badge-container'); if (b && b.getClientRects().length) add('platform', 'warn', b, '"Made in Framer" badge is showing', 'badge', 'framer-badge'); }
+    if (PLATFORM === 'nextjs') {
+      const nd = document.getElementById('__NEXT_DATA__');
+      if (nd) {
+        const n = nd.textContent.length;
+        if (/"buildId"\s*:\s*"development"/.test(nd.textContent.slice(0, 4000)) && !LOCAL) add('platform', 'error', null, 'buildId is "development" on a public host', null, 'next-dev');
+        if (n > 128 * 1024) add('performance', 'warn', null, `__NEXT_DATA__ is ${kb(n)} (Next.js warns above 128 KB)`, kb(n), 'next-data-large');
+      }
+    }
+  }
   // ---------- checks ----------
   const DEFAULT_TEXT = ['This is some text inside of a div block.', 'Button Text', 'Text Link', 'Heading', 'Heading 1', 'Heading 2', 'Heading 3', 'Paragraph', 'Field Label', 'Thank you! Your submission has been received!', 'Oops! Something went wrong while submitting the form.'];
   const PLACEHOLDER_SKIP = '.w-lightbox, .w-tab-link, [class*="w-slider-"], .w-nav-button, .w-dropdown-toggle, [role="button"], [role="tab"], [aria-controls], [data-w-tab]';
   const mine = el => host.contains(el) || !!el.closest('[data-qa-ignore]'); // data-qa-ignore: opt an element out
 
-  const WF = document.documentElement.hasAttribute('data-wf-site');
-  const STAGING = /\.webflow\.io$/.test(location.hostname);
+  const WF = PLATFORM === 'webflow';
+  const STAGING = isStagingHost(location.hostname);
   const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])$|\.local$/.test(location.hostname); // dev server: headers, CDN, sitemap host are prod's job
   const T0 = performance.now(); // requests after this are the overlay's own tests, not the page's
   let pageLogs = null, design = null; // console errors from Reload & scan (null = not captured) · type scale stats
@@ -477,9 +657,9 @@
     }
 
     // Webflow: empty CMS lists, staging canonical, share image
-    document.querySelectorAll('.w-dyn-empty').forEach(e => { if (!mine(e) && vis(e)) add('webflow', 'warn', e.closest('.w-dyn-list') || e, `Empty list: "${short(text(e) || 'no items', 30)}"`, 'CMS 0', 'cms-empty'); });
+    document.querySelectorAll('.w-dyn-empty').forEach(e => { if (!mine(e) && vis(e)) add('platform', 'warn', e.closest('.w-dyn-list') || e, `Empty list: "${short(text(e) || 'no items', 30)}"`, 'CMS 0', 'cms-empty'); });
     const canon = (document.querySelector('link[rel="canonical"]') || {}).href || '', ogUrl = (document.querySelector('meta[property="og:url"]') || {}).content || '';
-    if (!/\.webflow\.io$/.test(location.hostname)) for (const [k, u] of [['canonical', canon], ['og:url', ogUrl]]) if (/\.webflow\.io/i.test(u)) add('webflow', 'error', null, `${k} → ${short(u.replace(/^https?:\/\//, ''), 44)}`, null, 'canonical-staging');
+    if (!STAGING) for (const [k, u] of [['canonical', canon], ['og:url', ogUrl]]) if (u && isStagingHost((() => { try { return new URL(u, location.href).hostname; } catch (e) { return ''; } })())) add('platform', 'error', null, `${k} → ${short(u.replace(/^https?:\/\//, ''), 44)}`, null, 'canonical-staging');
     if (!document.querySelector('meta[property="og:image"][content]:not([content=""]), meta[name="twitter:image"][content]:not([content=""])')) add('page', 'warn', null, 'No og:image — shared links show no picture.', null, 'og-image');
 
     // Webflow form messages swap in after sending: announced only with a live region
@@ -501,8 +681,9 @@
 
     // production pages linking to staging; the Webflow badge on a live site
     if (!STAGING) {
-      document.querySelectorAll('a[href*=".webflow.io"]').forEach(a => { if (!mine(a) && /\.webflow\.io$/i.test(a.hostname)) add('links', 'error', a, `Links to staging: ${short(a.hostname + a.pathname, 44)}`, 'staging', 'link-staging'); });
-      document.querySelectorAll('.w-webflow-badge').forEach(b => { if (vis(b)) add('webflow', 'warn', b, '"Made in Webflow" badge is showing', 'badge', 'wf-badge'); });
+      const stg = PLATFORM && PLATFORMS[PLATFORM].staging; // only this site's own builder: another builder's preview domain is usually someone else's site
+      if (stg) document.querySelectorAll('a[href]').forEach(a => { if (!mine(a) && /^https?:$/.test(a.protocol) && stg.test(a.hostname)) add('links', 'error', a, `Links to staging: ${short(a.hostname + a.pathname, 44)}`, 'staging', 'link-staging'); });
+      document.querySelectorAll('.w-webflow-badge').forEach(b => { if (vis(b)) add('platform', 'warn', b, '"Made in Webflow" badge is showing', 'badge', 'wf-badge'); });
     }
 
     // iPhone zooms into fields with text under 16px (only matters at phone widths)
@@ -613,15 +794,16 @@
       const AUTO = /^(?:(?:div-block|text-block|link-block|text-span|bold-text|italic-text|rich-text-block|html-embed|code-embed)(?:-\d+)?|(?:heading|paragraph|image|link|button|section|container|columns|column|grid|list|list-item|form-block|text-field|field-label|nav-link|dropdown|icon|slider|tabs|lightbox|video|navbar|collection-list|collection-item|collection-list-wrapper|form|textarea|select-field|checkbox|radio-button|submit-button|block-quote|quick-stack|cell|line)-\d+)$/;
       const auto = new Map();
       all.forEach(el => el.classList.forEach(c => { if (AUTO.test(c)) { const f = auto.get(c); f ? f.n++ : auto.set(c, { el, n: 1 }); } }));
-      [...auto].slice(0, 40).forEach(([c, f]) => add('webflow', 'warn', f.el, `.${c}${f.n > 1 ? ` · used ${f.n}×` : ''}`, '.' + short(c, 18), 'class-auto'));
+      [...auto].slice(0, 40).forEach(([c, f]) => add('platform', 'warn', f.el, `.${c}${f.n > 1 ? ` · used ${f.n}×` : ''}`, '.' + short(c, 18), 'class-auto'));
       // long combo chains (framework utilities don't count)
       const UTIL = /^(w-|u-|is-|margin-|padding-|text-|max-width-|hide|spacer-|layer|pointer-events|overflow-|z-index-|align-|icon-|heading-style-|background-color-)/;
-      all.forEach(el => { const own = [...el.classList].filter(c => !UTIL.test(c)); if (own.length > 4) add('webflow', 'warn', el, `${own.length} classes: .${short(own.join('.'), 60)}`, own.length + ' classes', 'class-chain'); });
+      all.forEach(el => { const own = [...el.classList].filter(c => !UTIL.test(c)); if (own.length > 4) add('platform', 'warn', el, `${own.length} classes: .${short(own.join('.'), 60)}`, own.length + ' classes', 'class-chain'); });
       // inline styles in embeds
-      document.querySelectorAll('.w-embed').forEach(e => { if (mine(e)) return; const n = e.querySelectorAll('[style]').length; if (n >= 5) add('webflow', 'warn', e, `${n} elements with style="" inside this Embed`, 'style×' + n, 'embed-inline-style'); });
+      document.querySelectorAll('.w-embed').forEach(e => { if (mine(e)) return; const n = e.querySelectorAll('[style]').length; if (n >= 5) add('platform', 'warn', e, `${n} elements with style="" inside this Embed`, 'style×' + n, 'embed-inline-style'); });
       // first screen hidden by an Interactions initial state
-      if (ixHidden) ixHidden.forEach(id => { const el = document.querySelector(`[data-w-id="${CSS.escape(id)}"]`); if (!el || mine(el)) return; const r = el.getBoundingClientRect(); if (r.height && r.top + scrollY < innerHeight) add('webflow', 'warn', el, `opacity:0 in the HTML, above the fold · "${short(text(el) || el.tagName.toLowerCase(), 30)}"`, 'IX 0', 'ix-hidden'); });
+      if (ixHidden) ixHidden.forEach(id => { const el = document.querySelector(`[data-w-id="${CSS.escape(id)}"]`); if (!el || mine(el)) return; const r = el.getBoundingClientRect(); if (r.height && r.top + scrollY < innerHeight) add('platform', 'warn', el, `opacity:0 in the HTML, above the fold · "${short(text(el) || el.tagName.toLowerCase(), 30)}"`, 'IX 0', 'ix-hidden'); });
     }
+    platformChecks(add, mine, vis, text); // WordPress, Shopify, Framer, Next.js
     // Rich Text blank lines: <p>&zwj;</p>
     document.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li').forEach(e => { if (!mine(e) && e.textContent.includes('‍') && !e.textContent.replace(/[\s​‍ ]/g, '') && !e.querySelector('img, svg, iframe, video') && e.getClientRects().length) add('content', 'warn', e, `Empty <${e.tagName.toLowerCase()}> (&zwj;) — an invisible blank line`, 'blank', 'rt-empty'); });
 
@@ -629,9 +811,9 @@
     document.querySelectorAll('.w-dyn-list').forEach(l => {
       if (mine(l)) return;
       const n = l.querySelectorAll(':scope .w-dyn-items > .w-dyn-item').length;
-      if (n === 100 && !l.querySelector('.w-pagination-wrapper') && !l.closest('[fs-list-element], [fs-cmsload-element]') && !l.querySelector('[fs-list-element], [fs-cmsload-element]')) add('webflow', 'warn', l, 'Shows exactly 100 items — Webflow\'s limit, the rest are cut', 'CMS 100', 'cms-limit');
+      if (n === 100 && !l.querySelector('.w-pagination-wrapper') && !l.closest('[fs-list-element], [fs-cmsload-element]') && !l.querySelector('[fs-list-element], [fs-cmsload-element]')) add('platform', 'warn', l, 'Shows exactly 100 items — Webflow\'s limit, the rest are cut', 'CMS 100', 'cms-limit');
     });
-    document.querySelectorAll('.w-dyn-bind-empty').forEach(e => { if (!mine(e) && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden') add('webflow', 'warn', e, `Empty CMS field on <${e.tagName.toLowerCase()}>${e.tagName === 'IMG' ? ' — no image' : ''}`, 'empty field', 'cms-empty-field'); });
+    document.querySelectorAll('.w-dyn-bind-empty').forEach(e => { if (!mine(e) && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden') add('platform', 'warn', e, `Empty CMS field on <${e.tagName.toLowerCase()}>${e.tagName === 'IMG' ? ' — no image' : ''}`, 'empty field', 'cms-empty-field'); });
 
     // forms: default name, no spam protection, default messages
     document.querySelectorAll('.w-form form, form[data-name]').forEach(f => {
@@ -714,7 +896,7 @@
     const title = document.title.trim(), desc = meta('description'), robots = meta('robots');
     row('SEO', 'Title', title ? `${short(title, 60)} · ${title.length} chars` : 'missing', !title ? 'bad' : title.length > 60 || title.length < 15 ? 'warn' : 'ok', '15–60 characters');
     row('SEO', 'Meta description', desc ? `${desc.length} chars` : 'missing', !desc ? 'bad' : desc.length < 70 || desc.length > 160 ? 'warn' : 'ok', '70–160 characters');
-    row('SEO', 'Indexing', /noindex/i.test(robots) ? 'noindex — hidden from Google' : 'indexable', /noindex/i.test(robots) ? (/\.webflow\.io$/.test(location.hostname) ? 'info' : 'bad') : 'ok', /\.webflow\.io$/.test(location.hostname) ? 'Staging (.webflow.io) is noindex by default — fine' : 'Check this before launch');
+    row('SEO', 'Indexing', /noindex/i.test(robots) ? 'noindex — hidden from Google' : 'indexable', /noindex/i.test(robots) ? (STAGING ? 'info' : 'bad') : 'ok', STAGING ? 'Staging domains are often noindex on purpose — fine' : 'Check this before launch');
     const canon = (document.querySelector('link[rel="canonical"]') || {}).href || '';
     row('SEO', 'Canonical', canon ? short(canon.replace(/^https?:\/\//, ''), 44) : 'not set', canon ? 'ok' : 'warn', 'Prevents duplicate-content issues');
     row('SEO', 'Social image', og('og:image') ? 'set' : 'missing', og('og:image') ? 'ok' : 'warn', 'Shown when the link is shared');
@@ -733,7 +915,7 @@
     row('Performance', 'DOM elements', String(document.getElementsByTagName('*').length), document.getElementsByTagName('*').length > 3000 ? 'warn' : 'ok', 'Over ~3000 slows rendering');
 
     const src = [...document.scripts].map(s => s.src).concat([...document.querySelectorAll('link[href], iframe[src]')].map(l => l.href || l.src)).join(' ');
-    const LIBS = [['Webflow', () => document.documentElement.hasAttribute('data-wf-site')], ['jQuery', () => /jquery/i.test(src)], ['GSAP', () => /gsap|greensock/i.test(src)], ['ScrollTrigger', () => /ScrollTrigger/i.test(src)],
+    const LIBS = [...Object.values(PLATFORMS).map(p => [p.name, () => p === PLATFORMS[PLATFORM]]), ['jQuery', () => /jquery/i.test(src)], ['GSAP', () => /gsap|greensock/i.test(src)], ['ScrollTrigger', () => /ScrollTrigger/i.test(src)],
       ['Finsweet Attributes', () => /finsweet|fs-attributes|@finsweet/i.test(src) || !!document.querySelector('[fs-list-element],[fs-cmsfilter-element],[fs-cmsload-element]')], ['Lenis', () => /lenis/i.test(src)], ['Swiper', () => /swiper/i.test(src)], ['Splide', () => /splide/i.test(src)],
       ['Lottie', () => /lottie/i.test(src) || !!document.querySelector('[data-animation-type="lottie"]')], ['Google Tag Manager', () => /googletagmanager\.com\/gtm/i.test(src)], ['Google Analytics', () => /gtag\/js|google-analytics/i.test(src)],
       ['HubSpot', () => /hs-scripts|hubspot/i.test(src)], ['Hotjar', () => /hotjar/i.test(src)], ['Intercom', () => /intercom/i.test(src)], ['YouTube / Vimeo', () => /youtube|vimeo/i.test(src)],
@@ -753,7 +935,7 @@
   // ---------- UI ----------
   const CATS = [
     ['contrast', 'Contrast'], ['images', 'Images'], ['links', 'Links & buttons'], ['forms', 'Forms'], ['headings', 'Headings'],
-    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['webflow', 'Webflow'], ['design', 'Design consistency'], ['errors', 'Console & network'], ['privacy', 'Tracking & cookies'], ['security', 'Security'], ['code', 'Custom code'], ['legal', 'Legal pages'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
+    ['layout', 'Layout'], ['keyboard', 'Keyboard'], ['motion', 'Motion'], ['performance', 'Performance'], ['aria', 'ARIA'], ['structure', 'Structure'], ['overflow', 'Overflow & reflow'], ['content', 'Leftover content'], ['platform', PNAME ? PNAME + ' hygiene' : 'Platform'], ['design', 'Design consistency'], ['errors', 'Console & network'], ['privacy', 'Tracking & cookies'], ['security', 'Security'], ['code', 'Custom code'], ['legal', 'Legal pages'], ['page', 'Page & SEO'], ['wcag', 'Other WCAG'],
   ];
 
   // compact, serialisable summary of a run — used for "compared to last run" and the site audit
@@ -761,7 +943,7 @@
     const real = list.filter(i => i.sev !== 'info'), kinds = {};
     real.forEach(i => { const k = kinds[i.kind] || (kinds[i.kind] = { n: 0, sev: i.sev, cat: i.cat, t: (guideFor(i.kind) || {}).t || i.msg, occ: [] }); k.n++; if (i.sev === 'error') k.sev = 'error';
       if (k.occ.length < 10) k.occ.push({ msg: short(i.msg, 160), sel: i.el && i.el.isConnected ? selector(i.el) : '' }); }); // where: the site report lists every place
-    return { url: location.href, path: location.pathname, title: document.title, at: Date.now(), score: score(list), errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, kinds,
+    return { platform: PLATFORM, url: location.href, path: location.pathname, title: document.title, at: Date.now(), score: score(list), errors: real.filter(i => i.sev === 'error').length, warns: real.filter(i => i.sev === 'warn').length, kinds,
       seo: pageAudit().filter(r => r.sec === 'SEO' && (r.st === 'bad' || r.st === 'warn')).map(r => `${r.k}: ${r.v}`),
     desc: ((document.querySelector('meta[name="description"]') || {}).content || '').trim(),
     og: shareData().img,
@@ -1125,7 +1307,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
   // ---- priority: what to fix first ----
   // Blocker = error. Polish = warnings about tidiness (design system, Webflow hygiene, leftovers). The rest: should fix.
-  const POLISH = new Set(['design', 'webflow', 'content']);
+  const POLISH = new Set(['design', 'platform', 'content']);
   const bucket = i => (i.sev === 'error' ? 'blocker' : POLISH.has(i.cat) ? 'polish' : 'fix');
   const BUCKETS = [['blocker', 'Blockers'], ['fix', 'Should fix'], ['polish', 'Polish']];
   const ORDER = { blocker: 0, fix: 1, polish: 2 };
@@ -1249,7 +1431,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   // ---- one issue type: why, fix, where in Webflow, every occurrence ----
   function kindMd(kind) {
     const occ = issues.filter(i => i.kind === kind), g = guideFor(kind), out = [`### ${g ? g.t : occ[0].msg} ×${occ.length}`, location.href];
-    if (g) { out.push(`Fix: ${g.fix}`); if (g.wf) out.push(`Webflow: ${g.wf}`); if (g.wcag) out.push(`Ref: ${g.wcag[0]} — ${g.wcag[1]}`); }
+    if (g) { out.push(`Fix: ${g.fix}`); if (g.pl) out.push(`${g.plName}: ${g.pl}`); if (g.wcag) out.push(`Ref: ${g.wcag[0]} — ${g.wcag[1]}`); }
     occ.forEach(i => out.push(`- ${i.msg}${i.el ? `  \`${selector(i.el)}\`` : ''}`));
     return out.join('\n');
   }
@@ -1264,7 +1446,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const b = occ.reduce((m, i) => (ORDER[bucket(i)] < ORDER[m] ? bucket(i) : m), 'polish'), label = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[b];
     pane.innerHTML = `<div class="vh">${backBtn()}<div class="vt"><b></b><small><span class="sev ${b}"><i class="dot b-${b}"></i>${label}</span>· ${esc(catLabel(occ[0].cat))}${occ[0].axe ? ` · axe ${esc(kind)}` : ''}</small></div></div>
       <div class="acts"><label class="tgl">On page<button class="sw" id="d-show" aria-pressed="${kindMarks}" aria-label="Outline these on the page"></button></label><button class="btn sm" id="d-copy">${I.copy}Copy</button><button class="btn sm" id="d-ign" title="Not a problem on this site">${I.ban}Ignore</button></div>
-      ${g ? `<div class="grp"><div class="gh"><span>How to fix</span>${g.wcag ? `<a class="ref link" href="${esc(g.wcag[1])}" target="_blank" rel="noopener">WCAG ${esc(g.wcag[0].split(' ')[0])} ↗</a>` : ''}</div><div class="gl gd"><p><b>Why it matters</b>${esc(g.why)}</p><p><b>Fix</b>${esc(g.fix)}</p>${g.wf ? `<div class="wf"><b>In Webflow</b>${esc(g.wf)}</div>` : ''}</div></div>` : ''}
+      ${g ? `<div class="grp"><div class="gh"><span>How to fix</span>${g.wcag ? `<a class="ref link" href="${esc(g.wcag[1])}" target="_blank" rel="noopener">WCAG ${esc(g.wcag[0].split(' ')[0])} ↗</a>` : ''}</div><div class="gl gd"><p><b>Why it matters</b>${esc(g.why)}</p><p><b>Fix</b>${esc(g.fix)}</p>${g.pl ? `<div class="wf"><b>In ${esc(g.plName)}</b>${esc(g.pl)}</div>` : ''}</div></div>` : ''}
       <div class="grp"><div class="gh"><span>${occ.length === 1 ? 'Where' : occ.length + ' places'}</span><span class="n">${occ.some(i => i.el) ? 'hover to see it on the page' : ''}</span></div><div class="gl" id="d-occ"></div></div>`;
     pane.querySelector('.vt b').textContent = g ? g.t : occ[0].msg;
     $('d-show').onclick = e => { e.preventDefault(); kindMarks = !kindMarks; e.currentTarget.setAttribute('aria-pressed', String(kindMarks)); renderMarkers(); };
@@ -1448,7 +1630,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       [...new Set(list.map(i => i.kind))].forEach(kind => {
         const occ = list.filter(i => i.kind === kind), g = guideFor(kind);
         lines.push(`### ${g ? g.t : occ[0].msg} ×${occ.length}${occ[0].axe ? ` (axe: ${kind})` : ''}`);
-        if (g) { lines.push(`Fix: ${g.fix}`); if (g.wf) lines.push(`Webflow: ${g.wf}`); if (g.wcag) lines.push(`Ref: ${g.wcag[0]} — ${g.wcag[1]}`); }
+        if (g) { lines.push(`Fix: ${g.fix}`); if (g.pl) lines.push(`${g.plName}: ${g.pl}`); if (g.wcag) lines.push(`Ref: ${g.wcag[0]} — ${g.wcag[1]}`); }
         occ.forEach(i => lines.push(`- [${i.sev}] ${i.msg}${i.el ? `  \`${selector(i.el)}\`` : ''}`));
         lines.push('');
       });
@@ -2068,7 +2250,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       [...new Set(list.map(i => i.kind))].forEach(kind => {
         const occ = list.filter(i => i.kind === kind), g = guideFor(kind), sev = occ.some(i => i.sev === 'error') ? 'error' : 'warn';
         body += `<article class="${sev}"><h3>${esc(g ? g.t : occ[0].msg)} <span>×${occ.length}${occ[0].axe ? ' · axe: ' + esc(kind) : ''}</span></h3>`;
-        if (g) body += `<dl><dt>Why it matters</dt><dd>${esc(g.why)}</dd><dt>Fix</dt><dd>${esc(g.fix)}</dd>${g.wf ? `<dt>In Webflow</dt><dd>${esc(g.wf)}</dd>` : ''}${g.wcag ? `<dt>Reference</dt><dd><a href="${esc(g.wcag[1])}">${esc(g.wcag[0])}</a></dd>` : ''}</dl>`;
+        if (g) body += `<dl><dt>Why it matters</dt><dd>${esc(g.why)}</dd><dt>Fix</dt><dd>${esc(g.fix)}</dd>${g.pl ? `<dt>In ${esc(g.plName)}</dt><dd>${esc(g.pl)}</dd>` : ''}${g.wcag ? `<dt>Reference</dt><dd><a href="${esc(g.wcag[1])}">${esc(g.wcag[0])}</a></dd>` : ''}</dl>`;
         body += '<ul>' + occ.slice(0, 40).map(i => `<li>${esc(i.msg)}${i.el ? ` <code>${esc(selector(i.el))}</code>` : ''}</li>`).join('') + (occ.length > 40 ? `<li>…and ${occ.length - 40} more</li>` : '') + '</ul></article>';
       });
       body += '</section>';

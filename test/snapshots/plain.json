@@ -1,0 +1,11 @@
+{
+  "platform": null,
+  "kinds": {
+    "a11y-statement": "warn",
+    "color-contrast": "error",
+    "favicon": "warn",
+    "image-alt": "error",
+    "legal-missing": "warn",
+    "og-image": "warn"
+  }
+}
