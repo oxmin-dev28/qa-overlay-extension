@@ -18,8 +18,8 @@
     if (!urls.length) { from = 'links on this page'; urls = [...document.querySelectorAll('a[href]')].map(a => a.href.split('#')[0]).filter(h => h.startsWith(location.origin)); }
     urls = [...new Set([location.href.split('#')[0], ...urls])];
     const total = urls.length;
-    await proLoad; urls = urls.slice(0, pro.on ? 1000 : FREE_PAGES); // Free: the first 10 pages; Pro: the whole site
-    const cut = total > urls.length ? ` (${total} found — Pro audits all of them)` : '';
+    urls = urls.slice(0, FREE_PAGES);
+    const cut = total > urls.length ? ` (${total} found, the first ${FREE_PAGES} audited)` : '';
     try { await ask({ type: 'siteAudit', origin: location.origin, urls, from, total }); toast(`${urls.length} pages from ${from}${cut} — the site report opened in a new tab`); }
     catch (e) { toast('Site audit failed: ' + e.message); }
     $('siterun').disabled = false;

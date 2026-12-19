@@ -4,7 +4,7 @@
 
 **Pre-launch QA for any website in one click: accessibility, privacy, SEO and performance checks, shown right on the page.**
 
-Full WCAG 2.2 A/AA (axe-core) · real keyboard test · cookie consent · Webflow, WordPress, Shopify, Framer, Next.js · whole-site audit · client report · tasks for your AI agent
+Full WCAG 2.2 A/AA (axe-core) · real keyboard test · cookie consent · Webflow, WordPress, Shopify, Framer, Next.js · whole-site audit · client report
 
 ![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
 ![WCAG 2.2 AA](https://img.shields.io/badge/WCAG-2.2%20A%2FAA-2E7D32)
@@ -39,20 +39,6 @@ QA Overlay detects the platform and adds its own checks and fix steps. Everythin
 | Next.js | `__NEXT_DATA__`, `/_next/` | development build on a public host, oversized `__NEXT_DATA__`, `.vercel.app` canonicals | `metadata`, `next/image`, `next/script`, `next/font` |
 | Wix, Squarespace | generator tag | staging domains | generic steps |
 
-## Free and Pro
-
-Free is complete for one page: every check, every issue, the Markdown report and the HTML/PDF report.
-
-| | Free | Pro |
-|---|---|---|
-| Checks on the page you're on, highlights, fix steps | ✓ | ✓ |
-| Whole-site audit from the sitemap | first 10 pages | every page |
-| Client report | QA Overlay branding | your name, logo, colour and contact |
-| History | last run vs this run | every run per page, with what each one fixed and broke |
-| Tasks for an AI agent | Markdown report | one task per problem with selectors, rendered HTML and the fix for your platform |
-
-Pro is checked by a small licence server ([`server/`](server/)) that turns a paid Paddle transaction into a key.
-
 ## Quick start (60 seconds)
 
 ```text
@@ -69,7 +55,7 @@ Pro is checked by a small licence server ([`server/`](server/)) that turns a pai
 <td width="50%" valign="top">
 
 ### 🚀 Pre-launch QA for a client site
-Open staging, **Run all** on the Checks tab, then **Whole site** for every page in the sitemap. Fix blockers, **Reload & scan** after publishing, **Export** the HTML/PDF report as proof of done.
+Open staging, **Run all** on the Checks tab, then **Whole site** for the first 10 pages of the sitemap. Fix blockers, **Reload & scan** after publishing, **Export** the HTML/PDF report as proof of done.
 
 </td>
 <td width="50%" valign="top">
@@ -265,7 +251,7 @@ The voice is your browser's, not VoiceOver's. Before launch, do a short pass in 
 
 - **Export**: a standalone HTML report (score, screenshot, every issue with its fix, page audit, keyboard and breakpoint results) with a *Save as PDF* button. Hand it to a client.
 - **Copy report**: the same as Markdown, for a ticket or an AI assistant.
-- **Whole site** (Checks tab): audits every page from the sitemap and builds one report: duplicate titles and descriptions, one share image on every page, orphan pages, http → https and www redirects, soft 404.
+- **Whole site** (Checks tab): audits the first 10 pages from the sitemap and builds one report: duplicate titles and descriptions, one share image on every page, orphan pages, http → https and www redirects, soft 404.
 - **Compared with last run**: "51 → 54 · 3 new" under the counts, per page and per site.
 
 **Rescan vs Reload & scan.** *Rescan* checks the page as it is now; open menus, modals and form state stay. *Reload & scan* reloads and checks the fresh page. Use it after publishing, for accurate LCP and layout shift, and to catch console errors from the first byte. Shift-click bypasses the cache.
@@ -342,10 +328,10 @@ Press `?` in the panel for this list.
 |---|---|
 | `activeTab`, `scripting` | Runs on the tab you click, only when you click |
 | `debugger` | Per-tab Large text and user-setting emulation, real Tab presses, console errors during Reload & scan, the accessibility tree, cookie flags, the Consent check's background visit. Chrome shows a "debugging" bar meanwhile |
-| `storage` | Last-run comparison and history, ignore list, report branding, settings that survive a reload |
+| `storage` | Last-run comparison, ignore list, settings that survive a reload |
 | optional host access | Whole-site audit asks for access to that one site when you start it |
 
-No page content or browsing data is sent anywhere. The only request to a server of ours is the Pro licence check: the key, when you activate it and once a week after.
+No page content or browsing data is sent anywhere. QA Overlay has no server and no account.
 
 ## Limits
 
@@ -361,12 +347,11 @@ node build.mjs                 # builds extension/overlay.js from src/overlay/, 
 npm ci && npx playwright install chromium
 npm test                       # scans the six fixture sites in test/fixtures and compares with test/snapshots
 npm run test:update            # after an intended change in what a fixture should report
-node server/test.mjs           # licence server: Paddle signature, keys, routes
 node docs/shots.mjs            # README screenshots from docs/demo/
 node docs/store.mjs            # Chrome Web Store screenshots and promo tile into store/
 ```
 
-Edit `src/overlay/*.js`, never `extension/overlay.js`: the files are concatenated in name order into one content script (CI fails if the built file is out of date). `background.js` holds the per-tab tools and the licence check, `report.html/js` the site audit. `test/fixtures/` has one page per platform with planted problems; `docs/demo/` is the landing page used for screenshots. `CHROME_PATH=/path/to/chrome` makes the scripts use another Chromium.
+Edit `src/overlay/*.js`, never `extension/overlay.js`: the files are concatenated in name order into one content script (CI fails if the built file is out of date). `background.js` holds the per-tab tools, `report.html/js` the site audit. `test/fixtures/` has one page per platform with planted problems; `docs/demo/` is the landing page used for screenshots. `CHROME_PATH=/path/to/chrome` makes the scripts use another Chromium.
 
 ## License
 

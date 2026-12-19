@@ -70,10 +70,6 @@
   $('siterun').onclick = () => (EXT ? siteAudit() : toast('Needs the extension'));
   $('export').onclick = () => menuOpen($('xmenu').hidden);
   $('x-html').onclick = () => { menuOpen(false); exportReport(); };
-  $('x-ai').onclick = () => { menuOpen(false); copyAi(); };
-  $('openhist').onclick = () => openSub({ type: 'history' });
-  $('openbrand').onclick = () => openSub({ type: 'brand' });
-  $('openpro').onclick = () => openSub({ type: 'pro' });
   $('openkeys').onclick = () => openSub({ type: 'keys' });
   $('delta').onclick = () => { showChanges = !showChanges; setTab('issues'); };
   $('rescan').onclick = () => { if (blocked()) return; run(); toast('Rescanned — current state of the page'); };

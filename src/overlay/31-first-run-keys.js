@@ -6,7 +6,7 @@
     return `<div class="fr" id="fr" role="region" aria-label="Getting started"><b>Three steps to a launch-ready page</b><button class="ic sm x" data-frx aria-label="Dismiss" title="Dismiss">${I.x}</button><ol>
       <li><span>Fix the Blockers first — open one to see why it matters, how to fix it, and every place.</span></li>
       <li><span>Run the Checks: real keyboard, menus, forms, consent.</span></li>
-      <li><span>Export the client report — or, with Pro, tasks for your AI agent.</span></li></ol>
+      <li><span>Export the client report, or copy it for an AI assistant.</span></li></ol>
       <div class="row-b"><span class="note tip"><kbd>${MOD}K</kbd> any action · <kbd>?</kbd> shortcuts</span><button class="btn sm" id="fr-ok">Got it</button></div></div>`;
   }
   root.addEventListener('click', e => {
@@ -36,9 +36,3 @@
     if (e.key === 'Escape') { e.stopPropagation(); menuOpen(false); $('export').focus(); }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
   });
-  function proRows() { // Pro state in the Checks tab
-    if ($('pro-row')) $('pro-row').innerHTML = pro.on ? `QA Overlay Pro <span class="pro">On</span>` : 'QA Overlay Pro';
-    if ($('pro-sub')) $('pro-sub').textContent = pro.on ? (pro.email || 'Licence active') + ' · manage' : 'Whole site, branded report, history, AI tasks · from $7/month';
-    if ($('site-sub')) $('site-sub').textContent = pro.on ? 'Every page in the sitemap, one report' : `Every page in the sitemap, one report · Free: first ${FREE_PAGES} pages`;
-  }
-  proLoad.then(proRows);

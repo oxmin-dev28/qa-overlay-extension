@@ -20,7 +20,6 @@
       { g: 'Actions', t: showAll ? 'Hide outlines on the page' : 'Outline every issue on the page', k: 'H', ic: I.eye, run: () => $('showall').click() },
       { g: 'Actions', t: 'Copy report as Markdown', ic: I.copy, run: () => copy() },
       { g: 'Actions', t: 'Export client report', ic: I.doc, run: () => exportReport() },
-      { g: 'Actions', t: 'Copy tasks for an AI agent', pro: true, ic: I.spark, run: () => copyAi() },
       { g: 'Actions', t: 'Audit the whole site', ic: I.chev, run: () => $('siterun').click() },
       ...kindsOf(issues).map(k => ({ g: 'Issues', id: 'k-' + k.kind, t: k.t, sub: `${SEVN[k.b]} · ${catLabel(k.cat)} · ${k.occ.length} place${k.occ.length > 1 ? 's' : ''}`, sev: k.b, run: () => { setTab('issues'); openSub({ type: 'kind', kind: k.kind }); } })),
       { g: 'Checks', t: 'Run all quick checks', ic: I.play, run: () => runAll() },
@@ -32,9 +31,6 @@
         .map(([v, l]) => ({ g: 'Simulate', t: 'Vision: ' + l, ic: I.eye, run: () => { if (!blocked()) setVision(v); } })),
       go('overview', 'Overview', '1'), go('issues', 'Issues', '2'), go('tools', 'Checks', '3'), go('page', 'Page', '4'),
       { g: 'Go to', t: 'Screen reader view', ic: I.chev, run: () => $('openreader').click() },
-      { g: 'Go to', t: 'History', pro: true, ic: I.hist, run: () => openSub({ type: 'history' }) },
-      { g: 'Go to', t: 'Report branding', pro: true, ic: I.brand, run: () => openSub({ type: 'brand' }) },
-      { g: 'Go to', t: 'QA Overlay Pro', ic: I.spark, run: () => openSub({ type: 'pro' }) },
       { g: 'Go to', t: 'Keyboard shortcuts', k: '?', ic: I.kbd, run: () => openSub({ type: 'keys' }) },
       { g: 'Panel', t: 'Move panel to the other side', ic: I.dock, run: () => $('dock').click() },
       { g: 'Panel', t: 'Collapse panel', ic: I.min, run: () => $('min').click() },
@@ -64,7 +60,7 @@
       }
       const o = document.createElement('div'); o.id = 'cmd-' + (c.id || (c.g + '-' + c.t).replace(/[^\w-]/g, '_')); o.dataset.i = i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(i === cmdSel));
       o.innerHTML = `${c.sev ? SEV[c.sev] : c.ic || I.chev}<span class="kt"><span></span>${c.sub ? '<small></small>' : ''}</span>${c.k ? `<kbd aria-hidden="true">${esc(c.k)}</kbd>` : ''}`;
-      o.querySelector('.kt span').textContent = c.t; if (c.pro) o.querySelector('.kt span').insertAdjacentHTML('beforeend', proPill);
+      o.querySelector('.kt span').textContent = c.t;
       if (c.sev) o.querySelector('.kt span').insertAdjacentHTML('afterbegin', `<span class="vh-only">${{ blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[c.sev]}: </span>`); if (c.sub) o.querySelector('small').textContent = c.sub;
       o.onpointermove = () => { if (cmdSel !== i) { cmdSel = i; markCmd(); } };
       o.onclick = () => runCmd(i);

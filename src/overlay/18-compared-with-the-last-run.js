@@ -17,7 +17,7 @@
       const cur = summary(issues), store = await chrome.storage.local.get([RUN_KEY, RUN_KEY + ':prev']);
       let last = store[RUN_KEY], base = store[RUN_KEY + ':prev'];
       // the baseline moves only when the results actually change, so repeated rescans keep comparing with the real "before"
-      if (!sameRun(last, cur)) { base = last || null; await chrome.storage.local.set({ [RUN_KEY]: cur, [RUN_KEY + ':prev']: base }); saveHistory(cur); }
+      if (!sameRun(last, cur)) { base = last || null; await chrome.storage.local.set({ [RUN_KEY]: cur, [RUN_KEY + ':prev']: base }); }
       if (!base) { $('delta').hidden = true; lastDiff = null; return; }
       lastDiff = diffRuns(base, cur);
       $('delta').hidden = false;
