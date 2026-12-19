@@ -8,6 +8,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node build.mjs --check
+      - run: node test/tokens.mjs
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node test/run.mjs

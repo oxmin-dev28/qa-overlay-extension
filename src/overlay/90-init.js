@@ -26,6 +26,8 @@
     if (e.key === 'i' || e.key === 'I') { setInspect(!inspecting); return; }
     if (e.key === '?') { e.preventDefault(); openSub({ type: 'keys' }); return; }
     if (e.key === 'h' || e.key === 'H') { $('showall').click(); return; }
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('rescan').click(); return; }
+    if ((e.key === 'J' || e.key === 'K') && sub && sub.type === 'kind') { e.preventDefault(); stepKind(e.key === 'J' ? 1 : -1); return; }
     if (/^[1-4]$/.test(e.key)) { e.preventDefault(); setTab(['overview', 'issues', 'tools', 'page'][+e.key - 1]); return; }
     if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && sub) { e.preventDefault(); back(); return; }
     const dir = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
