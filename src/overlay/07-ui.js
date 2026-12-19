@@ -109,7 +109,7 @@ svg{display:block;flex:none}
 .p.min{height:auto}.p.min .body{display:none}.p.min .ttl b{display:none}.p:focus{outline:none}
 .p.insub .hl,.p.insub .status{display:none} /* a detail view gets the height: the verdict is one Back away */
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
-button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ring);outline-offset:-2px;border-radius:var(--r2)}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:not(.p):focus-visible{outline:2px solid var(--ring);outline-offset:-2px;border-radius:var(--r2)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 11px;border-radius:var(--r2);border:1px solid var(--ln2);background:var(--bg);font-weight:500;font-size:12.5px;white-space:nowrap;box-shadow:0 1px 0 rgb(16 18 27 / .04);transition:background var(--d1) var(--e1),border-color var(--d1) var(--e1)}
 .btn:hover{background:var(--hv);border-color:var(--ctl)}
 .btn:active{background:var(--act)}
@@ -379,8 +379,11 @@ a.btn{text-decoration:none}
 .rd[aria-current]{background:var(--hv);box-shadow:inset 2px 0 0 var(--ac-s)}
 .vo{display:flex;align-items:center;gap:6px;padding:4px 8px 8px}.vo #vo-now{margin-left:auto;font-size:var(--t12);color:var(--mu2)}
 /* footer */
-.ft{position:relative;display:flex;align-items:center;gap:6px;padding:10px 12px;border-top:1px solid var(--ln);background:var(--bg)}
+.ft{position:relative;display:flex;align-items:center;gap:6px;padding:10px 12px;container-type:inline-size;border-top:1px solid var(--ln);background:var(--bg)}
 .ft .sp{flex:1}
+.ft .btn{padding:0 10px}
+@container (max-width:400px){.ft .btn{padding:0 8px;gap:5px}.ft #copy>svg,.ft #rescan>svg{display:none}}
+@container (max-width:370px){.ft .xs{display:none}}
 .toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;display:flex;align-items:center;gap:8px;max-width:min(360px,calc((100vw - 32px * var(--z,1)) / var(--z,1)));background:#1c2024;color:#fff;font:500 12.5px/1.4 var(--f);padding:10px 14px;border-radius:var(--r3);box-shadow:0 0 0 1px rgb(255 255 255 / .08),0 12px 28px rgb(0 0 0 / .28);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity var(--d2) var(--e1),transform var(--d2) var(--e1)}
 .toast.left{right:auto;left:16px}
 .toast.on{opacity:1;transform:none}
@@ -531,7 +534,7 @@ a.btn{text-decoration:none}
       </div></div>
     </div>
     <div class="pane" id="p-page" role="tabpanel" hidden></div>
-    <footer class="ft"><span class="bgrp"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state (R)">${I.refresh}Rescan</button><button class="btn" id="reload" title="Reload the page and scan it fresh — after you publish, and for accurate LCP and layout shift. Shift-click skips the cache">Reload &amp; scan</button></span><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client, or tasks for an AI agent">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html">${I.doc}<span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button><button role="menuitem" id="x-ai">${I.spark}<span class="kt"><span>Tasks for an AI agent${proPill}</span><small>One task per problem, with selectors and HTML, for Claude Code or Cursor</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown — paste it into a ticket">${I.copy}Copy report</button></footer>
+    <footer class="ft"><span class="bgrp"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state (R)">${I.refresh}Rescan</button><button class="btn" id="reload" title="Reload the page and scan it fresh — after you publish, and for accurate LCP and layout shift. Shift-click skips the cache">Reload<span class="xs"> &amp; scan</span></button></span><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client, or tasks for an AI agent">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html">${I.doc}<span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button><button role="menuitem" id="x-ai">${I.spark}<span class="kt"><span>Tasks for an AI agent${proPill}</span><small>One task per problem, with selectors and HTML, for Claude Code or Cursor</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown — paste it into a ticket">${I.copy}Copy report</button></footer>
   <div class="cmdk" id="cmdk-box" role="dialog" aria-modal="true" aria-label="Commands" hidden><div class="cmdk-in"><label class="cmdk-q">${I.search}<input id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-l" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a command or an issue…" aria-label="Search commands and issues"></label><div class="cmdk-l" id="cmdk-l" role="listbox" aria-label="Commands"></div><span class="vh-only" id="cmdk-n" role="status"></span><div class="cmdk-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></div></div></div>
   </div>
 </section>
