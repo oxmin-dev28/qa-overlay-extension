@@ -966,24 +966,37 @@
     copy: ico('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>', 13),
     ban: ico('<circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/>', 13),
     search: ico('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>', 13),
+    check: ico('<path d="M3.5 8.5l3 3 6-7"/>', 14),
+    kbd: ico('<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7.5 7h1M11 7h1M5 10h6"/>'),
+    hist: ico('<path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6"/><path d="M8 5v3.2l2 1.3"/>'),
+    brand: ico('<rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="6" cy="6.5" r="1.3"/><path d="M14 11l-3.5-3.5L4 13.5"/>'),
+    spark: ico('<path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l1.8 1.8M10.2 10.2 12 12M12 4l-1.8 1.8M5.8 10.2 4 12"/>'),
+    down: ico('<path d="M4 6l4 4 4-4"/>', 12),
+  };
+  const proPill = '<span class="pro">Pro</span>';
+  // severity: a shape and a colour, so colour is never the only signal (WCAG 1.4.1)
+  const SEV = {
+    blocker: '<svg class="sv sv-blocker" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 15 14H1z" fill="currentColor"/><path d="M8 6v3.6" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".95" fill="var(--bg)"/></svg>',
+    fix: '<svg class="sv sv-fix" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8z" fill="currentColor"/></svg>',
+    polish: '<svg class="sv sv-polish" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
   };
   root.innerHTML = `<style>
 :host{all:initial;
-  --bg:#fff;--bg2:#fafafa;--hv:#f4f4f5;--ln:#ececef;--ln2:#e0e0e5;--tx:#18181b;--tx2:#3f3f46;--mu:#71717a;--mu2:#a1a1aa;
-  --ac:#5b5bd6;--ac-bg:#efeffd;--er:#dc3e42;--er-bg:#fdf0f0;--wa:#c26a00;--wa-bg:#fdf3e6;--po:#8b8d98;--po-bg:#f2f2f4;--ok:#218358;--ok-bg:#e9f6ef;
-  --ring:#5b5bd6;--sh:0 0 0 1px rgb(0 0 0 / .06),0 2px 4px rgb(0 0 0 / .04),0 12px 40px rgb(0 0 0 / .14);
+  --bg:#fff;--bg2:#f7f7f8;--hv:#f1f1f3;--ln:#e4e4e7;--ln2:#d4d4d8;--ctl:#8e8e96;--tx:#18181b;--tx2:#3f3f46;--mu:#52525b;--mu2:#6b6b74;
+  --ac:#4f46e5;--ac-bg:#eef0fe;--er:#c4271f;--er-bg:#fdedec;--wa:#9a5800;--wa-bg:#fef4e2;--po:#1d64c8;--po-bg:#ebf2fd;--ok:#16733a;--ok-bg:#e8f5ec;
+  --ring:#4f46e5;--e1:cubic-bezier(.2,0,0,1);--sh:0 0 0 1px rgb(0 0 0 / .06),0 2px 4px rgb(0 0 0 / .04),0 12px 40px rgb(0 0 0 / .14);
   --f:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 @media (prefers-color-scheme:dark){:host{
-  --bg:#1b1b1f;--bg2:#202024;--hv:#28282d;--ln:#2e2e34;--ln2:#3a3a41;--tx:#f4f4f5;--tx2:#d4d4d8;--mu:#a1a1aa;--mu2:#71717a;
-  --ac:#8d8ff3;--ac-bg:#26264a;--er:#ff6b6e;--er-bg:#3b1e20;--wa:#f2a33a;--wa-bg:#3a2b14;--po:#8e8e99;--po-bg:#2a2a30;--ok:#4cc38a;--ok-bg:#15322a;
-  --ring:#8d8ff3;--sh:0 0 0 1px rgb(255 255 255 / .08),0 12px 40px rgb(0 0 0 / .5)}}
+  --bg:#111113;--bg2:#1a1a1e;--hv:#232328;--ln:#2a2a30;--ln2:#3a3a42;--ctl:#6e6e78;--tx:#ededef;--tx2:#d4d4d8;--mu:#a1a1aa;--mu2:#8a8a93;
+  --ac:#8b87ff;--ac-bg:#24224a;--er:#ff6b63;--er-bg:#2a1514;--wa:#f2b23e;--wa-bg:#2a2110;--po:#5ea1ff;--po-bg:#122036;--ok:#46c27f;--ok-bg:#10241a;
+  --ring:#8b87ff;--sh:0 0 0 1px rgb(255 255 255 / .08),0 12px 40px rgb(0 0 0 / .5)}}
 *{box-sizing:border-box;margin:0}
 :host,*,*::before,*::after{forced-color-adjust:none} /* Tests → Forced colors must change the page, not the overlay */
 svg{display:block;flex:none}
 /* ---------- on the page ---------- */
 .layer,.tl{position:absolute;top:0;left:0;pointer-events:none}
 .m{position:absolute;border:1.5px solid var(--c);border-radius:3px;background:color-mix(in srgb,var(--c) 6%,transparent)}
-.m.mk-blocker{--c:#e5484d}.m.mk-fix{--c:#e8930c}.m.mk-polish{--c:#8b8d98}.m.info{--c:#5b5bd6;border-style:dashed;border-width:1px;background:none}
+.m.mk-blocker{--c:#e5484d}.m.mk-fix{--c:#e8930c}.m.mk-polish{--c:#3b82f6}.m.info{--c:#4f46e5;border-style:dashed;border-width:1px;background:none}
 .m.flash{animation:flash 1.4s cubic-bezier(.2,.8,.2,1)}
 @keyframes flash{0%,40%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 30%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 .t{display:none}
@@ -997,7 +1010,7 @@ svg{display:block;flex:none}
 .tl span{position:absolute;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#5b5bd6;color:#fff;font:600 10.5px/18px var(--f);text-align:center;box-shadow:0 0 0 2px #fff;transform:translate(-40%,-40%)}
 .tl span.bad{background:#e5484d}
 /* ---------- panel ---------- */
-.p{zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(392px,calc((100vw - 24px * var(--z,1)) / var(--z,1)));height:min(740px,calc((100vh - 24px * var(--z,1)) / var(--z,1)));display:flex;flex-direction:column;
+.p{zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(var(--pw,400px),calc((100vw - 24px * var(--z,1)) / var(--z,1)));height:min(740px,calc((100vh - 24px * var(--z,1)) / var(--z,1)));display:flex;flex-direction:column;
   background:var(--bg);color:var(--tx);border-radius:12px;box-shadow:var(--sh);font:13px/1.45 var(--f);letter-spacing:-.006em;-webkit-font-smoothing:antialiased;pointer-events:auto;overflow:hidden;overflow-wrap:anywhere;animation:enter .22s cubic-bezier(.2,.8,.2,1)}
 .p.left{right:auto;left:12px}
 @keyframes enter{from{opacity:0;transform:translateY(-4px) scale(.995)}}
@@ -1009,6 +1022,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .btn:disabled{opacity:.5;cursor:default}
 .btn.pri{background:var(--tx);border-color:var(--tx);color:var(--bg)}
 .btn.pri:hover{opacity:.88}
+a.btn{text-decoration:none}
 .btn.sm{height:24px;padding:0 8px;font-size:12px}
 .ic{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:var(--mu)}
 .ic:hover{background:var(--hv);color:var(--tx)}
@@ -1026,6 +1040,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .mini i,.dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none}
 .mini span{display:inline-flex;align-items:center;gap:4px}
 .b-blocker{background:var(--er)}.b-fix{background:var(--wa)}.b-polish{background:var(--po)}
+.sv-blocker{color:var(--er)}.sv-fix{color:var(--wa)}.sv-polish{color:var(--po)}
+.sv{flex:none;display:block}
+.nav>svg.sv-blocker,.gh>svg.sv-blocker{color:var(--er)}.nav>svg.sv-fix,.gh>svg.sv-fix{color:var(--wa)}.nav>svg.sv-polish,.gh>svg.sv-polish{color:var(--po)}
+.fr .sv,.sev .sv{display:inline-block;vertical-align:-1px;margin-right:3px}
 .chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .chip{font-size:11px;font-weight:500;padding:2px 6px;border-radius:4px;background:var(--ac-bg);color:var(--ac)}
 .body{display:flex;flex-direction:column;min-height:0;flex:1}
@@ -1068,7 +1086,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 #groups .gh{top:var(--barh,74px)} /* group headers stick under the search bar */
 .search{position:relative}
 .search svg{position:absolute;left:9px;top:8px;color:var(--mu2)}
-.search input{width:100%;height:30px;padding:0 28px 0 28px;border-radius:7px;border:1px solid var(--ln2);background:var(--bg);color:var(--tx);font:inherit;font-size:12.5px}
+.search input{width:100%;height:30px;padding:0 28px 0 28px;border-radius:7px;border:1px solid var(--ctl);background:var(--bg);color:var(--tx);font:inherit;font-size:12.5px}
 .search input::placeholder{color:var(--mu2)}
 .search kbd{position:absolute;right:8px;top:7px;font:11px var(--mono);color:var(--mu2);border:1px solid var(--ln2);border-radius:4px;padding:0 4px}
 .row-b{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1141,7 +1159,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .ckn span{font-weight:500}
 .ckn small{font-size:11.5px;color:var(--mu)}
 .badge{font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:99px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.badge.idle{background:var(--po-bg);color:var(--mu)}.badge.run{background:var(--ac-bg);color:var(--ac)}.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.bad{background:var(--er-bg);color:var(--er)}.badge.on{background:var(--ac-bg);color:var(--ac)}
+.badge.idle{background:var(--hv);color:var(--mu)}.badge.run{background:var(--ac-bg);color:var(--ac)}.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.bad{background:var(--er-bg);color:var(--er)}.badge.on{background:var(--ac-bg);color:var(--ac)}
 .res{padding:0 8px 6px;font-size:12px;color:var(--mu)}
 .res:empty{display:none}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 8px;border-radius:7px;cursor:pointer}
@@ -1225,6 +1243,46 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;max-width:min(360px,calc((100vw - 32px * var(--z,1)) / var(--z,1)));background:#18181b;color:#fff;font:500 12.5px/1.4 var(--f);padding:9px 12px;border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .22);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
 .toast.left{right:auto;left:16px}
 .toast.on{opacity:1;transform:none}
+/* resize handle on the inner edge */
+.rz{position:absolute;top:0;bottom:0;left:-3px;width:7px;cursor:ew-resize;z-index:5}
+.p.left .rz{left:auto;right:-3px}
+.rz:hover,.rz.on{background:linear-gradient(90deg,transparent 3px,var(--ring) 3px,var(--ring) 4px,transparent 4px)}
+/* Pro */
+.pro{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px solid var(--ln2);color:var(--mu);font:600 10px/1 var(--f);letter-spacing:.02em;vertical-align:1px;margin-left:4px}
+.up{display:flex;align-items:center;gap:8px;margin:6px 8px;padding:8px 6px 8px 12px;border-radius:8px;background:var(--bg2);border:1px solid var(--ln);font-size:12.5px;color:var(--tx2)}
+.up span{flex:1}
+.ic.sm{width:22px;height:22px}
+.pp{display:grid;gap:4px;margin:8px;padding:14px;border-radius:10px;background:var(--ac-bg)}
+.pp b{font-size:14px}.pp small{color:var(--tx2);font-size:12.5px;margin-bottom:6px}.pp .btn{justify-self:start}
+.row1{display:flex;gap:10px;align-items:flex-start;padding:9px 12px}.row1>svg{color:var(--ok);margin-top:2px}
+.lic,.frm{display:grid;gap:10px;padding:8px}
+.lic label,.frm label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--mu)}
+.frm label small{font-weight:400}
+.lic input,.frm input:not([type=color]):not([type=file]){height:30px;padding:0 9px;border-radius:7px;border:1px solid var(--ctl);background:var(--bg);color:var(--tx);font:13px var(--f)}
+.lic input{font-family:var(--mono);flex:1}
+.frm input[type=color]{width:40px;height:28px;border:1px solid var(--ctl);border-radius:6px;background:none;padding:2px}
+.frm input[type=file]{font:12px var(--f);color:var(--mu)}
+.frm.locked{opacity:.75}
+.logo-prev{display:flex;align-items:center;gap:10px}.logo-prev img{max-height:36px;max-width:160px}
+.locked-prev{margin:8px;padding:12px;border-radius:10px;border:1px dashed var(--ln2);color:var(--mu2);opacity:.7;filter:blur(.4px)}
+.spark{display:block;width:100%;height:56px;color:var(--ac)}
+.hrow{display:flex;align-items:center;gap:10px;padding:9px 12px}
+.hrow .fx{color:var(--ok)}.hrow .nw{color:var(--er)}
+/* first run */
+.fr{margin:8px 8px 4px;padding:12px 12px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg2)}
+.fr b{display:block;font-size:13px;margin-bottom:6px}
+.fr ol{margin:0 0 8px;padding-left:18px;display:grid;gap:3px;font-size:12.5px;color:var(--tx2)}
+.fr kbd,.keys kbd{font:11px var(--mono);border:1px solid var(--ln2);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--tx2);background:var(--bg)}
+/* export menu */
+.menu{position:absolute;bottom:calc(100% + 6px);right:12px;min-width:240px;padding:4px;border-radius:10px;background:var(--bg);box-shadow:var(--sh);display:grid;z-index:6;animation:enter .12s var(--e1)}
+.menu[hidden]{display:none}
+.menu button{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:6px}
+.menu button:hover,.menu button:focus-visible{background:var(--hv)}
+.menu .kt small{white-space:normal}
+.ft{position:relative}
+/* shortcuts */
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:10px 14px;font-size:12.5px;color:var(--tx2)}
+.keys dt{text-align:right;white-space:nowrap}.keys dd{margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <div class="layer" id="layer"></div>
@@ -1232,6 +1290,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 <div class="hov" id="hov" hidden><span></span></div>
 <div class="tl" id="tl"></div>
 <section class="p" role="dialog" aria-label="QA Overlay">
+  <div class="rz" id="rz" title="Drag to resize" aria-hidden="true"></div>
   <header class="hd">
     <span class="logo" aria-hidden="true">${I.logo}</span>
     <div class="ttl"><b>QA Overlay</b><small id="url"></small></div>
@@ -1243,9 +1302,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   </header>
   <div class="body">
     <div class="sum">
-      <button class="stat" id="s-blocker" aria-pressed="false" title="Breaks something for real users or search — fix before launch"><b id="n-blocker">–</b><span><i class="dot b-blocker"></i>Blockers</span></button>
-      <button class="stat" id="s-fix" aria-pressed="false" title="Real problems, less urgent"><b id="n-fix">–</b><span><i class="dot b-fix"></i>Should fix</span></button>
-      <button class="stat" id="s-polish" aria-pressed="false" title="Tidiness: design system, Webflow hygiene, leftovers"><b id="n-polish">–</b><span><i class="dot b-polish"></i>Polish</span></button>
+      <button class="stat" id="s-blocker" aria-pressed="false" title="Breaks something for real users or search — fix before launch"><b id="n-blocker">–</b><span>${SEV.blocker}Blockers</span></button>
+      <button class="stat" id="s-fix" aria-pressed="false" title="Real problems, less urgent"><b id="n-fix">–</b><span>${SEV.fix}Should fix</span></button>
+      <button class="stat" id="s-polish" aria-pressed="false" title="Tidiness: design system, platform hygiene, leftovers"><b id="n-polish">–</b><span>${SEV.polish}Polish</span></button>
     </div>
     <div class="status"><span class="busy" id="busy" role="status"></span><button class="delta" id="delta" hidden></button><span id="scoretxt"></span></div>
     <nav class="tabs" role="tablist">
@@ -1290,11 +1349,15 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       <div class="grp"><div class="gh"><span>Vision</span><span class="n">colour blindness and low vision</span></div><div class="vis" id="vision"><button data-v="" aria-pressed="true">Normal</button><button data-v="protan" aria-pressed="false">Protanopia</button><button data-v="deutan" aria-pressed="false">Deuteranopia</button><button data-v="tritan" aria-pressed="false">Tritanopia</button><button data-v="gray" aria-pressed="false">Greyscale</button><button data-v="blur" aria-pressed="false">Blurred</button></div></div>
       <div class="grp"><div class="gh"><span>More</span></div><div class="gl">
         <button class="nav" id="openreader"><span class="kt"><span>Screen reader view</span><small>Landmarks, headings, links and fields as announced</small></span>${I.chev}</button>
-        <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small>Every page in the sitemap, one report</small></span>${I.chev}</button>
+        <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small id="site-sub">Every page in the sitemap, one report</small></span>${I.chev}</button>
+        <button class="nav" id="openhist"><span class="kt"><span>History${proPill}</span><small>What each publish fixed and broke on this page</small></span>${I.chev}</button>
+        <button class="nav" id="openbrand"><span class="kt"><span>Report branding${proPill}</span><small>Your logo and name on the client report</small></span>${I.chev}</button>
+        <button class="nav" id="openpro"><span class="kt"><span id="pro-row">QA Overlay Pro</span><small id="pro-sub">Whole site, branded report, history, AI tasks</small></span>${I.chev}</button>
+        <button class="nav" id="openkeys"><span class="kt"><span>Keyboard shortcuts</span><small>Press ? anywhere in the panel</small></span>${I.chev}</button>
       </div></div>
     </div>
     <div class="pane" id="p-page" role="tabpanel" hidden></div>
-    <footer class="ft"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state">Rescan</button><button class="btn" id="reload" title="Reload and scan fresh — after publishing, and for accurate LCP / layout shift. Shift-click skips the cache">Reload &amp; scan</button><span class="sp"></span><button class="btn" id="export" title="Download an HTML report (Save as PDF inside)">Export</button><button class="btn pri" id="copy" title="Copy the report as Markdown">Copy report</button></footer>
+    <footer class="ft"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state">Rescan</button><button class="btn" id="reload" title="Reload and scan fresh — after publishing, and for accurate LCP / layout shift. Shift-click skips the cache">Reload &amp; scan</button><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client, or tasks for an AI agent">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html"><span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button><button role="menuitem" id="x-ai"><span class="kt"><span>Tasks for an AI agent${proPill}</span><small>One task per problem, with selectors and HTML, for Claude Code or Cursor</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown">Copy report</button></footer>
   </div>
 </section>
 <div class="toast" id="toast" role="status"></div>`;
@@ -1363,10 +1426,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       $('s-' + b).setAttribute('aria-pressed', String(tab === 'issues' && !sub && bucketF === b));
       $('s-' + b).setAttribute('aria-label', `${n(b)} ${label} — show them`);
     });
-    $('mini').innerHTML = BUCKETS.map(([b]) => `<span><i class="b-${b}"></i>${n(b)}</span>`).join('');
+    $('mini').innerHTML = BUCKETS.map(([b]) => `<span>${SEV[b]}${n(b)}</span>`).join('');
     $('ti').textContent = ks.length || '';
     $('scoretxt').textContent = busy && !real.length ? '' : `Score ${score()}`;
-    $('url').textContent = location.host + location.pathname;
+    $('url').textContent = location.host + location.pathname + (PNAME ? ' · ' + PNAME : '');
+    proRows();
     $('chips').innerHTML = [[tools.zoom, '400%'], [tools.big, 'Large text'], [tools.spacing, 'Spacing'], [vision, 'Vision'], [media.motion, 'Reduced motion'], [media.dark, 'Dark'], [media.forced, 'Forced colors'], [media.print, 'Print'], [bp.active, bp.active + 'px'], [stress.active, 'Stress ' + stress.active]].filter(x => x[0]).map(x => `<span class="chip">${esc(x[1])}</span>`).join('');
   }
 
@@ -1381,7 +1445,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   // ---- rows ----
   function kindRow(k) {
     const b = document.createElement('button'); b.className = 'nav';
-    b.innerHTML = `<i class="dot b-${k.b}"></i><span class="kt"><span></span><small></small></span><span class="n"></span>${I.chev}`;
+    b.innerHTML = `${SEV[k.b]}<span class="kt"><span></span><small></small></span><span class="n"></span>${I.chev}`;
     b.querySelector('.kt span').textContent = k.t;
     const one = k.occ.length === 1 && k.occ[0].msg.replace(/\.$/, '').toLowerCase() !== k.t.toLowerCase();
     b.querySelector('small').textContent = catLabel(k.cat) + (one ? ' · ' + k.occ[0].msg.replace(/\.$/, '') : '');
@@ -1395,11 +1459,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   // ---- Overview: fix first + checks ----
   function renderOverview() {
     const pane = $('p-overview'), ks = kindsOf(issues), busy = !!$('busy').textContent, top = ks.filter(k => k.b !== 'polish').slice(0, 6);
-    let h = '';
+    let h = firstRunCard();
     if (!ks.length) h += busy ? '<div class="sk"><i></i><i></i><i></i></div>' : '<div class="clean"><b>No problems found</b>Run the checks below, then do a quick keyboard and screen-reader pass.</div>';
     else if (!top.length) h += `<div class="clean"><b>No blockers</b>${ks.length} polish item${ks.length > 1 ? 's' : ''} left — design consistency and Webflow hygiene.</div>`;
     if (top.length) h += `<div class="grp"><div class="gh"><span>Fix first</span>${ks.length > top.length ? `<button class="link" data-go="issues">All ${ks.length} →</button>` : ''}</div><div class="gl" id="ov-top"></div></div>`;
     else if (ks.length) h += `<div class="grp polish"><div class="gh"><span>Polish</span><button class="link" data-go="issues">All →</button></div><div class="gl" id="ov-top"></div></div>`;
+    if (ks.length && !busy) h += upsellLine('brand', 'Hand it over with your logo on the client report');
     h += `<div class="grp"><div class="gh"><span>Checks</span><button class="link" data-runall>Run all</button></div><div class="gl" id="ov-checks"></div></div>`;
     pane.innerHTML = h;
     (top.length ? top : ks.slice(0, 4)).forEach(k => $('ov-top') && $('ov-top').append(kindRow(k)));
@@ -1421,7 +1486,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     BUCKETS.forEach(([b, label]) => {
       const list = ks.filter(k => k.b === b); if (!list.length) return;
       const g = document.createElement('div'); g.className = 'grp ' + b;
-      g.innerHTML = `<div class="gh"><i class="dot b-${b}"></i><span>${label}</span><span class="n">${list.length} type${list.length > 1 ? 's' : ''} · ${list.reduce((n, k) => n + k.occ.length, 0)} places</span></div><div class="gl"></div>`;
+      g.innerHTML = `<div class="gh">${SEV[b]}<span>${label}</span><span class="n">${list.length} type${list.length > 1 ? 's' : ''} · ${list.reduce((n, k) => n + k.occ.length, 0)} places</span></div><div class="gl"></div>`;
       list.forEach(k => g.lastChild.append(kindRow(k)));
       box.append(g);
     });
@@ -1444,7 +1509,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const pane = $('p-detail'), occ = issues.filter(i => i.kind === kind), g = guideFor(kind);
     if (!occ.length) { pane.innerHTML = `<div class="vh">${backBtn()}</div><div class="gone"><b>Not found any more</b>Fixed, or ignored on this site.</div>`; return; }
     const b = occ.reduce((m, i) => (ORDER[bucket(i)] < ORDER[m] ? bucket(i) : m), 'polish'), label = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[b];
-    pane.innerHTML = `<div class="vh">${backBtn()}<div class="vt"><b></b><small><span class="sev ${b}"><i class="dot b-${b}"></i>${label}</span>· ${esc(catLabel(occ[0].cat))}${occ[0].axe ? ` · axe ${esc(kind)}` : ''}</small></div></div>
+    pane.innerHTML = `<div class="vh">${backBtn()}<div class="vt"><b></b><small><span class="sev ${b}">${SEV[b]}${label}</span>· ${esc(catLabel(occ[0].cat))}${occ[0].axe ? ` · axe ${esc(kind)}` : ''}</small></div></div>
       <div class="acts"><label class="tgl">On page<button class="sw" id="d-show" aria-pressed="${kindMarks}" aria-label="Outline these on the page"></button></label><button class="btn sm" id="d-copy">${I.copy}Copy</button><button class="btn sm" id="d-ign" title="Not a problem on this site">${I.ban}Ignore</button></div>
       ${g ? `<div class="grp"><div class="gh"><span>How to fix</span>${g.wcag ? `<a class="ref link" href="${esc(g.wcag[1])}" target="_blank" rel="noopener">WCAG ${esc(g.wcag[0].split(' ')[0])} ↗</a>` : ''}</div><div class="gl gd"><p><b>Why it matters</b>${esc(g.why)}</p><p><b>Fix</b>${esc(g.fix)}</p>${g.pl ? `<div class="wf"><b>In ${esc(g.plName)}</b>${esc(g.pl)}</div>` : ''}</div></div>` : ''}
       <div class="grp"><div class="gh"><span>${occ.length === 1 ? 'Where' : occ.length + ' places'}</span><span class="n">${occ.some(i => i.el) ? 'hover to see it on the page' : ''}</span></div><div class="gl" id="d-occ"></div></div>`;
@@ -1560,6 +1625,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
   // ---- navigation ----
   const PANES = ['overview', 'issues', 'tools', 'page', 'detail', 'reader'];
+  const SUBVIEWS = {}; // extra full-height views (Pro, branding, history, shortcuts), filled in by their modules
   function paint(fresh) {
     const cur = sub ? (sub.type === 'reader' ? 'reader' : 'detail') : tab, pane = $('p-' + cur), y = fresh ? 0 : pane.scrollTop;
     PANES.forEach(x => ($('p-' + x).hidden = x !== cur));
@@ -1568,7 +1634,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     if (cur === 'overview') renderOverview();
     else if (cur === 'issues') renderIssues();
     else if (cur === 'page') renderPage();
-    else if (cur === 'detail') (sub.type === 'kind' ? renderKind(sub.kind) : renderEl(sub.el));
+    else if (cur === 'detail') (SUBVIEWS[sub.type] ? SUBVIEWS[sub.type]($('p-detail')) : sub.type === 'kind' ? renderKind(sub.kind) : renderEl(sub.el));
     else if (cur === 'reader' && fresh) renderReader();
     pane.scrollTop = y;
     renderHeader(); renderMarkers();
@@ -2230,7 +2296,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       const cur = summary(issues), store = await chrome.storage.local.get([RUN_KEY, RUN_KEY + ':prev']);
       let last = store[RUN_KEY], base = store[RUN_KEY + ':prev'];
       // the baseline moves only when the results actually change, so repeated rescans keep comparing with the real "before"
-      if (!sameRun(last, cur)) { base = last || null; await chrome.storage.local.set({ [RUN_KEY]: cur, [RUN_KEY + ':prev']: base }); }
+      if (!sameRun(last, cur)) { base = last || null; await chrome.storage.local.set({ [RUN_KEY]: cur, [RUN_KEY + ':prev']: base }); saveHistory(cur); }
       if (!base) { $('delta').hidden = true; lastDiff = null; return; }
       lastDiff = diffRuns(base, cur);
       $('delta').hidden = false;
@@ -2242,7 +2308,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   function reportHtml(shot) {
     const real = issues.filter(i => i.sev !== 'info'), sc = score(), e = real.filter(i => i.sev === 'error').length;
     const verdict = sc >= 90 ? 'Looks great' : sc >= 75 ? 'Good, a few fixes' : sc >= 50 ? 'Needs work' : 'Serious problems';
-    const col = sc >= 90 ? '#2b8a5e' : sc >= 60 ? '#b86e00' : '#d93d42';
+    const col = sc >= 90 ? '#16733a' : sc >= 60 ? '#9a5800' : '#c4271f';
+    const B = brandOn(), acc = B && /^#[0-9a-f]{6}$/i.test(brand.color) ? brand.color : '#1b1b1f';
     let body = '';
     CATS.forEach(([cat, label]) => {
       const list = real.filter(i => i.cat === cat); if (!list.length) return;
@@ -2259,7 +2326,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const changes = lastDiff ? `<section><h2>Since ${esc(new Date(lastDiff.prev.at).toLocaleString())}</h2><p>${lastDiff.prev.errors + lastDiff.prev.warns} → <b>${lastDiff.cur.errors + lastDiff.cur.warns}</b> issues · score ${lastDiff.prev.score} → <b>${lastDiff.cur.score}</b></p><ul>${lastDiff.fixed.map(f => `<li class="fx">Fixed: ${esc(f.t)} (${f.a} → ${f.b})</li>`).join('')}${lastDiff.added.map(f => `<li class="nw">New: ${esc(f.t)} (${f.a} → ${f.b})</li>`).join('')}</ul></section>` : '';
     const bps = bp.results.length ? `<section><h2>Breakpoints</h2><table>${bp.results.map(r => `<tr><td><b>${r.w}px</b> ${esc(r.label)}</td><td>${r.errors} errors · ${r.warns} warnings</td><td>${esc(r.top || 'clean')}</td></tr>`).join('')}</table></section>` : '';
     const kbs = kbd.ran ? `<section><h2>Keyboard</h2><p>${kbd.order.length} Tab stops · ${kbd.issues.filter(i => i.kind === 'focus-indicator').length} without visible focus · ${kbd.issues.filter(i => i.kind === 'focus-hidden').length} invisible. Focus traps in menus and modals need a manual check.</p></section>` : '';
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA report · ${esc(location.hostname)}</title><style>
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${B && brand.name ? esc(brand.name) + ' · ' : ''}QA report · ${esc(location.hostname)}</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f8f8f9;color:#1b1b1f;font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .w{max-width:940px;margin:0 auto;padding:40px 24px 64px}
 .k{font-size:13px;font-weight:500;color:#6f6f7a}
@@ -2268,7 +2335,9 @@ h1{font-size:30px;letter-spacing:-.03em;line-height:1.15;margin:10px 0 4px}
 .hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:24px 0;padding:20px 24px;background:#fff;color:#1b1b1f;border-radius:12px;box-shadow:0 0 0 1px rgb(0 0 0 / .07)}
 .hero b.s{font-size:48px;line-height:1;font-weight:600;letter-spacing:-.03em;color:${col}}
 .hero p{margin:0}.hero .v{font-size:17px;font-weight:600}.hero .m{color:#6f6f7a;font-size:13px}
-button{font:500 13px/1 inherit;padding:9px 14px;border-radius:7px;border:0;background:#1b1b1f;color:#fff;cursor:pointer;margin-left:auto}
+.br{display:flex;align-items:center;gap:12px;margin-bottom:28px}.br img{max-height:40px;max-width:180px}.br b{font-size:15px}
+h2{color:${acc}}
+button{font:500 13px/1 inherit;padding:9px 14px;border-radius:7px;border:0;background:${acc};color:#fff;cursor:pointer;margin-left:auto}
 figure{margin:0 0 28px}figure img{width:100%;border-radius:14px;border:1px solid #deddd6}figcaption{color:#77766f;font-size:13px;margin-top:6px}
 section{margin:0 0 28px}h2{font-size:17px;font-weight:600;letter-spacing:-.01em;padding-bottom:8px;border-bottom:1px solid #e6e6ea}h2 span{font-size:14px;font-weight:400;color:#9b9ba5}
 article{background:#fff;box-shadow:0 0 0 1px rgb(0 0 0 / .07);border-radius:10px;padding:14px 16px;margin:10px 0;break-inside:avoid}article h3::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5484d;margin-right:8px;vertical-align:2px}
@@ -2280,11 +2349,11 @@ i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;b
 .fx{color:#3f7d00}.nw{color:#c0331f}a{color:#141413}footer{color:#77766f;font-size:13px;margin-top:40px}
 @media print{body{background:#fff}.w{padding:0}button{display:none}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><div class="w">
-<p class="k">Accessibility &amp; quality report</p><h1>${esc(document.title || location.hostname)}</h1><p class="url">${esc(location.href)}</p>
+${B ? `<div class="br">${brand.logo ? `<img src="${esc(brand.logo)}" alt="${esc(brand.name || 'Logo')}">` : ''}${brand.name ? `<b>${esc(brand.name)}</b>` : ''}</div>` : ''}<p class="k">Launch readiness report: accessibility, privacy, SEO and performance</p><h1>${esc(document.title || location.hostname)}</h1><p class="url">${esc(location.href)}</p>
 <div class="hero"><b class="s">${sc}</b><div><p class="v">${verdict}</p><p class="m">${e} errors · ${real.length - e} warnings · ${esc(new Date().toLocaleString())}${AXE ? ' · WCAG 2.2 A/AA (axe-core)' : ''}</p></div><button onclick="print()">Save as PDF</button></div>
 ${shot ? `<figure><img src="${shot}" alt="Screenshot of the page with issues outlined"><figcaption>The page during the audit, issues outlined.</figcaption></figure>` : ''}
 ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bps}<section><h2>Page audit</h2><table>${audit}</table></section>
-<footer>Automated checks catch part of WCAG problems. A manual pass with keyboard and screen reader is still needed. Generated by QA Overlay.</footer></div></body></html>`;
+<footer>Automated checks catch part of WCAG problems. A manual pass with keyboard and screen reader is still needed. ${B ? `Prepared by ${esc(brand.name || '')}${brand.contact ? ' · ' + esc(brand.contact) : ''}.` : 'Generated by QA Overlay.'}</footer></div></body></html>`;
   }
   async function exportReport() {
     let shot = '';
@@ -2318,8 +2387,11 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     let urls = [], from = 'sitemap.xml';
     try { urls = await sitemapUrls(); } catch (e) { urls = []; }
     if (!urls.length) { from = 'links on this page'; urls = [...document.querySelectorAll('a[href]')].map(a => a.href.split('#')[0]).filter(h => h.startsWith(location.origin)); }
-    urls = [...new Set([location.href.split('#')[0], ...urls])].slice(0, 150);
-    try { await ask({ type: 'siteAudit', origin: location.origin, urls, from }); toast(`${urls.length} pages from ${from} — the site report opened in a new tab`); }
+    urls = [...new Set([location.href.split('#')[0], ...urls])];
+    const total = urls.length;
+    await proLoad; urls = urls.slice(0, pro.on ? 1000 : FREE_PAGES); // Free: the first 10 pages; Pro: the whole site
+    const cut = total > urls.length ? ` (${total} found — Pro audits all of them)` : '';
+    try { await ask({ type: 'siteAudit', origin: location.origin, urls, from, total }); toast(`${urls.length} pages from ${from}${cut} — the site report opened in a new tab`); }
     catch (e) { toast('Site audit failed: ' + e.message); }
     $('siterun').disabled = false;
   }
@@ -2685,6 +2757,200 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   };
   const ro = new ResizeObserver(reflow);
 
+  // ---------- Pro: licence, what's included, upsell lines ----------
+  // Free stays complete for one page. Pro adds what you need to hand a site over: the whole site, a branded report,
+  // history and tasks for an AI agent. The licence is checked by background.js against LICENCE_API (server/), once a week.
+  const PRO_FEATURES = [
+    ['site', 'Whole site, every page', 'Free audits the first 10 pages of the sitemap'],
+    ['brand', 'Your logo on the client report', 'Your name, logo and colour instead of QA Overlay'],
+    ['history', 'History of every run', 'See what each publish fixed and broke, per page'],
+    ['ai', 'Tasks for your AI agent', 'Selectors, HTML and the fix for Claude Code or Cursor, one task per problem'],
+  ];
+  const FREE_PAGES = 10;
+  let pro = { on: false, key: '', email: '', plan: '', checked: 0 };
+  const proLoad = EXT && chrome.storage ? chrome.storage.local.get('qa-licence').then(r => { Object.assign(pro, r['qa-licence'] || {}); }, () => {}) : Promise.resolve();
+  let upsellOff = {}; // per feature, remembered for 14 days
+  if (EXT && chrome.storage) chrome.storage.local.get('qa-upsell-off').then(r => { upsellOff = r['qa-upsell-off'] || {}; }, () => {});
+  const upsellShown = f => !pro.on && !(upsellOff[f] > Date.now());
+  function dismissUpsell(f) { upsellOff[f] = Date.now() + 14 * 864e5; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-upsell-off': upsellOff }).catch(() => {}); }
+  // one quiet line at the moment it would help; never during the first run or a scan
+  function upsellLine(f, text) {
+    if (!upsellShown(f) || !!$('busy').textContent || firstRun) return '';
+    return `<div class="up" data-up="${f}"><span>${text}</span><button class="link" data-pro>See Pro</button><button class="ic sm" data-upx="${f}" aria-label="Not now" title="Not now">${I.x}</button></div>`;
+  }
+  async function activate(key) {
+    const r = await ask({ type: 'licence', key: key.trim() });
+    if (!r || !r.valid) throw new Error((r && r.error) || 'This key isn\'t valid');
+    pro = { on: true, key: key.trim(), email: r.email || '', plan: r.plan || 'Pro', checked: Date.now() };
+    await chrome.storage.local.set({ 'qa-licence': pro });
+  }
+  async function deactivate() { pro = { on: false, key: '', email: '', plan: '', checked: 0 }; await chrome.storage.local.remove('qa-licence'); }
+  SUBVIEWS.pro = pane => {
+    pane.innerHTML = `<div class="vh"><button class="ic" data-back title="Back (Esc)" aria-label="Back">${I.back}</button><div class="vt"><b>QA Overlay Pro</b><small>${pro.on ? `Active${pro.email ? ' · ' + esc(pro.email) : ''}` : 'Everything you need to hand a site over'}</small></div></div>
+      <div class="grp"><div class="gl">${PRO_FEATURES.map(([, t, d]) => `<div class="row1">${I.check}<span class="kt"><span>${esc(t)}</span><small>${esc(d)}</small></span></div>`).join('')}</div></div>
+      ${pro.on ? `<div class="acts"><button class="btn" id="pro-off">Remove licence from this browser</button></div>`
+      : `<div class="pp"><b>$7 a month or $49 a year</b><small>Free keeps every check, every issue and the Markdown report.</small>
+        <a class="btn pri" href="https://vladlypystii.com/qa-overlay#pro" target="_blank" rel="noopener">Get Pro</a></div>
+        <form class="lic" id="lic"><label for="lic-k">Already have a key?</label><div class="row-b"><input id="lic-k" autocomplete="off" spellcheck="false" placeholder="QAO-XXXX-XXXX-XXXX"><button class="btn" type="submit">Activate</button></div><p class="res" id="lic-r" role="status"></p></form>`}`;
+    const f = $('lic');
+    if (f) f.onsubmit = async e => { e.preventDefault(); const k = $('lic-k').value; if (!k.trim()) return; $('lic-r').textContent = 'Checking…'; try { await activate(k); toast('Pro is on — thank you!'); paint(true); } catch (err) { $('lic-r').textContent = err.message; } };
+    if ($('pro-off')) $('pro-off').onclick = async () => { await deactivate(); toast('Licence removed'); paint(true); };
+  };
+  root.addEventListener('click', e => {
+    if (e.target.closest('[data-pro]')) { openSub({ type: 'pro' }); return; }
+    const x = e.target.closest('[data-upx]'); if (x) { dismissUpsell(x.dataset.upx); x.closest('.up').remove(); }
+  });
+  // ---------- tasks for an AI coding agent (Pro): one task per problem type, with selectors, HTML and the fix ----------
+  const snippet = el => { // the element's opening tag and a little text: enough for the agent to grep the source
+    if (!el || !el.isConnected) return '';
+    const c = el.cloneNode(false), t = short(text(el), 80);
+    let h = c.outerHTML.replace(/\s+/g, ' ');
+    const close = h.lastIndexOf('</'); if (close > 0) h = h.slice(0, close) + (t ? t : '') + h.slice(close);
+    return short(h, 300);
+  };
+  function aiTasks(list = issues) {
+    const real = list.filter(i => i.sev !== 'info'), ks = kindsOf(real);
+    const out = [
+      `# Fix website issues found by QA Overlay`,
+      ``,
+      `Page: ${location.href}`,
+      `Platform: ${PNAME || 'not detected (hand-coded or custom)'}`,
+      `Scanned: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${ks.length} problem types`,
+      ``,
+      `Instructions for the agent:`,
+      `- Work through the tasks in order: Blockers first. Each task lists every place it occurs with a CSS selector and the element's HTML as it rendered.`,
+      `- Find the source of each element (component, template, CMS field or stylesheet), fix the cause once, and keep the visual design unless the task says the design itself is the problem.`,
+      `- Don't change unrelated code. If a fix needs content or a decision from a person (alt text, copy, a colour), leave a TODO and list it at the end.`,
+      `- When done, list what you changed per task, and what still needs a person.`,
+      ``,
+    ];
+    ks.forEach((k, n) => {
+      const g = guideFor(k.kind), label = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[k.b];
+      out.push(`## Task ${n + 1} · ${label} · ${k.t} (${k.occ.length} ${k.occ.length === 1 ? 'place' : 'places'})`);
+      if (g) {
+        out.push(`Why: ${g.why}`, `Fix: ${g.fix}`);
+        if (g.pl) out.push(`${g.plName}: ${g.pl}`);
+        if (g.wcag) out.push(`WCAG: ${g.wcag[0]} (${g.wcag[1]})`);
+      }
+      out.push('Places:');
+      k.occ.slice(0, 15).forEach(i => {
+        out.push(`- ${i.msg}${i.el && i.el.isConnected ? ` — \`${selector(i.el)}\`` : ''}`);
+        const s = snippet(i.el); if (s) out.push('  ```html', '  ' + s, '  ```');
+      });
+      if (k.occ.length > 15) out.push(`- …and ${k.occ.length - 15} more with the same cause`);
+      out.push('');
+    });
+    if (!ks.length) out.push('No problems found by the automated checks.');
+    return out.join('\n');
+  }
+  async function copyAi() {
+    if (!pro.on) { openSub({ type: 'pro' }); return; }
+    await clip(aiTasks(), `${kindsOf(issues.filter(i => i.sev !== 'info')).length} tasks copied — paste them into Claude Code or Cursor`);
+  }
+  // ---------- report branding (Pro): your name, logo, colour and contact on the client report ----------
+  let brand = { name: '', logo: '', color: '#4f46e5', contact: '' };
+  if (EXT && chrome.storage) chrome.storage.local.get('qa-brand').then(r => { Object.assign(brand, r['qa-brand'] || {}); }, () => {});
+  const brandOn = () => pro.on && !!(brand.name || brand.logo);
+  SUBVIEWS.brand = pane => {
+    const lock = !pro.on;
+    pane.innerHTML = `<div class="vh"><button class="ic" data-back title="Back (Esc)" aria-label="Back">${I.back}</button><div class="vt"><b>Report branding ${proPill}</b><small>Your name and logo on the exported report, instead of QA Overlay</small></div></div>
+      <form class="frm${lock ? ' locked' : ''}" id="brandf">
+        <label>Studio or your name<input id="b-name" maxlength="60" value="${esc(brand.name)}" placeholder="Northwind Studio"></label>
+        <label>Contact line<input id="b-contact" maxlength="80" value="${esc(brand.contact)}" placeholder="hello@northwind.studio · northwind.studio"></label>
+        <label>Accent colour<span class="row-b"><input id="b-color" type="color" value="${esc(brand.color)}"><span class="note">used for the score and headings</span></span></label>
+        <label>Logo <small>PNG or SVG, up to 200 KB</small><input id="b-logo" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp"></label>
+        <div class="logo-prev" id="b-prev">${brand.logo ? `<img src="${esc(brand.logo)}" alt="Current logo"><button class="link" type="button" id="b-rm">Remove</button>` : ''}</div>
+        <div class="acts"><button class="btn pri" type="submit">${lock ? 'Unlock with Pro' : 'Save'}</button></div>
+      </form>`;
+    $('b-logo').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 200 * 1024) { toast('That logo is over 200 KB'); e.target.value = ''; return; }
+      const r = new FileReader(); r.onload = () => { brand.logo = r.result; $('b-prev').innerHTML = `<img src="${esc(brand.logo)}" alt="New logo">`; }; r.readAsDataURL(f);
+    };
+    if ($('b-rm')) $('b-rm').onclick = () => { brand.logo = ''; $('b-prev').innerHTML = ''; };
+    $('brandf').onsubmit = async e => {
+      e.preventDefault();
+      if (lock) { openSub({ type: 'pro' }); return; }
+      Object.assign(brand, { name: $('b-name').value.trim(), contact: $('b-contact').value.trim(), color: $('b-color').value });
+      try { await chrome.storage.local.set({ 'qa-brand': brand }); toast('Saved — your next export uses it'); back(); } catch (err) { toast('Couldn\'t save: ' + err.message); }
+    };
+  };
+  // ---------- history of runs (Pro): every clean run on this page, what each one fixed and broke ----------
+  const HIST_KEY = 'qa-hist:' + location.origin + location.pathname, HIST_MAX = 60;
+  async function saveHistory(cur) { // called from compareAndSave with the run it stored; free users keep it too, Pro shows it
+    try {
+      const h = (await chrome.storage.local.get(HIST_KEY))[HIST_KEY] || [];
+      const lean = { at: cur.at, score: cur.score, errors: cur.errors, warns: cur.warns, kinds: Object.fromEntries(Object.entries(cur.kinds).map(([k, v]) => [k, { n: v.n, t: v.t, sev: v.sev }])) };
+      h.push(lean); await chrome.storage.local.set({ [HIST_KEY]: h.slice(-HIST_MAX) });
+    } catch (e) { /* storage full or unavailable: history is a nice-to-have */ }
+  }
+  function spark(h) { // issues per run, oldest → newest
+    const v = h.map(r => r.errors + r.warns), max = Math.max(1, ...v), w = 340, ht = 56, step = v.length > 1 ? w / (v.length - 1) : 0;
+    const pts = v.map((y, i) => `${(i * step).toFixed(1)},${(ht - 4 - (y / max) * (ht - 12)).toFixed(1)}`).join(' ');
+    return `<svg class="spark" viewBox="0 0 ${w} ${ht}" role="img" aria-label="Issues per run, from ${v[0]} to ${v[v.length - 1]}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  SUBVIEWS.history = async pane => {
+    pane.innerHTML = `<div class="vh"><button class="ic" data-back title="Back (Esc)" aria-label="Back">${I.back}</button><div class="vt"><b>History ${proPill}</b><small>Every run of ${esc(location.pathname)}, newest first</small></div></div><div id="h-body"><div class="sk"><i></i><i></i><i></i></div></div>`;
+    const h = EXT && chrome.storage ? ((await chrome.storage.local.get(HIST_KEY))[HIST_KEY] || []) : [];
+    const body = $('h-body'); if (!body) return;
+    if (!pro.on) {
+      body.innerHTML = `<div class="locked-prev" aria-hidden="true">${spark(h.length > 2 ? h : [{ errors: 9, warns: 14 }, { errors: 6, warns: 12 }, { errors: 7, warns: 9 }, { errors: 2, warns: 8 }, { errors: 0, warns: 5 }])}</div>
+        <div class="pp"><b>See what each publish fixed and broke</b><small>${h.length ? `${h.length} run${h.length > 1 ? 's' : ''} of this page ${h.length > 1 ? 'are' : 'is'} already saved in this browser.` : 'Runs are saved in this browser as you scan.'}</small><button class="btn pri" data-pro>See Pro</button></div>`;
+      return;
+    }
+    if (!h.length) { body.innerHTML = '<div class="empty"><b>No runs yet</b>Each clean scan of this page is saved here.</div>'; return; }
+    const rows = h.slice().reverse().map((r, i, a) => {
+      const prev = a[i + 1], d = prev ? diffRuns(prev, r) : null;
+      const ch = d ? [d.fixed.length && `<span class="fx">${d.fixed.length} fixed</span>`, d.added.length && `<span class="nw">${d.added.length} new</span>`].filter(Boolean).join(' · ') : 'first run';
+      return `<div class="hrow"><span class="kt"><span>${esc(new Date(r.at).toLocaleString())}</span><small>${ch || 'no change'}</small></span><span class="n">${r.errors + r.warns} issues · ${r.score}</span></div>`;
+    }).join('');
+    body.innerHTML = `<div class="grp"><div class="gh"><span>Issues per run</span><span class="n">${h.length} runs</span></div><div class="shw">${spark(h)}</div></div><div class="grp"><div class="gl">${rows}</div></div>`;
+  };
+  // ---------- first run, shortcuts sheet, resize, export menu ----------
+  let firstRun = false;
+  if (EXT && chrome.storage) chrome.storage.local.get('qa-seen').then(r => { firstRun = !r['qa-seen']; if (firstRun && tab === 'overview' && !sub) renderPanel(); }, () => {});
+  function firstRunCard() {
+    if (!firstRun) return '';
+    return `<div class="fr" id="fr"><b>Three steps to a launch-ready page</b><ol>
+      <li>Fix the ${SEV.blocker} Blockers first — open one to see why, how, and every place.</li>
+      <li>Run the Checks: real keyboard, menus, forms, consent.</li>
+      <li>Export the client report, or hand the tasks to your AI agent.</li></ol>
+      <div class="row-b"><span class="note">Press <kbd>?</kbd> for shortcuts</span><button class="btn sm" id="fr-ok">Got it</button></div></div>`;
+  }
+  root.addEventListener('click', e => {
+    if (e.target.closest('#fr-ok')) { firstRun = false; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-seen': Date.now() }).catch(() => {}); renderPanel(); }
+  });
+  SUBVIEWS.keys = pane => {
+    const K = [['Alt+Shift+A', 'Open or close the panel'], ['1 2 3 4', 'Overview, Issues, Checks, Page'], ['J K  or  ↓ ↑', 'Move through rows'], ['Enter', 'Open'], ['Esc  or  ←', 'Back, then close'],
+      ['/', 'Filter issues'], ['I', 'Inspect: point at the page'], ['H', 'Outline every issue on the page'], ['?', 'This sheet']];
+    pane.innerHTML = `<div class="vh"><button class="ic" data-back title="Back (Esc)" aria-label="Back">${I.back}</button><div class="vt"><b>Keyboard shortcuts</b><small>When the panel has focus</small></div></div>
+      <div class="grp"><dl class="keys">${K.map(([k, d]) => `<dt>${k.split('  or  ').map(x => x.split(/(?<=\S) (?=\S)/).map(y => `<kbd>${esc(y)}</kbd>`).join(' ')).join(' or ')}</dt><dd>${esc(d)}</dd>`).join('')}</dl></div>`;
+  };
+  // resize from the inner edge: 340–600 px, remembered
+  const setW = w => { const v = Math.round(Math.max(340, Math.min(600, w))); root.querySelector('.p').style.setProperty('--pw', v + 'px'); return v; };
+  if (EXT && chrome.storage) chrome.storage.local.get('qa-ui-w').then(r => { if (r['qa-ui-w']) setW(r['qa-ui-w']); }, () => {});
+  $('rz').addEventListener('pointerdown', e => {
+    e.preventDefault(); const p = root.querySelector('.p'), z = parseFloat(getComputedStyle(host).getPropertyValue('--z')) || 1, left = p.classList.contains('left');
+    const r = p.getBoundingClientRect(); let w = r.width / z; $('rz').classList.add('on'); $('rz').setPointerCapture(e.pointerId);
+    const mv = ev => { w = setW((left ? ev.clientX - r.left : r.right - ev.clientX) / z); };
+    const up = () => { $('rz').classList.remove('on'); $('rz').removeEventListener('pointermove', mv); $('rz').removeEventListener('pointerup', up); if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-ui-w': Math.round(w) }).catch(() => {}); };
+    $('rz').addEventListener('pointermove', mv); $('rz').addEventListener('pointerup', up);
+  });
+  // export menu
+  const menuOpen = on => { $('xmenu').hidden = !on; $('export').setAttribute('aria-expanded', String(on)); if (on) $('x-html').focus(); };
+  root.addEventListener('click', e => { if (!$('xmenu').hidden && !e.target.closest('#xmenu, #export')) menuOpen(false); });
+  $('xmenu').addEventListener('keydown', e => {
+    const items = [...$('xmenu').querySelectorAll('button')], i = items.indexOf(root.activeElement);
+    if (e.key === 'Escape') { e.stopPropagation(); menuOpen(false); $('export').focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+  });
+  function proRows() { // Pro state in the Checks tab
+    if ($('pro-row')) $('pro-row').innerHTML = pro.on ? `QA Overlay Pro <span class="pro">On</span>` : 'QA Overlay Pro';
+    if ($('pro-sub')) $('pro-sub').textContent = pro.on ? (pro.email || 'Licence active') + ' · manage' : 'Whole site, branded report, history, AI tasks · $49/year';
+    if ($('site-sub')) $('site-sub').textContent = pro.on ? 'Every page in the sitemap, one report' : `Every page in the sitemap, one report · Free: first ${FREE_PAGES} pages`;
+  }
+  proLoad.then(proRows);
+  // ---------- teardown, events, start ----------
   function destroy() {
     setInspect(false); voStop();
     if (tools.zoom) ask({ type: 'zoom', on: false }).catch(() => {});
@@ -2710,6 +2976,9 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); if (tab !== 'issues' || sub) setTab('issues'); $('q').focus(); return; }
     if (e.key === 'i' || e.key === 'I') { setInspect(!inspecting); return; }
+    if (e.key === '?') { e.preventDefault(); openSub({ type: 'keys' }); return; }
+    if (e.key === 'h' || e.key === 'H') { $('showall').click(); return; }
+    if (/^[1-4]$/.test(e.key)) { e.preventDefault(); setTab(['overview', 'issues', 'tools', 'page'][+e.key - 1]); return; }
     if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && sub) { e.preventDefault(); back(); return; }
     const dir = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
     if (!dir) return;
@@ -2747,7 +3016,13 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   if (!EXT) ['zoom', 'big', 'm-motion', 'm-dark', 'm-forced', 'm-print'].forEach(id => $(id).classList.add('ext-only'));
   $('openreader').onclick = () => { if (axState !== 'loading') { ax = null; axState = ''; } openSub({ type: 'reader' }); }; // fresh tree every time
   $('siterun').onclick = () => (EXT ? siteAudit() : toast('Needs the extension'));
-  $('export').onclick = exportReport;
+  $('export').onclick = () => menuOpen($('xmenu').hidden);
+  $('x-html').onclick = () => { menuOpen(false); exportReport(); };
+  $('x-ai').onclick = () => { menuOpen(false); copyAi(); };
+  $('openhist').onclick = () => openSub({ type: 'history' });
+  $('openbrand').onclick = () => openSub({ type: 'brand' });
+  $('openpro').onclick = () => openSub({ type: 'pro' });
+  $('openkeys').onclick = () => openSub({ type: 'keys' });
   $('delta').onclick = () => { showChanges = !showChanges; setTab('issues'); };
   $('rescan').onclick = () => { if (blocked()) return; run(); toast('Rescanned — current state of the page'); };
   $('reload').onclick = e => blocked() || (scrollTo(0, 0), ask({ type: 'reloadScan', hard: e.shiftKey })).catch(err => toast('Reload failed: ' + err.message)); // top first: Chrome restores the scroll position, and LCP is measured in that screen. Shift-click = bypass cache

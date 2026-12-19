@@ -32,24 +32,37 @@
     copy: ico('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>', 13),
     ban: ico('<circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/>', 13),
     search: ico('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>', 13),
+    check: ico('<path d="M3.5 8.5l3 3 6-7"/>', 14),
+    kbd: ico('<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7.5 7h1M11 7h1M5 10h6"/>'),
+    hist: ico('<path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6"/><path d="M8 5v3.2l2 1.3"/>'),
+    brand: ico('<rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="6" cy="6.5" r="1.3"/><path d="M14 11l-3.5-3.5L4 13.5"/>'),
+    spark: ico('<path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l1.8 1.8M10.2 10.2 12 12M12 4l-1.8 1.8M5.8 10.2 4 12"/>'),
+    down: ico('<path d="M4 6l4 4 4-4"/>', 12),
+  };
+  const proPill = '<span class="pro">Pro</span>';
+  // severity: a shape and a colour, so colour is never the only signal (WCAG 1.4.1)
+  const SEV = {
+    blocker: '<svg class="sv sv-blocker" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 15 14H1z" fill="currentColor"/><path d="M8 6v3.6" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".95" fill="var(--bg)"/></svg>',
+    fix: '<svg class="sv sv-fix" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8z" fill="currentColor"/></svg>',
+    polish: '<svg class="sv sv-polish" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
   };
   root.innerHTML = `<style>
 :host{all:initial;
-  --bg:#fff;--bg2:#fafafa;--hv:#f4f4f5;--ln:#ececef;--ln2:#e0e0e5;--tx:#18181b;--tx2:#3f3f46;--mu:#71717a;--mu2:#a1a1aa;
-  --ac:#5b5bd6;--ac-bg:#efeffd;--er:#dc3e42;--er-bg:#fdf0f0;--wa:#c26a00;--wa-bg:#fdf3e6;--po:#8b8d98;--po-bg:#f2f2f4;--ok:#218358;--ok-bg:#e9f6ef;
-  --ring:#5b5bd6;--sh:0 0 0 1px rgb(0 0 0 / .06),0 2px 4px rgb(0 0 0 / .04),0 12px 40px rgb(0 0 0 / .14);
+  --bg:#fff;--bg2:#f7f7f8;--hv:#f1f1f3;--ln:#e4e4e7;--ln2:#d4d4d8;--ctl:#8e8e96;--tx:#18181b;--tx2:#3f3f46;--mu:#52525b;--mu2:#6b6b74;
+  --ac:#4f46e5;--ac-bg:#eef0fe;--er:#c4271f;--er-bg:#fdedec;--wa:#9a5800;--wa-bg:#fef4e2;--po:#1d64c8;--po-bg:#ebf2fd;--ok:#16733a;--ok-bg:#e8f5ec;
+  --ring:#4f46e5;--e1:cubic-bezier(.2,0,0,1);--sh:0 0 0 1px rgb(0 0 0 / .06),0 2px 4px rgb(0 0 0 / .04),0 12px 40px rgb(0 0 0 / .14);
   --f:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 @media (prefers-color-scheme:dark){:host{
-  --bg:#1b1b1f;--bg2:#202024;--hv:#28282d;--ln:#2e2e34;--ln2:#3a3a41;--tx:#f4f4f5;--tx2:#d4d4d8;--mu:#a1a1aa;--mu2:#71717a;
-  --ac:#8d8ff3;--ac-bg:#26264a;--er:#ff6b6e;--er-bg:#3b1e20;--wa:#f2a33a;--wa-bg:#3a2b14;--po:#8e8e99;--po-bg:#2a2a30;--ok:#4cc38a;--ok-bg:#15322a;
-  --ring:#8d8ff3;--sh:0 0 0 1px rgb(255 255 255 / .08),0 12px 40px rgb(0 0 0 / .5)}}
+  --bg:#111113;--bg2:#1a1a1e;--hv:#232328;--ln:#2a2a30;--ln2:#3a3a42;--ctl:#6e6e78;--tx:#ededef;--tx2:#d4d4d8;--mu:#a1a1aa;--mu2:#8a8a93;
+  --ac:#8b87ff;--ac-bg:#24224a;--er:#ff6b63;--er-bg:#2a1514;--wa:#f2b23e;--wa-bg:#2a2110;--po:#5ea1ff;--po-bg:#122036;--ok:#46c27f;--ok-bg:#10241a;
+  --ring:#8b87ff;--sh:0 0 0 1px rgb(255 255 255 / .08),0 12px 40px rgb(0 0 0 / .5)}}
 *{box-sizing:border-box;margin:0}
 :host,*,*::before,*::after{forced-color-adjust:none} /* Tests → Forced colors must change the page, not the overlay */
 svg{display:block;flex:none}
 /* ---------- on the page ---------- */
 .layer,.tl{position:absolute;top:0;left:0;pointer-events:none}
 .m{position:absolute;border:1.5px solid var(--c);border-radius:3px;background:color-mix(in srgb,var(--c) 6%,transparent)}
-.m.mk-blocker{--c:#e5484d}.m.mk-fix{--c:#e8930c}.m.mk-polish{--c:#8b8d98}.m.info{--c:#5b5bd6;border-style:dashed;border-width:1px;background:none}
+.m.mk-blocker{--c:#e5484d}.m.mk-fix{--c:#e8930c}.m.mk-polish{--c:#3b82f6}.m.info{--c:#4f46e5;border-style:dashed;border-width:1px;background:none}
 .m.flash{animation:flash 1.4s cubic-bezier(.2,.8,.2,1)}
 @keyframes flash{0%,40%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 30%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 .t{display:none}
@@ -63,7 +76,7 @@ svg{display:block;flex:none}
 .tl span{position:absolute;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#5b5bd6;color:#fff;font:600 10.5px/18px var(--f);text-align:center;box-shadow:0 0 0 2px #fff;transform:translate(-40%,-40%)}
 .tl span.bad{background:#e5484d}
 /* ---------- panel ---------- */
-.p{zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(392px,calc((100vw - 24px * var(--z,1)) / var(--z,1)));height:min(740px,calc((100vh - 24px * var(--z,1)) / var(--z,1)));display:flex;flex-direction:column;
+.p{zoom:var(--z,1);position:fixed;top:12px;right:12px;width:min(var(--pw,400px),calc((100vw - 24px * var(--z,1)) / var(--z,1)));height:min(740px,calc((100vh - 24px * var(--z,1)) / var(--z,1)));display:flex;flex-direction:column;
   background:var(--bg);color:var(--tx);border-radius:12px;box-shadow:var(--sh);font:13px/1.45 var(--f);letter-spacing:-.006em;-webkit-font-smoothing:antialiased;pointer-events:auto;overflow:hidden;overflow-wrap:anywhere;animation:enter .22s cubic-bezier(.2,.8,.2,1)}
 .p.left{right:auto;left:12px}
 @keyframes enter{from{opacity:0;transform:translateY(-4px) scale(.995)}}
@@ -75,6 +88,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .btn:disabled{opacity:.5;cursor:default}
 .btn.pri{background:var(--tx);border-color:var(--tx);color:var(--bg)}
 .btn.pri:hover{opacity:.88}
+a.btn{text-decoration:none}
 .btn.sm{height:24px;padding:0 8px;font-size:12px}
 .ic{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:var(--mu)}
 .ic:hover{background:var(--hv);color:var(--tx)}
@@ -92,6 +106,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .mini i,.dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none}
 .mini span{display:inline-flex;align-items:center;gap:4px}
 .b-blocker{background:var(--er)}.b-fix{background:var(--wa)}.b-polish{background:var(--po)}
+.sv-blocker{color:var(--er)}.sv-fix{color:var(--wa)}.sv-polish{color:var(--po)}
+.sv{flex:none;display:block}
+.nav>svg.sv-blocker,.gh>svg.sv-blocker{color:var(--er)}.nav>svg.sv-fix,.gh>svg.sv-fix{color:var(--wa)}.nav>svg.sv-polish,.gh>svg.sv-polish{color:var(--po)}
+.fr .sv,.sev .sv{display:inline-block;vertical-align:-1px;margin-right:3px}
 .chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .chip{font-size:11px;font-weight:500;padding:2px 6px;border-radius:4px;background:var(--ac-bg);color:var(--ac)}
 .body{display:flex;flex-direction:column;min-height:0;flex:1}
@@ -134,7 +152,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 #groups .gh{top:var(--barh,74px)} /* group headers stick under the search bar */
 .search{position:relative}
 .search svg{position:absolute;left:9px;top:8px;color:var(--mu2)}
-.search input{width:100%;height:30px;padding:0 28px 0 28px;border-radius:7px;border:1px solid var(--ln2);background:var(--bg);color:var(--tx);font:inherit;font-size:12.5px}
+.search input{width:100%;height:30px;padding:0 28px 0 28px;border-radius:7px;border:1px solid var(--ctl);background:var(--bg);color:var(--tx);font:inherit;font-size:12.5px}
 .search input::placeholder{color:var(--mu2)}
 .search kbd{position:absolute;right:8px;top:7px;font:11px var(--mono);color:var(--mu2);border:1px solid var(--ln2);border-radius:4px;padding:0 4px}
 .row-b{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -207,7 +225,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .ckn span{font-weight:500}
 .ckn small{font-size:11.5px;color:var(--mu)}
 .badge{font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:99px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.badge.idle{background:var(--po-bg);color:var(--mu)}.badge.run{background:var(--ac-bg);color:var(--ac)}.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.bad{background:var(--er-bg);color:var(--er)}.badge.on{background:var(--ac-bg);color:var(--ac)}
+.badge.idle{background:var(--hv);color:var(--mu)}.badge.run{background:var(--ac-bg);color:var(--ac)}.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.bad{background:var(--er-bg);color:var(--er)}.badge.on{background:var(--ac-bg);color:var(--ac)}
 .res{padding:0 8px 6px;font-size:12px;color:var(--mu)}
 .res:empty{display:none}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 8px;border-radius:7px;cursor:pointer}
@@ -291,6 +309,46 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .toast{zoom:var(--z,1);position:fixed;bottom:16px;right:16px;max-width:min(360px,calc((100vw - 32px * var(--z,1)) / var(--z,1)));background:#18181b;color:#fff;font:500 12.5px/1.4 var(--f);padding:9px 12px;border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .22);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
 .toast.left{right:auto;left:16px}
 .toast.on{opacity:1;transform:none}
+/* resize handle on the inner edge */
+.rz{position:absolute;top:0;bottom:0;left:-3px;width:7px;cursor:ew-resize;z-index:5}
+.p.left .rz{left:auto;right:-3px}
+.rz:hover,.rz.on{background:linear-gradient(90deg,transparent 3px,var(--ring) 3px,var(--ring) 4px,transparent 4px)}
+/* Pro */
+.pro{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px solid var(--ln2);color:var(--mu);font:600 10px/1 var(--f);letter-spacing:.02em;vertical-align:1px;margin-left:4px}
+.up{display:flex;align-items:center;gap:8px;margin:6px 8px;padding:8px 6px 8px 12px;border-radius:8px;background:var(--bg2);border:1px solid var(--ln);font-size:12.5px;color:var(--tx2)}
+.up span{flex:1}
+.ic.sm{width:22px;height:22px}
+.pp{display:grid;gap:4px;margin:8px;padding:14px;border-radius:10px;background:var(--ac-bg)}
+.pp b{font-size:14px}.pp small{color:var(--tx2);font-size:12.5px;margin-bottom:6px}.pp .btn{justify-self:start}
+.row1{display:flex;gap:10px;align-items:flex-start;padding:9px 12px}.row1>svg{color:var(--ok);margin-top:2px}
+.lic,.frm{display:grid;gap:10px;padding:8px}
+.lic label,.frm label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--mu)}
+.frm label small{font-weight:400}
+.lic input,.frm input:not([type=color]):not([type=file]){height:30px;padding:0 9px;border-radius:7px;border:1px solid var(--ctl);background:var(--bg);color:var(--tx);font:13px var(--f)}
+.lic input{font-family:var(--mono);flex:1}
+.frm input[type=color]{width:40px;height:28px;border:1px solid var(--ctl);border-radius:6px;background:none;padding:2px}
+.frm input[type=file]{font:12px var(--f);color:var(--mu)}
+.frm.locked{opacity:.75}
+.logo-prev{display:flex;align-items:center;gap:10px}.logo-prev img{max-height:36px;max-width:160px}
+.locked-prev{margin:8px;padding:12px;border-radius:10px;border:1px dashed var(--ln2);color:var(--mu2);opacity:.7;filter:blur(.4px)}
+.spark{display:block;width:100%;height:56px;color:var(--ac)}
+.hrow{display:flex;align-items:center;gap:10px;padding:9px 12px}
+.hrow .fx{color:var(--ok)}.hrow .nw{color:var(--er)}
+/* first run */
+.fr{margin:8px 8px 4px;padding:12px 12px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg2)}
+.fr b{display:block;font-size:13px;margin-bottom:6px}
+.fr ol{margin:0 0 8px;padding-left:18px;display:grid;gap:3px;font-size:12.5px;color:var(--tx2)}
+.fr kbd,.keys kbd{font:11px var(--mono);border:1px solid var(--ln2);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--tx2);background:var(--bg)}
+/* export menu */
+.menu{position:absolute;bottom:calc(100% + 6px);right:12px;min-width:240px;padding:4px;border-radius:10px;background:var(--bg);box-shadow:var(--sh);display:grid;z-index:6;animation:enter .12s var(--e1)}
+.menu[hidden]{display:none}
+.menu button{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:6px}
+.menu button:hover,.menu button:focus-visible{background:var(--hv)}
+.menu .kt small{white-space:normal}
+.ft{position:relative}
+/* shortcuts */
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:10px 14px;font-size:12.5px;color:var(--tx2)}
+.keys dt{text-align:right;white-space:nowrap}.keys dd{margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <div class="layer" id="layer"></div>
@@ -298,6 +356,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 <div class="hov" id="hov" hidden><span></span></div>
 <div class="tl" id="tl"></div>
 <section class="p" role="dialog" aria-label="QA Overlay">
+  <div class="rz" id="rz" title="Drag to resize" aria-hidden="true"></div>
   <header class="hd">
     <span class="logo" aria-hidden="true">${I.logo}</span>
     <div class="ttl"><b>QA Overlay</b><small id="url"></small></div>
@@ -309,9 +368,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   </header>
   <div class="body">
     <div class="sum">
-      <button class="stat" id="s-blocker" aria-pressed="false" title="Breaks something for real users or search — fix before launch"><b id="n-blocker">–</b><span><i class="dot b-blocker"></i>Blockers</span></button>
-      <button class="stat" id="s-fix" aria-pressed="false" title="Real problems, less urgent"><b id="n-fix">–</b><span><i class="dot b-fix"></i>Should fix</span></button>
-      <button class="stat" id="s-polish" aria-pressed="false" title="Tidiness: design system, Webflow hygiene, leftovers"><b id="n-polish">–</b><span><i class="dot b-polish"></i>Polish</span></button>
+      <button class="stat" id="s-blocker" aria-pressed="false" title="Breaks something for real users or search — fix before launch"><b id="n-blocker">–</b><span>${SEV.blocker}Blockers</span></button>
+      <button class="stat" id="s-fix" aria-pressed="false" title="Real problems, less urgent"><b id="n-fix">–</b><span>${SEV.fix}Should fix</span></button>
+      <button class="stat" id="s-polish" aria-pressed="false" title="Tidiness: design system, platform hygiene, leftovers"><b id="n-polish">–</b><span>${SEV.polish}Polish</span></button>
     </div>
     <div class="status"><span class="busy" id="busy" role="status"></span><button class="delta" id="delta" hidden></button><span id="scoretxt"></span></div>
     <nav class="tabs" role="tablist">
@@ -356,11 +415,15 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       <div class="grp"><div class="gh"><span>Vision</span><span class="n">colour blindness and low vision</span></div><div class="vis" id="vision"><button data-v="" aria-pressed="true">Normal</button><button data-v="protan" aria-pressed="false">Protanopia</button><button data-v="deutan" aria-pressed="false">Deuteranopia</button><button data-v="tritan" aria-pressed="false">Tritanopia</button><button data-v="gray" aria-pressed="false">Greyscale</button><button data-v="blur" aria-pressed="false">Blurred</button></div></div>
       <div class="grp"><div class="gh"><span>More</span></div><div class="gl">
         <button class="nav" id="openreader"><span class="kt"><span>Screen reader view</span><small>Landmarks, headings, links and fields as announced</small></span>${I.chev}</button>
-        <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small>Every page in the sitemap, one report</small></span>${I.chev}</button>
+        <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small id="site-sub">Every page in the sitemap, one report</small></span>${I.chev}</button>
+        <button class="nav" id="openhist"><span class="kt"><span>History${proPill}</span><small>What each publish fixed and broke on this page</small></span>${I.chev}</button>
+        <button class="nav" id="openbrand"><span class="kt"><span>Report branding${proPill}</span><small>Your logo and name on the client report</small></span>${I.chev}</button>
+        <button class="nav" id="openpro"><span class="kt"><span id="pro-row">QA Overlay Pro</span><small id="pro-sub">Whole site, branded report, history, AI tasks</small></span>${I.chev}</button>
+        <button class="nav" id="openkeys"><span class="kt"><span>Keyboard shortcuts</span><small>Press ? anywhere in the panel</small></span>${I.chev}</button>
       </div></div>
     </div>
     <div class="pane" id="p-page" role="tabpanel" hidden></div>
-    <footer class="ft"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state">Rescan</button><button class="btn" id="reload" title="Reload and scan fresh — after publishing, and for accurate LCP / layout shift. Shift-click skips the cache">Reload &amp; scan</button><span class="sp"></span><button class="btn" id="export" title="Download an HTML report (Save as PDF inside)">Export</button><button class="btn pri" id="copy" title="Copy the report as Markdown">Copy report</button></footer>
+    <footer class="ft"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state">Rescan</button><button class="btn" id="reload" title="Reload and scan fresh — after publishing, and for accurate LCP / layout shift. Shift-click skips the cache">Reload &amp; scan</button><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client, or tasks for an AI agent">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html"><span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button><button role="menuitem" id="x-ai"><span class="kt"><span>Tasks for an AI agent${proPill}</span><small>One task per problem, with selectors and HTML, for Claude Code or Cursor</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown">Copy report</button></footer>
   </div>
 </section>
 <div class="toast" id="toast" role="status"></div>`;
@@ -429,10 +492,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       $('s-' + b).setAttribute('aria-pressed', String(tab === 'issues' && !sub && bucketF === b));
       $('s-' + b).setAttribute('aria-label', `${n(b)} ${label} — show them`);
     });
-    $('mini').innerHTML = BUCKETS.map(([b]) => `<span><i class="b-${b}"></i>${n(b)}</span>`).join('');
+    $('mini').innerHTML = BUCKETS.map(([b]) => `<span>${SEV[b]}${n(b)}</span>`).join('');
     $('ti').textContent = ks.length || '';
     $('scoretxt').textContent = busy && !real.length ? '' : `Score ${score()}`;
-    $('url').textContent = location.host + location.pathname;
+    $('url').textContent = location.host + location.pathname + (PNAME ? ' · ' + PNAME : '');
+    proRows();
     $('chips').innerHTML = [[tools.zoom, '400%'], [tools.big, 'Large text'], [tools.spacing, 'Spacing'], [vision, 'Vision'], [media.motion, 'Reduced motion'], [media.dark, 'Dark'], [media.forced, 'Forced colors'], [media.print, 'Print'], [bp.active, bp.active + 'px'], [stress.active, 'Stress ' + stress.active]].filter(x => x[0]).map(x => `<span class="chip">${esc(x[1])}</span>`).join('');
   }
 
@@ -447,7 +511,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   // ---- rows ----
   function kindRow(k) {
     const b = document.createElement('button'); b.className = 'nav';
-    b.innerHTML = `<i class="dot b-${k.b}"></i><span class="kt"><span></span><small></small></span><span class="n"></span>${I.chev}`;
+    b.innerHTML = `${SEV[k.b]}<span class="kt"><span></span><small></small></span><span class="n"></span>${I.chev}`;
     b.querySelector('.kt span').textContent = k.t;
     const one = k.occ.length === 1 && k.occ[0].msg.replace(/\.$/, '').toLowerCase() !== k.t.toLowerCase();
     b.querySelector('small').textContent = catLabel(k.cat) + (one ? ' · ' + k.occ[0].msg.replace(/\.$/, '') : '');
@@ -461,11 +525,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   // ---- Overview: fix first + checks ----
   function renderOverview() {
     const pane = $('p-overview'), ks = kindsOf(issues), busy = !!$('busy').textContent, top = ks.filter(k => k.b !== 'polish').slice(0, 6);
-    let h = '';
+    let h = firstRunCard();
     if (!ks.length) h += busy ? '<div class="sk"><i></i><i></i><i></i></div>' : '<div class="clean"><b>No problems found</b>Run the checks below, then do a quick keyboard and screen-reader pass.</div>';
     else if (!top.length) h += `<div class="clean"><b>No blockers</b>${ks.length} polish item${ks.length > 1 ? 's' : ''} left — design consistency and Webflow hygiene.</div>`;
     if (top.length) h += `<div class="grp"><div class="gh"><span>Fix first</span>${ks.length > top.length ? `<button class="link" data-go="issues">All ${ks.length} →</button>` : ''}</div><div class="gl" id="ov-top"></div></div>`;
     else if (ks.length) h += `<div class="grp polish"><div class="gh"><span>Polish</span><button class="link" data-go="issues">All →</button></div><div class="gl" id="ov-top"></div></div>`;
+    if (ks.length && !busy) h += upsellLine('brand', 'Hand it over with your logo on the client report');
     h += `<div class="grp"><div class="gh"><span>Checks</span><button class="link" data-runall>Run all</button></div><div class="gl" id="ov-checks"></div></div>`;
     pane.innerHTML = h;
     (top.length ? top : ks.slice(0, 4)).forEach(k => $('ov-top') && $('ov-top').append(kindRow(k)));
@@ -487,7 +552,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     BUCKETS.forEach(([b, label]) => {
       const list = ks.filter(k => k.b === b); if (!list.length) return;
       const g = document.createElement('div'); g.className = 'grp ' + b;
-      g.innerHTML = `<div class="gh"><i class="dot b-${b}"></i><span>${label}</span><span class="n">${list.length} type${list.length > 1 ? 's' : ''} · ${list.reduce((n, k) => n + k.occ.length, 0)} places</span></div><div class="gl"></div>`;
+      g.innerHTML = `<div class="gh">${SEV[b]}<span>${label}</span><span class="n">${list.length} type${list.length > 1 ? 's' : ''} · ${list.reduce((n, k) => n + k.occ.length, 0)} places</span></div><div class="gl"></div>`;
       list.forEach(k => g.lastChild.append(kindRow(k)));
       box.append(g);
     });
@@ -510,7 +575,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     const pane = $('p-detail'), occ = issues.filter(i => i.kind === kind), g = guideFor(kind);
     if (!occ.length) { pane.innerHTML = `<div class="vh">${backBtn()}</div><div class="gone"><b>Not found any more</b>Fixed, or ignored on this site.</div>`; return; }
     const b = occ.reduce((m, i) => (ORDER[bucket(i)] < ORDER[m] ? bucket(i) : m), 'polish'), label = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[b];
-    pane.innerHTML = `<div class="vh">${backBtn()}<div class="vt"><b></b><small><span class="sev ${b}"><i class="dot b-${b}"></i>${label}</span>· ${esc(catLabel(occ[0].cat))}${occ[0].axe ? ` · axe ${esc(kind)}` : ''}</small></div></div>
+    pane.innerHTML = `<div class="vh">${backBtn()}<div class="vt"><b></b><small><span class="sev ${b}">${SEV[b]}${label}</span>· ${esc(catLabel(occ[0].cat))}${occ[0].axe ? ` · axe ${esc(kind)}` : ''}</small></div></div>
       <div class="acts"><label class="tgl">On page<button class="sw" id="d-show" aria-pressed="${kindMarks}" aria-label="Outline these on the page"></button></label><button class="btn sm" id="d-copy">${I.copy}Copy</button><button class="btn sm" id="d-ign" title="Not a problem on this site">${I.ban}Ignore</button></div>
       ${g ? `<div class="grp"><div class="gh"><span>How to fix</span>${g.wcag ? `<a class="ref link" href="${esc(g.wcag[1])}" target="_blank" rel="noopener">WCAG ${esc(g.wcag[0].split(' ')[0])} ↗</a>` : ''}</div><div class="gl gd"><p><b>Why it matters</b>${esc(g.why)}</p><p><b>Fix</b>${esc(g.fix)}</p>${g.pl ? `<div class="wf"><b>In ${esc(g.plName)}</b>${esc(g.pl)}</div>` : ''}</div></div>` : ''}
       <div class="grp"><div class="gh"><span>${occ.length === 1 ? 'Where' : occ.length + ' places'}</span><span class="n">${occ.some(i => i.el) ? 'hover to see it on the page' : ''}</span></div><div class="gl" id="d-occ"></div></div>`;
@@ -626,6 +691,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
   // ---- navigation ----
   const PANES = ['overview', 'issues', 'tools', 'page', 'detail', 'reader'];
+  const SUBVIEWS = {}; // extra full-height views (Pro, branding, history, shortcuts), filled in by their modules
   function paint(fresh) {
     const cur = sub ? (sub.type === 'reader' ? 'reader' : 'detail') : tab, pane = $('p-' + cur), y = fresh ? 0 : pane.scrollTop;
     PANES.forEach(x => ($('p-' + x).hidden = x !== cur));
@@ -634,7 +700,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     if (cur === 'overview') renderOverview();
     else if (cur === 'issues') renderIssues();
     else if (cur === 'page') renderPage();
-    else if (cur === 'detail') (sub.type === 'kind' ? renderKind(sub.kind) : renderEl(sub.el));
+    else if (cur === 'detail') (SUBVIEWS[sub.type] ? SUBVIEWS[sub.type]($('p-detail')) : sub.type === 'kind' ? renderKind(sub.kind) : renderEl(sub.el));
     else if (cur === 'reader' && fresh) renderReader();
     pane.scrollTop = y;
     renderHeader(); renderMarkers();

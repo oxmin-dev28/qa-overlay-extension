@@ -62,6 +62,7 @@ for (const f of fixtures) {
 await page.goto('http://fixture.test/' + fixtures[0]); await page.waitForTimeout(800);
 await inject(['vendor/axe.min.js', 'overlay.js'], false);
 const P = s => page.locator('#__qa-overlay').locator(s);
+const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && /qa|overlay/i.test(m.text())) errs.push(m.text()); });
 try {
   await P('#t-issues').waitFor({ timeout: 10000 }); await page.waitForTimeout(3000);
   await P('#t-issues').click();
@@ -71,11 +72,19 @@ try {
   await P('#d-occ').waitFor({ timeout: 3000 });
   await page.keyboard.press('Escape');
   for (const t of ['#t-overview', '#t-tools', '#t-page']) await P(t).click();
-  const errs = [];
-  page.on('pageerror', e => errs.push(e.message));
-  await page.waitForTimeout(300);
-  if (errs.length) fail('UI errors: ' + errs.join('; '));
+  let step = 'Pro view'; const at = s => { step = s; };
+  try {
+    await P('#t-tools').click(); await P('#openpro').click(); await P('#lic-k').waitFor({ timeout: 3000 }); // Pro view with the licence form
+    at('activate'); await P('#lic-k').fill('QAO-DEV-PRO'); await P('#lic button[type=submit]').click(); await P('#pro-off').waitFor({ timeout: 5000 }); // unpacked build: the developer key works
+    at('history'); await P('[data-back]:visible').first().click(); await P('#openhist').click(); await P('#h-body .spark, #h-body .empty').first().waitFor({ timeout: 5000 });
+    at('branding'); await P('[data-back]:visible').first().click(); await P('#openbrand').click(); await P('#b-name').waitFor({ timeout: 3000 });
+    at('export menu'); await P('[data-back]:visible').first().click(); await P('#export').click(); await P('#x-ai').waitFor({ timeout: 3000 }); await P('#x-ai').click();
+    at('shortcuts'); await P('#t-issues').focus(); await page.keyboard.press('?'); await P('.keys').waitFor({ timeout: 3000 });
+  } catch (e) { throw new Error(step + ': ' + e.message.split('\n')[0]); }
+  console.log('UI: Pro, history, branding, export menu and shortcuts open');
+
 } catch (e) { fail('UI: ' + e.message.split('\n')[0]); }
+if (errs.length) fail('UI errors: ' + errs.join('; '));
 
 await ctx.close();
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
