@@ -1,4 +1,4 @@
-# QA Overlay — design system
+# PageReady — design system
 
 The panel lives in a shadow root on someone else's page, so every value is a token on `:host` in `src/overlay/07-ui.js`. Nothing inherits from the host page. Research behind each choice: [design-research.md](design-research.md).
 

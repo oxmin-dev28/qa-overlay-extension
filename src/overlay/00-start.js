@@ -1,7 +1,8 @@
-// QA Overlay — one-click accessibility and quality audit for any page.
+// PageReady — one-click accessibility and quality audit for any page.
 // Chrome extension content script: click the icon (or Alt+Shift+A) to scan, again (or Esc in the panel) to remove.
 (() => {
   const ID = '__qa-overlay';
+  const MAKER_URL = 'https://vladlypystii.com/services/webflow-development?utm_source=pageready&utm_medium=extension'; // free showcase: the maker's Webflow services page
   // headless: injected by the site audit (report page) — scan and hand back a summary, no UI
   const HEADLESS = self.__QA_MODE === 'headless';
   const prev = document.getElementById(ID);

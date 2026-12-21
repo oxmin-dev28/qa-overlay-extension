@@ -1,5 +1,5 @@
 // Builds extension/overlay.js from src/overlay/*.js (concatenated in file-name order, one IIFE),
-// then packs extension/ into dist/qa-overlay-extension.zip.
+// then packs extension/ into dist/pageready.zip.
 //   node build.mjs          build + zip
 //   node build.mjs --check  fail if extension/overlay.js is out of date (CI)
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -18,8 +18,8 @@ if (process.argv.includes('--check')) {
 writeFileSync(target, out);
 console.log(`extension/overlay.js ← ${parts.length} files`);
 
-const zip = at('./dist/qa-overlay-extension.zip');
+const zip = at('./dist/pageready.zip');
 mkdirSync(at('./dist/'), { recursive: true });
 rmSync(zip, { force: true });
 execFileSync('zip', ['-qr', zip, '.', '-x', '.*'], { cwd: at('./extension/') }); // system zip (macOS/Linux)
-console.log('dist/qa-overlay-extension.zip');
+console.log('dist/pageready.zip');

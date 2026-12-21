@@ -1,8 +1,8 @@
 <div align="center">
 
-# QA Overlay
+# PageReady
 
-**Pre-launch QA for any website in one click: accessibility, privacy, SEO and performance checks, shown right on the page.**
+**Free pre-launch QA for any website in one click: accessibility, privacy, SEO and performance checks, shown right on the page.**
 
 Full WCAG 2.2 A/AA (axe-core) · real keyboard test · cookie consent · Webflow, WordPress, Shopify, Framer, Next.js · whole-site audit · client report
 
@@ -12,9 +12,9 @@ Full WCAG 2.2 A/AA (axe-core) · real keyboard test · cookie consent · Webflow
 ![No tracking](https://img.shields.io/badge/data-stays%20on%20your%20machine-111)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue)
 
-**[⬇ Download the zip](dist/qa-overlay-extension.zip)** · [Quick start](#quick-start-60-seconds) · [Use cases](#use-cases) · [Everything it catches](#everything-it-catches)
+**[⬇ Download the zip](dist/pageready.zip)** · [Quick start](#quick-start-60-seconds) · [Use cases](#use-cases) · [Everything it catches](#everything-it-catches)
 
-<img src="docs/img/hero.png" alt="QA Overlay panel on a landing page, problems outlined on the page" width="100%">
+<img src="docs/img/hero.png" alt="PageReady panel on a landing page, problems outlined on the page" width="100%">
 
 </div>
 
@@ -24,11 +24,11 @@ Full WCAG 2.2 A/AA (axe-core) · real keyboard test · cookie consent · Webflow
 
 Lighthouse gives you a score. axe gives you a list. Neither tells you that the canonical still points to a staging domain, that GA fires before the cookie banner, that the menu traps focus, or that the hero text breaks when the client pastes a German headline.
 
-QA Overlay runs **100+ checks in one click**, draws every problem **on the page itself**, explains **how to fix it and where on your platform**, and exports a report you can hand to a client, or copy as Markdown for a ticket or an AI assistant. No account, no server, nothing leaves your browser.
+PageReady runs **100+ checks in one click**, draws every problem **on the page itself**, explains **how to fix it and where on your platform**, and exports a report you can hand to a client, or copy as Markdown for a ticket or an AI assistant. No account, no server, nothing leaves your browser.
 
 ## Works on any site
 
-QA Overlay detects the platform and adds its own checks and fix steps. Everything else runs on any site, hand-coded included.
+PageReady detects the platform and adds its own checks and fix steps. Everything else runs on any site, hand-coded included.
 
 | Platform | Detected by | Extra checks | Fix steps for |
 |---|---|---|---|
@@ -42,7 +42,7 @@ QA Overlay detects the platform and adds its own checks and fix steps. Everythin
 ## Quick start (60 seconds)
 
 ```text
-1. Download dist/qa-overlay-extension.zip → unzip
+1. Download dist/pageready.zip → unzip
 2. chrome://extensions → Developer mode ON → Load unpacked → pick the folder
 3. Open any site → press Alt+Shift+A (⌥⇧A)
 4. Fix the 🔴 Blockers first → Export → send the report
@@ -109,7 +109,7 @@ LCP element, layout shifts, scripts that block the main thread, unused JS/CSS, h
 </tr>
 </table>
 
-## Launch checklist with QA Overlay
+## Launch checklist with PageReady
 
 | Step | Where | Done when |
 |---|---|---|
@@ -127,10 +127,10 @@ LCP element, layout shifts, scripts that block the main thread, unused JS/CSS, h
 
 ## Install
 
-1. Download this repo, or just `dist/qa-overlay-extension.zip` and unzip it.
+1. Download this repo, or just `dist/pageready.zip` and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. **Load unpacked** → pick the `extension` folder.
-4. Pin it: puzzle icon → pin **QA Overlay**.
+4. Pin it: puzzle icon → pin **PageReady**.
 5. On any page: click the icon or press **Alt+Shift+A** (⌥⇧A on Mac). Click again, or press Esc while the panel has focus, to close. Esc on the page itself stays with the page, so you can test the site's own modals. Change it at `chrome://extensions/shortcuts`.
 
 Works in Chrome, Edge, Arc, Brave and other Chromium browsers. After pulling an update, press ↻ on the extension card.
@@ -331,7 +331,7 @@ Press `?` in the panel for this list.
 | `storage` | Last-run comparison, ignore list, settings that survive a reload |
 | optional host access | Whole-site audit asks for access to that one site when you start it |
 
-No page content or browsing data is sent anywhere. QA Overlay has no server and no account.
+No page content or browsing data is sent anywhere. PageReady has no server and no account.
 
 ## Limits
 
@@ -357,4 +357,4 @@ Edit `src/overlay/*.js`, never `extension/overlay.js`: the files are concatenate
 
 MIT. Bundles [axe-core](https://github.com/dequelabs/axe-core) under MPL-2.0, unmodified (`extension/vendor/`).
 
-<div align="center"><br>Built by <b>Vlad Lypystii</b></div>
+<div align="center"><br>Built by <b>Vlad Lypystii</b>, Webflow developer. Need a site built or fixed before launch? <a href="https://vladlypystii.com/services/webflow-development?utm_source=pageready&utm_medium=github">vladlypystii.com</a></div>
