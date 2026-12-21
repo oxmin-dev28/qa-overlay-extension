@@ -74,16 +74,12 @@ try {
   await P('#d-occ').waitFor({ timeout: 3000 });
   await page.keyboard.press('Escape');
   for (const t of ['#t-overview', '#t-tools', '#t-page']) await P(t).click();
-  let step = 'Pro view'; const at = s => { step = s; };
+  let step = 'export menu'; const at = s => { step = s; };
   try {
-    await P('#t-tools').click(); await P('#openpro').click(); await P('#lic-k').waitFor({ timeout: 3000 }); // Pro view with the licence form
-    at('activate'); await P('#lic-k').fill('QAO-DEV-PRO'); await P('#lic button[type=submit]').click(); await P('#pro-off').waitFor({ timeout: 5000 }); // unpacked build: the developer key works
-    at('history'); await P('[data-back]:visible').first().click(); await P('#openhist').click(); await P('#h-body .spark, #h-body .empty').first().waitFor({ timeout: 5000 });
-    at('branding'); await P('[data-back]:visible').first().click(); await P('#openbrand').click(); await P('#b-name').waitFor({ timeout: 3000 });
-    at('export menu'); await P('[data-back]:visible').first().click(); await P('#export').click(); await P('#x-ai').waitFor({ timeout: 3000 }); await P('#x-ai').click();
+    await P('#t-tools').click(); await P('#export').click(); await P('#x-html').waitFor({ timeout: 3000 }); await page.keyboard.press('Escape');
     at('shortcuts'); await P('#t-issues').focus(); await page.keyboard.press('?'); await P('.keys').waitFor({ timeout: 3000 });
   } catch (e) { throw new Error(step + ': ' + e.message.split('\n')[0]); }
-  console.log('UI: Pro, history, branding, export menu and shortcuts open');
+  console.log('UI: export menu and shortcuts open');
 
   // design pass: command menu, issue pager, Recheck, Esc layering, Esc on the page
   step = 'command menu';

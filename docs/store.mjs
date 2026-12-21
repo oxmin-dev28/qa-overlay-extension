@@ -37,7 +37,6 @@ await session('light', async (page, P, shot) => {
   await P('#t-issues').click(); await P('#showall').click(); await shot('1-every-problem-on-the-page');
   await P('#showall').click(); await P('#groups button.nav').first().click(); await P('#d-occ .nav').first().hover(); await shot('2-why-how-where');
   await page.keyboard.press('Escape'); await P('#t-tools').click(); await P('#kbrun').click(); await page.waitForTimeout(6000); await page.mouse.move(640, 790); await shot('3-real-keyboard-test');
-  await P('#t-tools').click(); await P('#openpro').click(); await shot('4-pro');
 });
 await session('dark', async (page, P, shot) => { await P('#t-overview').click(); await shot('5-dark-theme'); });
 

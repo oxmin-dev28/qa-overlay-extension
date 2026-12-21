@@ -34,9 +34,6 @@
     search: ico('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>', 13),
     check: ico('<path d="M3.5 8.5l3 3 6-7"/>', 14),
     kbd: ico('<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7.5 7h1M11 7h1M5 10h6"/>'),
-    hist: ico('<path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6"/><path d="M8 5v3.2l2 1.3"/>'),
-    brand: ico('<rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="6" cy="6.5" r="1.3"/><path d="M14 11l-3.5-3.5L4 13.5"/>'),
-    spark: ico('<path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l1.8 1.8M10.2 10.2 12 12M12 4l-1.8 1.8M5.8 10.2 4 12"/>'),
     down: ico('<path d="M4 6l4 4 4-4"/>', 12),
     cmd: ico('<path d="M5.5 2.5a1.5 1.5 0 1 0 0 3h1.5v-1.5a1.5 1.5 0 0 0-1.5-1.5zM10.5 2.5a1.5 1.5 0 1 1 0 3h-1.5v-1.5a1.5 1.5 0 0 1 1.5-1.5zM5.5 13.5a1.5 1.5 0 1 1 0-3h1.5v1.5a1.5 1.5 0 0 1-1.5 1.5zM10.5 13.5a1.5 1.5 0 1 0 0-3h-1.5v1.5a1.5 1.5 0 0 0 1.5 1.5zM7 5.5h2v5H7z"/>'),
     refresh: ico('<path d="M13 3.5v3h-3"/><path d="M12.6 6.5A5 5 0 1 0 13 9"/>', 13),
@@ -45,7 +42,7 @@
     play: ico('<path d="M5 3.5l7 4.5-7 4.5z"/>', 12),
     sim: ico('<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/>'),
   };
-  const proPill = '<span class="pro">Pro</span>';
+  const FREE_PAGES = 10; // ponytail: whole-site audit cap; lift it when paid plans come back
   const MOD = /Mac|iP(hone|ad)/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl+';
   // severity: a shape and a colour, so colour is never the only signal (WCAG 1.4.1)
   const SEV = {
@@ -396,31 +393,7 @@ a.btn{text-decoration:none}
 .rz{position:absolute;top:0;bottom:0;left:-3px;width:7px;cursor:ew-resize;z-index:5}
 .p.left .rz{left:auto;right:-3px}
 .rz:hover,.rz.on{background:linear-gradient(90deg,transparent 3px,var(--ring) 3px,var(--ring) 4px,transparent 4px)}
-/* Pro */
-.pro{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:var(--r1);background:var(--ac-bg2);color:var(--ac);font:650 10px/1 var(--f);letter-spacing:.03em;vertical-align:1px;margin-left:5px}
-.up{display:flex;align-items:center;gap:8px;margin:var(--s2) var(--s1);padding:8px 6px 8px 12px;border-radius:var(--r3);border:1px dashed var(--ln2);font-size:var(--t12);color:var(--mu)}
-.up span{flex:1}
 .ic.sm{width:24px;height:24px}
-.pp{display:grid;gap:4px;margin:var(--s2) var(--s1);padding:16px;border-radius:var(--r4);background:var(--ac-bg);border:1px solid color-mix(in srgb,var(--ac-s) 25%,var(--ln))}
-.pp .btn.acc{justify-self:stretch;height:36px;font-size:var(--t13)}.pp .pp2{margin:4px 0 0;text-align:center;color:var(--mu)}
-.btn.acc{background:var(--ac-s);border-color:var(--ac-s);color:var(--on-ac)}.btn.acc:hover{background:color-mix(in srgb,var(--ac-s) 88%,#000)}
-.up.free{border-style:solid;background:var(--bg2)}
-.pp b{font-size:var(--t16);letter-spacing:-.01em}.pp small{color:var(--tx2);font-size:12.5px;margin-bottom:8px}.pp .btn{justify-self:start}
-.row1{display:flex;gap:10px;align-items:flex-start;padding:10px 12px}.row1>svg{color:var(--ok);margin-top:2px}.row1 .kt span,.row1 .kt small{white-space:normal}
-.lic,.frm{display:grid;gap:10px;padding:8px}
-.lic label,.frm label{display:grid;gap:4px;font-size:var(--t12);font-weight:600;color:var(--mu)}
-.frm label small{font-weight:400}
-.lic input,.frm input:not([type=color]):not([type=file]){height:32px;padding:0 10px;border-radius:var(--r2);border:1px solid var(--ctl);background:var(--bg);color:var(--tx);font:13px var(--f)}
-.lic input:focus-visible,.frm input:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 25%,transparent)}
-.lic input{font-family:var(--mono);flex:1}
-.frm input[type=color]{width:40px;height:28px;border:1px solid var(--ctl);border-radius:var(--r2);background:none;padding:2px}
-.frm input[type=file]{font:12px var(--f);color:var(--mu)}
-.frm.locked{opacity:.75}
-.logo-prev{display:flex;align-items:center;gap:10px}.logo-prev img{max-height:36px;max-width:160px}
-.locked-prev{margin:8px;padding:12px;border-radius:var(--r3);border:1px dashed var(--ln2);color:var(--mu2);opacity:.7;filter:blur(.4px)}
-.spark{display:block;width:100%;height:56px;color:var(--ac-s)}
-.hrow{display:flex;align-items:center;gap:10px;padding:9px 12px}
-.hrow .fx{color:var(--ok)}.hrow .nw{color:var(--er)}
 /* first run */
 .fr{position:relative;margin:var(--s2) var(--s1) var(--s1);padding:14px 14px 12px 16px;border-radius:var(--r4);border:1px solid var(--ln);background:var(--bg2);box-shadow:inset 3px 0 0 var(--ac-s)}
 .fr b{display:block;font-size:var(--t14);margin-bottom:8px;padding-right:24px}
@@ -531,15 +504,12 @@ a.btn{text-decoration:none}
       <div class="grp"><div class="gh"><span>Vision</span><span class="n">colour blindness and low vision</span></div><div class="vis" id="vision"><button data-v="" aria-pressed="true">Normal</button><button data-v="protan" aria-pressed="false">Protanopia</button><button data-v="deutan" aria-pressed="false">Deuteranopia</button><button data-v="tritan" aria-pressed="false">Tritanopia</button><button data-v="gray" aria-pressed="false">Greyscale</button><button data-v="blur" aria-pressed="false">Blurred</button></div></div>
       <div class="grp"><div class="gh"><span>More</span></div><div class="gl">
         <button class="nav" id="openreader"><span class="kt"><span>Screen reader view</span><small>Landmarks, headings, links and fields as announced</small></span>${I.chev}</button>
-        <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small id="site-sub">Every page in the sitemap, one report</small></span>${I.chev}</button>
-        <button class="nav" id="openhist"><span class="kt"><span>History${proPill}</span><small>What each publish fixed and broke on this page</small></span>${I.chev}</button>
-        <button class="nav" id="openbrand"><span class="kt"><span>Report branding${proPill}</span><small>Your logo and name on the client report</small></span>${I.chev}</button>
-        <button class="nav" id="openpro"><span class="kt"><span id="pro-row">QA Overlay Pro</span><small id="pro-sub">Whole site, branded report, history, AI tasks</small></span>${I.chev}</button>
+        <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small>First ${FREE_PAGES} pages of the sitemap, one report</small></span>${I.chev}</button>
         <button class="nav" id="openkeys"><span class="kt"><span>Keyboard shortcuts</span><small>Press ? anywhere in the panel</small></span>${I.chev}</button>
       </div></div>
     </div>
     <div class="pane" id="p-page" role="tabpanel" hidden></div>
-    <footer class="ft"><span class="bgrp"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state (R)">${I.refresh}Rescan</button><button class="btn" id="reload" title="Reload the page and scan it fresh — after you publish, and for accurate LCP and layout shift. Shift-click skips the cache">Reload<span class="xs"> &amp; scan</span></button></span><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client, or tasks for an AI agent">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html">${I.doc}<span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button><button role="menuitem" id="x-ai">${I.spark}<span class="kt"><span>Tasks for an AI agent${proPill}</span><small>One task per problem, with selectors and HTML, for Claude Code or Cursor</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown — paste it into a ticket">${I.copy}Copy report</button></footer>
+    <footer class="ft"><span class="bgrp"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state (R)">${I.refresh}Rescan</button><button class="btn" id="reload" title="Reload the page and scan it fresh — after you publish, and for accurate LCP and layout shift. Shift-click skips the cache">Reload<span class="xs"> &amp; scan</span></button></span><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html">${I.doc}<span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown — paste it into a ticket">${I.copy}Copy report</button></footer>
   <div class="cmdk" id="cmdk-box" role="dialog" aria-modal="true" aria-label="Commands" hidden><div class="cmdk-in"><label class="cmdk-q">${I.search}<input id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-l" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a command or an issue…" aria-label="Search commands and issues"></label><div class="cmdk-l" id="cmdk-l" role="listbox" aria-label="Commands"></div><p class="none" id="cmdk-none" hidden>No command or issue matches</p><span class="vh-only" id="cmdk-n" role="status"></span><div class="cmdk-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></div></div></div>
   </div>
   <div class="toast" id="toast" role="status" inert></div>
@@ -636,7 +606,6 @@ a.btn{text-decoration:none}
     ['overview', 'issues', 'tools', 'page'].forEach(x => $('t-' + x).setAttribute('aria-selected', String(x === tab && (!sub || (sub.type === 'kind' || sub.type === 'el' || sub.type === 'reader')))));
     $('scoretxt').textContent = scanning ? '' : `Score ${sc}`;
     $('url').textContent = location.host + location.pathname + (PNAME ? ' · ' + PNAME : '');
-    proRows();
     $('chips').innerHTML = [[tools.zoom, '400%'], [tools.big, 'Large text'], [tools.spacing, 'Spacing'], [vision, 'Vision'], [media.motion, 'Reduced motion'], [media.dark, 'Dark'], [media.forced, 'Forced colors'], [media.print, 'Print'], [bp.active, bp.active + 'px'], [stress.active, 'Stress ' + stress.active]].filter(x => x[0]).map(x => `<span class="chip">${esc(x[1])}</span>`).join('');
   }
 
@@ -670,7 +639,6 @@ a.btn{text-decoration:none}
     else if (!top.length) h += `<div class="clean"><b>No blockers</b>${ks.length} polish item${ks.length > 1 ? 's' : ''} left — design consistency and Webflow hygiene.</div>`;
     if (top.length) h += `<div class="grp"><div class="gh"><span>Fix first</span>${ks.length > top.length ? `<button class="link" data-go="issues">All ${ks.length} →</button>` : ''}</div><div class="gl" id="ov-top"></div></div>`;
     else if (ks.length) h += `<div class="grp polish"><div class="gh"><span>Polish</span><button class="link" data-go="issues">All →</button></div><div class="gl" id="ov-top"></div></div>`;
-    if (ks.length && !busy) h += upsellLine('brand', 'Hand it over with your logo on the client report');
     h += `<div class="grp"><div class="gh"><span>Checks</span><button class="link" data-runall>Run all</button></div><div class="gl" id="ov-checks"></div></div>`;
     pane.innerHTML = h;
     (top.length ? top : ks.slice(0, 4)).forEach(k => $('ov-top') && $('ov-top').append(kindRow(k)));
@@ -882,7 +850,7 @@ a.btn{text-decoration:none}
 
   // ---- navigation ----
   const PANES = ['overview', 'issues', 'tools', 'page', 'detail', 'reader'];
-  const SUBVIEWS = {}; // extra full-height views (Pro, branding, history, shortcuts), filled in by their modules
+  const SUBVIEWS = {}; // extra full-height views (shortcuts), filled in by their modules
   function paint(fresh) {
     const fa = root.activeElement, fid = fa && fa.id, fkind = fa && fa.dataset && fa.dataset.kind;
     const cur = sub ? (sub.type === 'reader' ? 'reader' : 'detail') : tab, pane = $('p-' + cur), y = fresh ? 0 : pane.scrollTop;
@@ -980,7 +948,7 @@ a.btn{text-decoration:none}
   }
 
   async function copy() {
-    markHanded(); const t = report();
+    const t = report();
     try { await navigator.clipboard.writeText(t); }
     catch { const ta = document.createElement('textarea'); ta.value = t; root.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
     toast('Report copied — paste it into a ticket or an AI assistant');

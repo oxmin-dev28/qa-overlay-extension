@@ -971,9 +971,6 @@
     search: ico('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>', 13),
     check: ico('<path d="M3.5 8.5l3 3 6-7"/>', 14),
     kbd: ico('<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7.5 7h1M11 7h1M5 10h6"/>'),
-    hist: ico('<path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.6h2.6"/><path d="M8 5v3.2l2 1.3"/>'),
-    brand: ico('<rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="6" cy="6.5" r="1.3"/><path d="M14 11l-3.5-3.5L4 13.5"/>'),
-    spark: ico('<path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l1.8 1.8M10.2 10.2 12 12M12 4l-1.8 1.8M5.8 10.2 4 12"/>'),
     down: ico('<path d="M4 6l4 4 4-4"/>', 12),
     cmd: ico('<path d="M5.5 2.5a1.5 1.5 0 1 0 0 3h1.5v-1.5a1.5 1.5 0 0 0-1.5-1.5zM10.5 2.5a1.5 1.5 0 1 1 0 3h-1.5v-1.5a1.5 1.5 0 0 1 1.5-1.5zM5.5 13.5a1.5 1.5 0 1 1 0-3h1.5v1.5a1.5 1.5 0 0 1-1.5 1.5zM10.5 13.5a1.5 1.5 0 1 0 0-3h-1.5v1.5a1.5 1.5 0 0 0 1.5 1.5zM7 5.5h2v5H7z"/>'),
     refresh: ico('<path d="M13 3.5v3h-3"/><path d="M12.6 6.5A5 5 0 1 0 13 9"/>', 13),
@@ -982,7 +979,7 @@
     play: ico('<path d="M5 3.5l7 4.5-7 4.5z"/>', 12),
     sim: ico('<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/>'),
   };
-  const proPill = '<span class="pro">Pro</span>';
+  const FREE_PAGES = 10; // ponytail: whole-site audit cap; lift it when paid plans come back
   const MOD = /Mac|iP(hone|ad)/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl+';
   // severity: a shape and a colour, so colour is never the only signal (WCAG 1.4.1)
   const SEV = {
@@ -1333,31 +1330,7 @@ a.btn{text-decoration:none}
 .rz{position:absolute;top:0;bottom:0;left:-3px;width:7px;cursor:ew-resize;z-index:5}
 .p.left .rz{left:auto;right:-3px}
 .rz:hover,.rz.on{background:linear-gradient(90deg,transparent 3px,var(--ring) 3px,var(--ring) 4px,transparent 4px)}
-/* Pro */
-.pro{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:var(--r1);background:var(--ac-bg2);color:var(--ac);font:650 10px/1 var(--f);letter-spacing:.03em;vertical-align:1px;margin-left:5px}
-.up{display:flex;align-items:center;gap:8px;margin:var(--s2) var(--s1);padding:8px 6px 8px 12px;border-radius:var(--r3);border:1px dashed var(--ln2);font-size:var(--t12);color:var(--mu)}
-.up span{flex:1}
 .ic.sm{width:24px;height:24px}
-.pp{display:grid;gap:4px;margin:var(--s2) var(--s1);padding:16px;border-radius:var(--r4);background:var(--ac-bg);border:1px solid color-mix(in srgb,var(--ac-s) 25%,var(--ln))}
-.pp .btn.acc{justify-self:stretch;height:36px;font-size:var(--t13)}.pp .pp2{margin:4px 0 0;text-align:center;color:var(--mu)}
-.btn.acc{background:var(--ac-s);border-color:var(--ac-s);color:var(--on-ac)}.btn.acc:hover{background:color-mix(in srgb,var(--ac-s) 88%,#000)}
-.up.free{border-style:solid;background:var(--bg2)}
-.pp b{font-size:var(--t16);letter-spacing:-.01em}.pp small{color:var(--tx2);font-size:12.5px;margin-bottom:8px}.pp .btn{justify-self:start}
-.row1{display:flex;gap:10px;align-items:flex-start;padding:10px 12px}.row1>svg{color:var(--ok);margin-top:2px}.row1 .kt span,.row1 .kt small{white-space:normal}
-.lic,.frm{display:grid;gap:10px;padding:8px}
-.lic label,.frm label{display:grid;gap:4px;font-size:var(--t12);font-weight:600;color:var(--mu)}
-.frm label small{font-weight:400}
-.lic input,.frm input:not([type=color]):not([type=file]){height:32px;padding:0 10px;border-radius:var(--r2);border:1px solid var(--ctl);background:var(--bg);color:var(--tx);font:13px var(--f)}
-.lic input:focus-visible,.frm input:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 25%,transparent)}
-.lic input{font-family:var(--mono);flex:1}
-.frm input[type=color]{width:40px;height:28px;border:1px solid var(--ctl);border-radius:var(--r2);background:none;padding:2px}
-.frm input[type=file]{font:12px var(--f);color:var(--mu)}
-.frm.locked{opacity:.75}
-.logo-prev{display:flex;align-items:center;gap:10px}.logo-prev img{max-height:36px;max-width:160px}
-.locked-prev{margin:8px;padding:12px;border-radius:var(--r3);border:1px dashed var(--ln2);color:var(--mu2);opacity:.7;filter:blur(.4px)}
-.spark{display:block;width:100%;height:56px;color:var(--ac-s)}
-.hrow{display:flex;align-items:center;gap:10px;padding:9px 12px}
-.hrow .fx{color:var(--ok)}.hrow .nw{color:var(--er)}
 /* first run */
 .fr{position:relative;margin:var(--s2) var(--s1) var(--s1);padding:14px 14px 12px 16px;border-radius:var(--r4);border:1px solid var(--ln);background:var(--bg2);box-shadow:inset 3px 0 0 var(--ac-s)}
 .fr b{display:block;font-size:var(--t14);margin-bottom:8px;padding-right:24px}
@@ -1468,15 +1441,12 @@ a.btn{text-decoration:none}
       <div class="grp"><div class="gh"><span>Vision</span><span class="n">colour blindness and low vision</span></div><div class="vis" id="vision"><button data-v="" aria-pressed="true">Normal</button><button data-v="protan" aria-pressed="false">Protanopia</button><button data-v="deutan" aria-pressed="false">Deuteranopia</button><button data-v="tritan" aria-pressed="false">Tritanopia</button><button data-v="gray" aria-pressed="false">Greyscale</button><button data-v="blur" aria-pressed="false">Blurred</button></div></div>
       <div class="grp"><div class="gh"><span>More</span></div><div class="gl">
         <button class="nav" id="openreader"><span class="kt"><span>Screen reader view</span><small>Landmarks, headings, links and fields as announced</small></span>${I.chev}</button>
-        <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small id="site-sub">Every page in the sitemap, one report</small></span>${I.chev}</button>
-        <button class="nav" id="openhist"><span class="kt"><span>History${proPill}</span><small>What each publish fixed and broke on this page</small></span>${I.chev}</button>
-        <button class="nav" id="openbrand"><span class="kt"><span>Report branding${proPill}</span><small>Your logo and name on the client report</small></span>${I.chev}</button>
-        <button class="nav" id="openpro"><span class="kt"><span id="pro-row">QA Overlay Pro</span><small id="pro-sub">Whole site, branded report, history, AI tasks</small></span>${I.chev}</button>
+        <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small>First ${FREE_PAGES} pages of the sitemap, one report</small></span>${I.chev}</button>
         <button class="nav" id="openkeys"><span class="kt"><span>Keyboard shortcuts</span><small>Press ? anywhere in the panel</small></span>${I.chev}</button>
       </div></div>
     </div>
     <div class="pane" id="p-page" role="tabpanel" hidden></div>
-    <footer class="ft"><span class="bgrp"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state (R)">${I.refresh}Rescan</button><button class="btn" id="reload" title="Reload the page and scan it fresh — after you publish, and for accurate LCP and layout shift. Shift-click skips the cache">Reload<span class="xs"> &amp; scan</span></button></span><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client, or tasks for an AI agent">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html">${I.doc}<span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button><button role="menuitem" id="x-ai">${I.spark}<span class="kt"><span>Tasks for an AI agent${proPill}</span><small>One task per problem, with selectors and HTML, for Claude Code or Cursor</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown — paste it into a ticket">${I.copy}Copy report</button></footer>
+    <footer class="ft"><span class="bgrp"><button class="btn" id="rescan" title="Scan the page as it is now — keeps open menus, modals and form state (R)">${I.refresh}Rescan</button><button class="btn" id="reload" title="Reload the page and scan it fresh — after you publish, and for accurate LCP and layout shift. Shift-click skips the cache">Reload<span class="xs"> &amp; scan</span></button></span><span class="sp"></span><button class="btn" id="export" aria-haspopup="menu" aria-expanded="false" title="Report for the client">Export ${I.down}</button><div class="menu" id="xmenu" role="menu" hidden><button role="menuitem" id="x-html">${I.doc}<span class="kt"><span>Client report</span><small>HTML with a Save as PDF button, screenshot included</small></span></button></div><button class="btn pri" id="copy" title="Copy the report as Markdown — paste it into a ticket">${I.copy}Copy report</button></footer>
   <div class="cmdk" id="cmdk-box" role="dialog" aria-modal="true" aria-label="Commands" hidden><div class="cmdk-in"><label class="cmdk-q">${I.search}<input id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-l" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a command or an issue…" aria-label="Search commands and issues"></label><div class="cmdk-l" id="cmdk-l" role="listbox" aria-label="Commands"></div><p class="none" id="cmdk-none" hidden>No command or issue matches</p><span class="vh-only" id="cmdk-n" role="status"></span><div class="cmdk-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></div></div></div>
   </div>
   <div class="toast" id="toast" role="status" inert></div>
@@ -1573,7 +1543,6 @@ a.btn{text-decoration:none}
     ['overview', 'issues', 'tools', 'page'].forEach(x => $('t-' + x).setAttribute('aria-selected', String(x === tab && (!sub || (sub.type === 'kind' || sub.type === 'el' || sub.type === 'reader')))));
     $('scoretxt').textContent = scanning ? '' : `Score ${sc}`;
     $('url').textContent = location.host + location.pathname + (PNAME ? ' · ' + PNAME : '');
-    proRows();
     $('chips').innerHTML = [[tools.zoom, '400%'], [tools.big, 'Large text'], [tools.spacing, 'Spacing'], [vision, 'Vision'], [media.motion, 'Reduced motion'], [media.dark, 'Dark'], [media.forced, 'Forced colors'], [media.print, 'Print'], [bp.active, bp.active + 'px'], [stress.active, 'Stress ' + stress.active]].filter(x => x[0]).map(x => `<span class="chip">${esc(x[1])}</span>`).join('');
   }
 
@@ -1607,7 +1576,6 @@ a.btn{text-decoration:none}
     else if (!top.length) h += `<div class="clean"><b>No blockers</b>${ks.length} polish item${ks.length > 1 ? 's' : ''} left — design consistency and Webflow hygiene.</div>`;
     if (top.length) h += `<div class="grp"><div class="gh"><span>Fix first</span>${ks.length > top.length ? `<button class="link" data-go="issues">All ${ks.length} →</button>` : ''}</div><div class="gl" id="ov-top"></div></div>`;
     else if (ks.length) h += `<div class="grp polish"><div class="gh"><span>Polish</span><button class="link" data-go="issues">All →</button></div><div class="gl" id="ov-top"></div></div>`;
-    if (ks.length && !busy) h += upsellLine('brand', 'Hand it over with your logo on the client report');
     h += `<div class="grp"><div class="gh"><span>Checks</span><button class="link" data-runall>Run all</button></div><div class="gl" id="ov-checks"></div></div>`;
     pane.innerHTML = h;
     (top.length ? top : ks.slice(0, 4)).forEach(k => $('ov-top') && $('ov-top').append(kindRow(k)));
@@ -1819,7 +1787,7 @@ a.btn{text-decoration:none}
 
   // ---- navigation ----
   const PANES = ['overview', 'issues', 'tools', 'page', 'detail', 'reader'];
-  const SUBVIEWS = {}; // extra full-height views (Pro, branding, history, shortcuts), filled in by their modules
+  const SUBVIEWS = {}; // extra full-height views (shortcuts), filled in by their modules
   function paint(fresh) {
     const fa = root.activeElement, fid = fa && fa.id, fkind = fa && fa.dataset && fa.dataset.kind;
     const cur = sub ? (sub.type === 'reader' ? 'reader' : 'detail') : tab, pane = $('p-' + cur), y = fresh ? 0 : pane.scrollTop;
@@ -1917,7 +1885,7 @@ a.btn{text-decoration:none}
   }
 
   async function copy() {
-    markHanded(); const t = report();
+    const t = report();
     try { await navigator.clipboard.writeText(t); }
     catch { const ta = document.createElement('textarea'); ta.value = t; root.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
     toast('Report copied — paste it into a ticket or an AI assistant');
@@ -2516,7 +2484,7 @@ a.btn{text-decoration:none}
       const cur = summary(issues), store = await chrome.storage.local.get([RUN_KEY, RUN_KEY + ':prev']);
       let last = store[RUN_KEY], base = store[RUN_KEY + ':prev'];
       // the baseline moves only when the results actually change, so repeated rescans keep comparing with the real "before"
-      if (!sameRun(last, cur)) { base = last || null; await chrome.storage.local.set({ [RUN_KEY]: cur, [RUN_KEY + ':prev']: base }); saveHistory(cur); }
+      if (!sameRun(last, cur)) { base = last || null; await chrome.storage.local.set({ [RUN_KEY]: cur, [RUN_KEY + ':prev']: base }); }
       if (!base) { $('delta').hidden = true; lastDiff = null; return; }
       lastDiff = diffRuns(base, cur);
       $('delta').hidden = false;
@@ -2529,7 +2497,7 @@ a.btn{text-decoration:none}
     const real = issues.filter(i => i.sev !== 'info'), sc = score(), e = real.filter(i => i.sev === 'error').length;
     const verdict = sc >= 90 ? 'Looks great' : sc >= 75 ? 'Good, a few fixes' : sc >= 50 ? 'Needs work' : 'Serious problems';
     const col = sc >= 90 ? '#16733a' : sc >= 60 ? '#9a5800' : '#c4271f';
-    const B = brandOn(), acc = B && /^#[0-9a-f]{6}$/i.test(brand.color) ? brand.color : '#1b1b1f';
+    const acc = '#1b1b1f';
     let body = '';
     CATS.forEach(([cat, label]) => {
       const list = real.filter(i => i.cat === cat); if (!list.length) return;
@@ -2546,7 +2514,7 @@ a.btn{text-decoration:none}
     const changes = lastDiff ? `<section><h2>Since ${esc(new Date(lastDiff.prev.at).toLocaleString())}</h2><p>${lastDiff.prev.errors + lastDiff.prev.warns} → <b>${lastDiff.cur.errors + lastDiff.cur.warns}</b> issues · score ${lastDiff.prev.score} → <b>${lastDiff.cur.score}</b></p><ul>${lastDiff.fixed.map(f => `<li class="fx">Fixed: ${esc(f.t)} (${f.a} → ${f.b})</li>`).join('')}${lastDiff.added.map(f => `<li class="nw">New: ${esc(f.t)} (${f.a} → ${f.b})</li>`).join('')}</ul></section>` : '';
     const bps = bp.results.length ? `<section><h2>Breakpoints</h2><table>${bp.results.map(r => `<tr><td><b>${r.w}px</b> ${esc(r.label)}</td><td>${r.errors} errors · ${r.warns} warnings</td><td>${esc(r.top || 'clean')}</td></tr>`).join('')}</table></section>` : '';
     const kbs = kbd.ran ? `<section><h2>Keyboard</h2><p>${kbd.order.length} Tab stops · ${kbd.issues.filter(i => i.kind === 'focus-indicator').length} without visible focus · ${kbd.issues.filter(i => i.kind === 'focus-hidden').length} invisible. Focus traps in menus and modals need a manual check.</p></section>` : '';
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${B && brand.name ? esc(brand.name) + ' · ' : ''}QA report · ${esc(location.hostname)}</title><style>
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA report · ${esc(location.hostname)}</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f8f8f9;color:#1b1b1f;font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .w{max-width:940px;margin:0 auto;padding:40px 24px 64px}
 .k{font-size:13px;font-weight:500;color:#6f6f7a}
@@ -2555,7 +2523,6 @@ h1{font-size:30px;letter-spacing:-.03em;line-height:1.15;margin:10px 0 4px}
 .hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:24px 0;padding:20px 24px;background:#fff;color:#1b1b1f;border-radius:12px;box-shadow:0 0 0 1px rgb(0 0 0 / .07)}
 .hero b.s{font-size:48px;line-height:1;font-weight:600;letter-spacing:-.03em;color:${col}}
 .hero p{margin:0}.hero .v{font-size:17px;font-weight:600}.hero .m{color:#6f6f7a;font-size:13px}
-.br{display:flex;align-items:center;gap:12px;margin-bottom:28px}.br img{max-height:40px;max-width:180px}.br b{font-size:15px}
 h2{color:${acc}}
 button{font:500 13px/1 inherit;padding:9px 14px;border-radius:7px;border:0;background:${acc};color:#fff;cursor:pointer;margin-left:auto}
 figure{margin:0 0 28px}figure img{width:100%;border-radius:14px;border:1px solid #deddd6}figcaption{color:#77766f;font-size:13px;margin-top:6px}
@@ -2569,14 +2536,13 @@ i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;b
 .fx{color:#3f7d00}.nw{color:#c0331f}a{color:#141413}footer{color:#77766f;font-size:13px;margin-top:40px}
 @media print{body{background:#fff}.w{padding:0}button{display:none}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><div class="w">
-${B ? `<div class="br">${brand.logo ? `<img src="${esc(brand.logo)}" alt="${esc(brand.name || 'Logo')}">` : ''}${brand.name ? `<b>${esc(brand.name)}</b>` : ''}</div>` : ''}<p class="k">Launch readiness report: accessibility, privacy, SEO and performance</p><h1>${esc(document.title || location.hostname)}</h1><p class="url">${esc(location.href)}</p>
+<p class="k">Launch readiness report: accessibility, privacy, SEO and performance</p><h1>${esc(document.title || location.hostname)}</h1><p class="url">${esc(location.href)}</p>
 <div class="hero"><b class="s">${sc}</b><div><p class="v">${verdict}</p><p class="m">${e} errors · ${real.length - e} warnings · ${esc(new Date().toLocaleString())}${AXE ? ' · WCAG 2.2 A/AA (axe-core)' : ''}</p></div><button onclick="print()">Save as PDF</button></div>
 ${shot ? `<figure><img src="${shot}" alt="Screenshot of the page with issues outlined"><figcaption>The page during the audit, issues outlined.</figcaption></figure>` : ''}
 ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bps}<section><h2>Page audit</h2><table>${audit}</table></section>
-<footer>Automated checks catch part of WCAG problems. A manual pass with keyboard and screen reader is still needed. ${B ? `Prepared by ${esc(brand.name || '')}${brand.contact ? ' · ' + esc(brand.contact) : ''}.` : 'Generated by QA Overlay.'}</footer></div></body></html>`;
+<footer>Automated checks catch part of WCAG problems. A manual pass with keyboard and screen reader is still needed. Generated by QA Overlay.</footer></div></body></html>`;
   }
   async function exportReport() {
-    markHanded();
     let shot = '';
     if (EXT) {
       const p = root.querySelector('.p'); p.style.visibility = 'hidden'; await wait(120);
@@ -2610,8 +2576,8 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     if (!urls.length) { from = 'links on this page'; urls = [...document.querySelectorAll('a[href]')].map(a => a.href.split('#')[0]).filter(h => h.startsWith(location.origin)); }
     urls = [...new Set([location.href.split('#')[0], ...urls])];
     const total = urls.length;
-    await proLoad; urls = urls.slice(0, pro.on ? 1000 : FREE_PAGES); // Free: the first 10 pages; Pro: the whole site
-    const cut = total > urls.length ? ` (${total} found — Pro audits all of them)` : '';
+    urls = urls.slice(0, FREE_PAGES);
+    const cut = total > urls.length ? ` (${total} found, the first ${FREE_PAGES} audited)` : '';
     try { await ask({ type: 'siteAudit', origin: location.origin, urls, from, total }); toast(`${urls.length} pages from ${from}${cut} — the site report opened in a new tab`); }
     catch (e) { toast('Site audit failed: ' + e.message); }
     $('siterun').disabled = false;
@@ -2984,161 +2950,6 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   };
   const ro = new ResizeObserver(reflow);
 
-  // ---------- Pro: licence, what's included, upsell lines ----------
-  // Free stays complete for one page. Pro adds what you need to hand a site over: the whole site, a branded report,
-  // history and tasks for an AI agent. The licence is checked by background.js against LICENCE_API (server/), once a week.
-  const PRO_FEATURES = [
-    ['site', 'Whole site, every page', 'Free audits the first 10 pages of the sitemap'],
-    ['brand', 'Your logo on the client report', 'Your name, logo and colour instead of QA Overlay'],
-    ['history', 'History of every run', 'See what each publish fixed and broke, per page'],
-    ['ai', 'Tasks for your AI agent', 'Selectors, HTML and the fix for Claude Code or Cursor, one task per problem'],
-  ];
-  const FREE_PAGES = 10;
-  const BUY_URL = 'https://vladlypystii.com/qa-overlay'; // the page with the Paddle checkout (see docs/LAUNCH.md)
-  let pro = { on: false, key: '', email: '', plan: '', checked: 0 };
-  const proLoad = EXT && chrome.storage ? chrome.storage.local.get('qa-licence').then(r => { Object.assign(pro, r['qa-licence'] || {}); }, () => {}) : Promise.resolve();
-  let upsellOff = {}; // per feature, remembered for 14 days
-  if (EXT && chrome.storage) chrome.storage.local.get('qa-upsell-off').then(r => { upsellOff = r['qa-upsell-off'] || {}; }, () => {});
-  let handedOver = false; // the branding line helps only once someone has handed a report over
-  if (EXT && chrome.storage) chrome.storage.local.get('qa-handed').then(r => { handedOver = !!r['qa-handed']; }, () => {});
-  function markHanded() { if (handedOver) return; handedOver = true; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-handed': Date.now() }).catch(() => {}); }
-  const upsellShown = f => !pro.on && !(upsellOff[f] > Date.now()) && (f !== 'brand' || handedOver);
-  function dismissUpsell(f) { upsellOff[f] = Date.now() + 14 * 864e5; if (EXT && chrome.storage) chrome.storage.local.set({ 'qa-upsell-off': upsellOff }).catch(() => {}); }
-  // one quiet line at the moment it would help; never during the first run or a scan
-  function upsellLine(f, text) {
-    if (!upsellShown(f) || !!$('busy').textContent || firstRun) return '';
-    return `<div class="up" data-up="${f}"><span>${text}</span><button class="link" data-pro>See Pro</button><button class="ic sm" data-upx="${f}" aria-label="Not now" title="Not now">${I.x}</button></div>`;
-  }
-  async function activate(key) {
-    const r = await ask({ type: 'licence', key: key.trim() });
-    if (!r || !r.valid) throw new Error((r && r.error) || 'This key isn\'t valid');
-    pro = { on: true, key: key.trim(), email: r.email || '', plan: r.plan || 'Pro', checked: Date.now() };
-    await chrome.storage.local.set({ 'qa-licence': pro });
-  }
-  async function deactivate() { pro = { on: false, key: '', email: '', plan: '', checked: 0 }; await chrome.storage.local.remove('qa-licence'); }
-  SUBVIEWS.pro = pane => {
-    pane.innerHTML = `<div class="vh"><button class="ic" data-back title="Back (Esc)" aria-label="Back">${I.back}</button><div class="vt"><b>QA Overlay Pro</b><small>${pro.on ? `Active${pro.email ? ' · ' + esc(pro.email) : ''}` : 'Everything you need to hand a site over'}</small></div></div>
-      <div class="grp"><div class="gl">${PRO_FEATURES.map(([, t, d]) => `<div class="row1">${I.check}<span class="kt"><span>${esc(t)}</span><small>${esc(d)}</small></span></div>`).join('')}</div></div>
-      ${pro.on ? `<div class="acts"><button class="btn" id="pro-off">Remove licence from this browser</button></div>`
-      : `<div class="pp"><b>$7 a month or $49 a year</b><small>Free keeps every check, every issue and the Markdown report.</small>
-        <a class="btn acc" href="${BUY_URL}" target="_blank" rel="noopener">Get Pro</a><small class="pp2">Yearly is $49 — 42% less than monthly.</small></div>
-        <div class="up free"><span>On Free, <b>Copy report</b> gives your AI agent the same issues as Markdown.</span><button class="link" id="pro-copy">Copy report</button></div>
-        <form class="lic" id="lic"><label for="lic-k">Already have a key?</label><div class="row-b"><input id="lic-k" autocomplete="off" spellcheck="false" placeholder="QAO-XXXX-XXXX-XXXX"><button class="btn" type="submit">Activate</button></div><p class="res" id="lic-r" role="status"></p></form>`}`;
-    const f = $('lic');
-    if (f) f.onsubmit = async e => { e.preventDefault(); const k = $('lic-k').value; if (!k.trim()) return; $('lic-r').textContent = 'Checking…'; try { await activate(k); toast('Pro is on — thank you!'); paint(true); } catch (err) { $('lic-r').textContent = err.message; } };
-    if ($('pro-copy')) $('pro-copy').onclick = () => copy();
-    if ($('pro-off')) $('pro-off').onclick = async () => { await deactivate(); toast('Licence removed'); paint(true); };
-  };
-  root.addEventListener('click', e => {
-    if (e.target.closest('[data-pro]')) { openSub({ type: 'pro' }); return; }
-    const x = e.target.closest('[data-upx]'); if (x) { dismissUpsell(x.dataset.upx); x.closest('.up').remove(); }
-  });
-  // ---------- tasks for an AI coding agent (Pro): one task per problem type, with selectors, HTML and the fix ----------
-  const snippet = el => { // the element's opening tag and a little text: enough for the agent to grep the source
-    if (!el || !el.isConnected) return '';
-    const c = el.cloneNode(false), t = short(text(el), 80);
-    let h = c.outerHTML.replace(/\s+/g, ' ');
-    const close = h.lastIndexOf('</'); if (close > 0) h = h.slice(0, close) + (t ? t : '') + h.slice(close);
-    return short(h, 300);
-  };
-  function aiTasks(list = issues) {
-    const real = list.filter(i => i.sev !== 'info'), ks = kindsOf(real);
-    const out = [
-      `# Fix website issues found by QA Overlay`,
-      ``,
-      `Page: ${location.href}`,
-      `Platform: ${PNAME || 'not detected (hand-coded or custom)'}`,
-      `Scanned: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${ks.length} problem types`,
-      ``,
-      `Instructions for the agent:`,
-      `- Work through the tasks in order: Blockers first. Each task lists every place it occurs with a CSS selector and the element's HTML as it rendered.`,
-      `- Find the source of each element (component, template, CMS field or stylesheet), fix the cause once, and keep the visual design unless the task says the design itself is the problem.`,
-      `- Don't change unrelated code. If a fix needs content or a decision from a person (alt text, copy, a colour), leave a TODO and list it at the end.`,
-      `- When done, list what you changed per task, and what still needs a person.`,
-      ``,
-    ];
-    ks.forEach((k, n) => {
-      const g = guideFor(k.kind), label = { blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[k.b];
-      out.push(`## Task ${n + 1} · ${label} · ${k.t} (${k.occ.length} ${k.occ.length === 1 ? 'place' : 'places'})`);
-      if (g) {
-        out.push(`Why: ${g.why}`, `Fix: ${g.fix}`);
-        if (g.pl) out.push(`${g.plName}: ${g.pl}`);
-        if (g.wcag) out.push(`WCAG: ${g.wcag[0]} (${g.wcag[1]})`);
-      }
-      out.push('Places:');
-      k.occ.slice(0, 15).forEach(i => {
-        out.push(`- ${i.msg}${i.el && i.el.isConnected ? ` — \`${selector(i.el)}\`` : ''}`);
-        const s = snippet(i.el); if (s) out.push('  ```html', '  ' + s, '  ```');
-      });
-      if (k.occ.length > 15) out.push(`- …and ${k.occ.length - 15} more with the same cause`);
-      out.push('');
-    });
-    if (!ks.length) out.push('No problems found by the automated checks.');
-    return out.join('\n');
-  }
-  async function copyAi() {
-    if (!pro.on) { openSub({ type: 'pro' }); return; }
-    await clip(aiTasks(), `${kindsOf(issues.filter(i => i.sev !== 'info')).length} tasks copied — paste them into Claude Code or Cursor`);
-  }
-  // ---------- report branding (Pro): your name, logo, colour and contact on the client report ----------
-  let brand = { name: '', logo: '', color: '#4f46e5', contact: '' };
-  if (EXT && chrome.storage) chrome.storage.local.get('qa-brand').then(r => { Object.assign(brand, r['qa-brand'] || {}); }, () => {});
-  const brandOn = () => pro.on && !!(brand.name || brand.logo);
-  SUBVIEWS.brand = pane => {
-    const lock = !pro.on;
-    pane.innerHTML = `<div class="vh"><button class="ic" data-back title="Back (Esc)" aria-label="Back">${I.back}</button><div class="vt"><b>Report branding ${proPill}</b><small>Your name and logo on the exported report, instead of QA Overlay</small></div></div>
-      <form class="frm${lock ? ' locked' : ''}" id="brandf">
-        <label>Studio or your name<input id="b-name" maxlength="60" value="${esc(brand.name)}" placeholder="Northwind Studio"></label>
-        <label>Contact line<input id="b-contact" maxlength="80" value="${esc(brand.contact)}" placeholder="hello@northwind.studio · northwind.studio"></label>
-        <label>Accent colour<span class="row-b"><input id="b-color" type="color" value="${esc(brand.color)}"><span class="note">used for the score and headings</span></span></label>
-        <label>Logo <small>PNG or SVG, up to 200 KB</small><input id="b-logo" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp"></label>
-        <div class="logo-prev" id="b-prev">${brand.logo ? `<img src="${esc(brand.logo)}" alt="Current logo"><button class="link" type="button" id="b-rm">Remove</button>` : ''}</div>
-        <div class="acts"><button class="btn pri" type="submit">${lock ? 'Unlock with Pro' : 'Save'}</button></div>
-      </form>`;
-    $('b-logo').onchange = e => {
-      const f = e.target.files[0]; if (!f) return;
-      if (f.size > 200 * 1024) { toast('That logo is over 200 KB'); e.target.value = ''; return; }
-      const r = new FileReader(); r.onload = () => { brand.logo = r.result; $('b-prev').innerHTML = `<img src="${esc(brand.logo)}" alt="New logo">`; }; r.readAsDataURL(f);
-    };
-    if ($('b-rm')) $('b-rm').onclick = () => { brand.logo = ''; $('b-prev').innerHTML = ''; };
-    $('brandf').onsubmit = async e => {
-      e.preventDefault();
-      if (lock) { openSub({ type: 'pro' }); return; }
-      Object.assign(brand, { name: $('b-name').value.trim(), contact: $('b-contact').value.trim(), color: $('b-color').value });
-      try { await chrome.storage.local.set({ 'qa-brand': brand }); toast('Saved — your next export uses it'); back(); } catch (err) { toast('Couldn\'t save: ' + err.message); }
-    };
-  };
-  // ---------- history of runs (Pro): every clean run on this page, what each one fixed and broke ----------
-  const HIST_KEY = 'qa-hist:' + location.origin + location.pathname, HIST_MAX = 60;
-  async function saveHistory(cur) { // called from compareAndSave with the run it stored; free users keep it too, Pro shows it
-    try {
-      const h = (await chrome.storage.local.get(HIST_KEY))[HIST_KEY] || [];
-      const lean = { at: cur.at, score: cur.score, errors: cur.errors, warns: cur.warns, kinds: Object.fromEntries(Object.entries(cur.kinds).map(([k, v]) => [k, { n: v.n, t: v.t, sev: v.sev }])) };
-      h.push(lean); await chrome.storage.local.set({ [HIST_KEY]: h.slice(-HIST_MAX) });
-    } catch (e) { /* storage full or unavailable: history is a nice-to-have */ }
-  }
-  function spark(h) { // issues per run, oldest → newest
-    const v = h.map(r => r.errors + r.warns), max = Math.max(1, ...v), w = 340, ht = 56, step = v.length > 1 ? w / (v.length - 1) : 0;
-    const pts = v.map((y, i) => `${(i * step).toFixed(1)},${(ht - 4 - (y / max) * (ht - 12)).toFixed(1)}`).join(' ');
-    return `<svg class="spark" viewBox="0 0 ${w} ${ht}" role="img" aria-label="Issues per run, from ${v[0]} to ${v[v.length - 1]}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
-  }
-  SUBVIEWS.history = async pane => {
-    pane.innerHTML = `<div class="vh"><button class="ic" data-back title="Back (Esc)" aria-label="Back">${I.back}</button><div class="vt"><b>History ${proPill}</b><small>Every run of ${esc(location.pathname)}, newest first</small></div></div><div id="h-body"><div class="sk"><i></i><i></i><i></i></div></div>`;
-    const h = EXT && chrome.storage ? ((await chrome.storage.local.get(HIST_KEY))[HIST_KEY] || []) : [];
-    const body = $('h-body'); if (!body) return;
-    if (!pro.on) {
-      body.innerHTML = `<div class="locked-prev" aria-hidden="true">${spark(h.length > 2 ? h : [{ errors: 9, warns: 14 }, { errors: 6, warns: 12 }, { errors: 7, warns: 9 }, { errors: 2, warns: 8 }, { errors: 0, warns: 5 }])}</div>
-        <div class="pp"><b>See what each publish fixed and broke</b><small>${h.length ? `${h.length} run${h.length > 1 ? 's' : ''} of this page ${h.length > 1 ? 'are' : 'is'} already saved in this browser.` : 'Runs are saved in this browser as you scan.'}</small><button class="btn pri" data-pro>See Pro</button></div>`;
-      return;
-    }
-    if (!h.length) { body.innerHTML = '<div class="empty"><b>No runs yet</b>Each clean scan of this page is saved here.</div>'; return; }
-    const rows = h.slice().reverse().map((r, i, a) => {
-      const prev = a[i + 1], d = prev ? diffRuns(prev, r) : null;
-      const ch = d ? [d.fixed.length && `<span class="fx">${d.fixed.length} fixed</span>`, d.added.length && `<span class="nw">${d.added.length} new</span>`].filter(Boolean).join(' · ') : 'first run';
-      return `<div class="hrow"><span class="kt"><span>${esc(new Date(r.at).toLocaleString())}</span><small>${ch || 'no change'}</small></span><span class="n">${r.errors + r.warns} issues · ${r.score}</span></div>`;
-    }).join('');
-    body.innerHTML = `<div class="grp"><div class="gh"><span>Issues per run</span><span class="n">${h.length} runs</span></div><div class="shw">${spark(h)}</div></div><div class="grp"><div class="gl">${rows}</div></div>`;
-  };
   // ---------- first run, shortcuts sheet, resize, export menu ----------
   let firstRun = false;
   if (EXT && chrome.storage) chrome.storage.local.get('qa-seen').then(r => { firstRun = !r['qa-seen']; if (firstRun && tab === 'overview' && !sub) renderPanel(); }, () => {});
@@ -3147,7 +2958,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     return `<div class="fr" id="fr" role="region" aria-label="Getting started"><b>Three steps to a launch-ready page</b><button class="ic sm x" data-frx aria-label="Dismiss" title="Dismiss">${I.x}</button><ol>
       <li><span>Fix the Blockers first — open one to see why it matters, how to fix it, and every place.</span></li>
       <li><span>Run the Checks: real keyboard, menus, forms, consent.</span></li>
-      <li><span>Export the client report — or, with Pro, tasks for your AI agent.</span></li></ol>
+      <li><span>Export the client report, or copy it for an AI assistant.</span></li></ol>
       <div class="row-b"><span class="note tip"><kbd>${MOD}K</kbd> any action · <kbd>?</kbd> shortcuts</span><button class="btn sm" id="fr-ok">Got it</button></div></div>`;
   }
   root.addEventListener('click', e => {
@@ -3177,12 +2988,6 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
     if (e.key === 'Escape') { e.stopPropagation(); menuOpen(false); $('export').focus(); }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
   });
-  function proRows() { // Pro state in the Checks tab
-    if ($('pro-row')) $('pro-row').innerHTML = pro.on ? `QA Overlay Pro <span class="pro">On</span>` : 'QA Overlay Pro';
-    if ($('pro-sub')) $('pro-sub').textContent = pro.on ? (pro.email || 'Licence active') + ' · manage' : 'Whole site, branded report, history, AI tasks · from $7/month';
-    if ($('site-sub')) $('site-sub').textContent = pro.on ? 'Every page in the sitemap, one report' : `Every page in the sitemap, one report · Free: first ${FREE_PAGES} pages`;
-  }
-  proLoad.then(proRows);
   // ---------- command menu: Ctrl/⌘+K, every action and every issue type in one searchable list (Raycast, Linear) ----------
   let cmdItems = [], cmdSel = 0, cmdReturn = null;
   const cmdOpen = () => !$('cmdk-box').hidden;
@@ -3205,7 +3010,6 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
       { g: 'Actions', t: showAll ? 'Hide outlines on the page' : 'Outline every issue on the page', k: 'H', ic: I.eye, run: () => $('showall').click() },
       { g: 'Actions', t: 'Copy report as Markdown', ic: I.copy, run: () => copy() },
       { g: 'Actions', t: 'Export client report', ic: I.doc, run: () => exportReport() },
-      { g: 'Actions', t: 'Copy tasks for an AI agent', pro: true, ic: I.spark, run: () => copyAi() },
       { g: 'Actions', t: 'Audit the whole site', ic: I.chev, run: () => $('siterun').click() },
       ...kindsOf(issues).map(k => ({ g: 'Issues', id: 'k-' + k.kind, t: k.t, sub: `${SEVN[k.b]} · ${catLabel(k.cat)} · ${k.occ.length} place${k.occ.length > 1 ? 's' : ''}`, sev: k.b, run: () => { setTab('issues'); openSub({ type: 'kind', kind: k.kind }); } })),
       { g: 'Checks', t: 'Run all quick checks', ic: I.play, run: () => runAll() },
@@ -3217,9 +3021,6 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
         .map(([v, l]) => ({ g: 'Simulate', t: 'Vision: ' + l, ic: I.eye, run: () => { if (!blocked()) setVision(v); } })),
       go('overview', 'Overview', '1'), go('issues', 'Issues', '2'), go('tools', 'Checks', '3'), go('page', 'Page', '4'),
       { g: 'Go to', t: 'Screen reader view', ic: I.chev, run: () => $('openreader').click() },
-      { g: 'Go to', t: 'History', pro: true, ic: I.hist, run: () => openSub({ type: 'history' }) },
-      { g: 'Go to', t: 'Report branding', pro: true, ic: I.brand, run: () => openSub({ type: 'brand' }) },
-      { g: 'Go to', t: 'QA Overlay Pro', ic: I.spark, run: () => openSub({ type: 'pro' }) },
       { g: 'Go to', t: 'Keyboard shortcuts', k: '?', ic: I.kbd, run: () => openSub({ type: 'keys' }) },
       { g: 'Panel', t: 'Move panel to the other side', ic: I.dock, run: () => $('dock').click() },
       { g: 'Panel', t: 'Collapse panel', ic: I.min, run: () => $('min').click() },
@@ -3249,7 +3050,7 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
       }
       const o = document.createElement('div'); o.id = 'cmd-' + (c.id || (c.g + '-' + c.t).replace(/[^\w-]/g, '_')); o.dataset.i = i; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(i === cmdSel));
       o.innerHTML = `${c.sev ? SEV[c.sev] : c.ic || I.chev}<span class="kt"><span></span>${c.sub ? '<small></small>' : ''}</span>${c.k ? `<kbd aria-hidden="true">${esc(c.k)}</kbd>` : ''}`;
-      o.querySelector('.kt span').textContent = c.t; if (c.pro) o.querySelector('.kt span').insertAdjacentHTML('beforeend', proPill);
+      o.querySelector('.kt span').textContent = c.t;
       if (c.sev) o.querySelector('.kt span').insertAdjacentHTML('afterbegin', `<span class="vh-only">${{ blocker: 'Blocker', fix: 'Should fix', polish: 'Polish' }[c.sev]}: </span>`); if (c.sub) o.querySelector('small').textContent = c.sub;
       o.onpointermove = () => { if (cmdSel !== i) { cmdSel = i; markCmd(); } };
       o.onclick = () => runCmd(i);
@@ -3356,10 +3157,6 @@ ${changes}${body || '<p>No issues found by the automated checks.</p>'}${kbs}${bp
   $('siterun').onclick = () => (EXT ? siteAudit() : toast('Needs the extension'));
   $('export').onclick = () => menuOpen($('xmenu').hidden);
   $('x-html').onclick = () => { menuOpen(false); exportReport(); };
-  $('x-ai').onclick = () => { menuOpen(false); copyAi(); };
-  $('openhist').onclick = () => openSub({ type: 'history' });
-  $('openbrand').onclick = () => openSub({ type: 'brand' });
-  $('openpro').onclick = () => openSub({ type: 'pro' });
   $('openkeys').onclick = () => openSub({ type: 'keys' });
   $('delta').onclick = () => { showChanges = !showChanges; setTab('issues'); };
   $('rescan').onclick = () => { if (blocked()) return; run(); toast('Rescanned — current state of the page'); };

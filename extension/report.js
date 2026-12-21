@@ -10,7 +10,7 @@ const CONCURRENCY = 2, MAX_WAIT = 30000;
   ({ site } = await chrome.storage.session.get('site'));
   if (!site) { $('sub').textContent = 'Open the overlay on a site, go to Tests and press “Audit site”.'; $('start').disabled = true; return; }
   $('h').innerHTML = `${esc(new URL(site.origin).host)} <em>audit</em>`;
-  $('sub').textContent = `${site.urls.length} pages · from ${site.from}${site.total > site.urls.length ? ` · ${site.total} found, Free audits the first ${site.urls.length} — Pro audits the whole site` : ''}`;
+  $('sub').textContent = `${site.urls.length} pages · from ${site.from}${site.total > site.urls.length ? ` · ${site.total} found, the first ${site.urls.length} audited` : ''}`;
   prevRun = (await chrome.storage.local.get('site:' + site.origin))['site:' + site.origin];
   if (prevRun) $('delta').innerHTML = `Last site audit ${esc(new Date(prevRun.at).toLocaleString())} · score ${prevRun.score} · ${prevRun.total} issues`;
   results = site.urls.map(url => ({ url, state: 'waiting' }));
