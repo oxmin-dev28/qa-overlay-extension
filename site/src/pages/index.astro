@@ -1,0 +1,422 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Footer from '../components/Footer.astro';
+import Install from '../components/Install.astro';
+import TabKey from '../components/TabKey.astro';
+import Sev from '../components/Sev.astro';
+import Img from '../components/Img.astro';
+import { url, REPO_URL, MAKER_URL } from '../site';
+
+const title = 'PageReady: free accessibility checker and pre-launch QA for Chrome';
+const description =
+  'Free Chrome extension for pre-launch QA. Checks WCAG 2.2 A/AA with axe-core, a real keyboard test, cookie consent, SEO and performance, outlines problems on the page and says where to fix them in Webflow, WordPress, Shopify, Framer or Next.js.';
+
+// Results of a real run on docs/demo (fieldnote.test); see public/sample-report.
+const findings = [
+  { area: 'Contrast', ref: 'WCAG 1.4.3', sev: 'b', found: 'Low colour contrast in 10 places' },
+  { area: 'Links and buttons', ref: 'WCAG 2.4.4, 4.1.2', sev: 'b', found: '3 links and 1 button without a name' },
+  { area: 'Images', ref: 'WCAG 1.1.1', sev: 'b', found: '2 images without alt text' },
+  { area: 'Forms', ref: 'WCAG 1.3.1', sev: 'b', found: 'A field with only a placeholder for a label' },
+  { area: 'Webflow', ref: 'Platform hygiene', sev: 'b', found: 'Canonical points to the .webflow.io staging domain' },
+  { area: 'Keyboard', ref: 'WCAG 2.4.1', sev: 's', found: 'No skip link past the menu' },
+  { area: 'Legal pages', ref: 'European Accessibility Act', sev: 's', found: 'No accessibility statement linked' },
+];
+
+const checksA = [
+  ['Accessibility rules', 'The full axe-core rule set for WCAG 2.2 A and AA: contrast, names, labels, ARIA, lists, landmarks, target size.', 'WCAG 2.2 A, AA'],
+  ['Keyboard', 'Real Tab presses through Chrome’s DevTools protocol, so :focus-visible styles count. Finds missing focus styles, focus hidden behind a sticky header or cookie bar, focus on invisible elements, positive tabindex, a broken skip link and Tab order that doesn’t follow the layout.', 'WCAG 2.1.1, 2.4.3, 2.4.7, 2.4.11'],
+  ['Menus and modals', 'Opens each one. Does focus move in, does Esc close it, does focus come back, is aria-expanded right?', 'WCAG 2.1.2, 2.4.3, 4.1.2'],
+];
+const checksB = [
+  ['Screen reader view', 'Lists what Chrome’s own accessibility tree exposes, the names and roles VoiceOver and NVDA get, in reading order. Listen reads it aloud in your browser’s voice.', 'WCAG 1.3.1, 4.1.2'],
+  ['Forms', 'Sends each form empty and with a wrong email, with sending always blocked. Does it stop, and is the error announced?', 'WCAG 3.3.1, 4.1.3'],
+  ['User settings', 'Reduced motion, dark mode, forced colours, print, zoom to 400%, large text, text spacing and colour-vision simulation, each on this tab only.', 'WCAG 1.4.4, 1.4.10, 1.4.12, 2.2.2'],
+  ['Content stress', 'Swaps in what clients really paste: 200-character titles, German-length text, long words, CMS cards without images. Lists only what broke, at 1440, 991, 767 and 479 px.', 'Breakpoints'],
+  ['SEO and the page', 'Title and description, a forgotten noindex, canonicals, hreflang, robots.txt, every sitemap URL, the 404 page, share previews for Slack, LinkedIn and Telegram.', 'Search'],
+  ['Performance', 'Core Web Vitals of your visit with the LCP element, scripts that block the main thread, unused JavaScript and CSS, heavy images and fonts.', 'Core Web Vitals'],
+  ['Links', 'Every link on the page: 404s, redirects and external domains that no longer answer.', 'Links'],
+];
+
+const platforms = [
+  ['Webflow', 'data-wf-site', 'Auto-named classes, empty CMS bindings and the 100-item cap, Interactions hiding the first screen, .webflow.io canonicals, the badge, default form messages', 'Designer panels'],
+  ['WordPress', 'Generator tag, /wp-content/', 'Version in the page, XML-RPC advertised, “Hello world!” and other sample content, jQuery Migrate', 'Block editor, Customizer, Yoast and Rank Math'],
+  ['Shopify', 'cdn.shopify.com', '.myshopify.com canonicals and links, “Powered by Shopify”', 'Theme editor, Liquid, admin settings'],
+  ['Framer', 'Generator tag, framerusercontent.com', '“Made in Framer” badge, .framer.app canonicals', 'Framer panels and settings'],
+  ['Next.js', '__NEXT_DATA__, /_next/', 'A development build on a public host, oversized page data, .vercel.app canonicals', 'metadata, next/image, next/script, next/font'],
+];
+
+const steps = [
+  ['Scan the home page', 'Alt+Shift+A', 'No Blockers left'],
+  ['Run the interactive checks', 'Checks → Run all', 'Keyboard, Menus, Forms and Links pass'],
+  ['Try users’ settings', 'Checks → Simulate', 'Reduced motion, dark mode and zoom 400% are clean'],
+  ['Check privacy', 'Checks → Consent, Launch readiness', 'No trackers before consent'],
+  ['Audit the site', 'Checks → Whole site', 'No duplicate titles, orphan pages or soft 404s'],
+  ['Recheck after publishing', 'Reload & scan on the live domain', 'LCP and console errors are clean'],
+  ['Hand it over', 'Export → Save as PDF', 'The report is with the client'],
+];
+
+const faq = [
+  ['Does PageReady make my site compliant?', 'No, and no tool can. Automated checks find only part of the WCAG problems. PageReady finds them, tells you how to fix each one and gives you a report of what was checked. A keyboard and screen-reader pass by a person is still needed before launch.'],
+  ['Is it an accessibility overlay?', 'No. Overlays add a script to the live site and change it for visitors. PageReady is a browser extension: nothing is added to the site, nothing changes for visitors, and every problem is fixed at the source by whoever builds the site.'],
+  ['How is it different from axe DevTools, WAVE, Lighthouse or Silktide?', 'For WCAG rules it uses axe-core, the same engine as axe DevTools. On top of that it runs checks that usually need several tools: real Tab presses through menus and modals, a first-visit cookie consent check, security headers and cookies, fix steps for the platform the site is built on, and a client report. All of it is free.'],
+  ['Do I need an account?', 'No. There is no account and no sign-in.'],
+  ['What data leaves my browser?', 'Nothing you check. PageReady has no server. It only sends the requests a check needs, straight from your browser to the site you are checking and the addresses it links to.'],
+  ['Does it work on staging, local or password-protected sites?', 'Yes. It checks the tab you have open, so if you can see the page, PageReady can check it. Chrome’s own pages and the Chrome Web Store can’t be checked by any extension.'],
+  ['Which platforms get fix steps?', 'Webflow, WordPress, Shopify, Framer and Next.js. Wix and Squarespace get the general steps, and hand-coded sites get every check.'],
+  ['Which browsers does it run in?', 'Chrome, Edge, Arc, Brave and other Chromium browsers on desktop. Not Firefox or Safari.'],
+  ['Is it free?', 'Yes. Every check, the whole-site audit of the first 10 sitemap pages and the client report are free.'],
+];
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      name: 'PageReady',
+      description,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Chrome, Edge, Arc, Brave (desktop)',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      license: 'https://opensource.org/licenses/MIT',
+      sameAs: [REPO_URL],
+      author: { '@type': 'Person', name: 'Vlad Lypystii', url: MAKER_URL },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+  ],
+};
+---
+<Base {title} {description} {schema}>
+  <div class="wrap"><Masthead /></div>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <h1 id="hero-title">Find launch blockers before your client does</h1>
+            <p class="lede">A free Chrome extension that checks the page you are on for accessibility (WCAG 2.2 A and AA), keyboard, cookie consent, SEO and performance problems, and shows where to fix each one. Press <span class="chord"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></span> on any page.</p>
+            <Install compact />
+          </div>
+          <div class="hero-fig"><TabKey /></div>
+        </div>
+        <ul class="demands">
+          <li><a href="#checks"><b>Every button needs a name</b><span>The full axe-core WCAG 2.2 A and AA rules, on the page you are on.</span></a></li>
+          <li><a href="#keyboard"><b>Focus you can see</b><span>Real Tab presses through menus and modals, not a guess.</span></a></li>
+          <li><a href="#consent"><b>No tracking before consent</b><span>A first visit, recorded before anyone clicks the banner.</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="how-title">See it on the page</h2>
+          <p>On staging, the live domain or behind a login. Problems are drawn on the page itself, so you see the element, not a selector in a list.</p>
+        </div>
+        <figure class="print">
+          <Img name="hero" mobile="hero-panel" width={1600} height={1000} alt="The PageReady panel docked on the right of the Fieldnote demo page. Problem elements on the page are outlined. The panel shows Not ready to launch, 9 blockers, 12 should fix, 5 polish, and lists blockers such as low colour contrast and links without a name." />
+          <figcaption><span>The panel on fieldnote.test, a demo page with planted problems</span><span>Checked 21 December 2026</span></figcaption>
+        </figure>
+        <div class="how-grid">
+          <ol class="steps">
+            <li><h3>Press <span class="chord"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></span></h3><p>The page is checked straight away. Nothing runs until you open the panel.</p></li>
+            <li><h3>Read the verdict</h3><p>Every problem lands in <Sev level="b" /> Blockers, <Sev level="s" /> Should fix or <Sev level="p" /> Polish, worst first.</p></li>
+            <li><h3>Fix and recheck</h3><p>Each problem says why it matters and how to fix it. Recheck after you publish to see what changed.</p></li>
+          </ol>
+          <div class="found">
+            <h3>Found on fieldnote.test</h3>
+            <ul>
+              {findings.map((f) => (
+                <li><Sev level={f.sev} /><span class="what">{f.found}</span><span class="ref">{f.ref}</span></li>
+              ))}
+            </ul>
+            <p class="more-line">26 problem types in all. <a class="more" href={url('sample-report/')}>Read the full report</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="fix" aria-labelledby="fix-title">
+      <div class="wrap fix-grid">
+        <div>
+          <div class="section-head">
+            <h2 id="fix-title">Say how to fix it, and where</h2>
+            <p>Open a problem type to see why it matters, how to fix it, where to fix it on your platform, the WCAG reference and every place it occurs.</p>
+          </div>
+          <article class="notice" aria-labelledby="notice-title">
+            <div class="notice-head">
+              <h3 id="notice-title"><Sev level="b" /> Low colour contrast</h3>
+              <p>Blocker · WCAG 1.4.3 Contrast (Minimum) · 10 places</p>
+            </div>
+            <dl>
+              <div class="field"><dt class="cap">Why it matters</dt><dd>Hard to read for people with low vision, older users and anyone on a phone in sunlight.</dd></div>
+              <div class="field"><dt class="cap">Fix</dt><dd>Normal text needs 4.5:1, large text (24 px and up, or 19 px bold) 3:1. Darken the text or lighten the background.</dd></div>
+              <div class="field"><dt class="cap">In Webflow</dt><dd><mark>Style panel → Typography → Color.</mark> Better: fix the colour variable once so every use is updated.</dd></div>
+              <div class="field"><dt class="cap">First place</dt><dd><span class="data">4.02:1</span>, needs 4.5:1, at <code>section.container.hero &gt; div &gt; span.eyebrow</code></dd></div>
+            </dl>
+          </article>
+          <p class="after">Fix steps for <a href="#platforms">Webflow, WordPress, Shopify, Framer and Next.js</a>. Hand-coded sites get every check with general steps.</p>
+        </div>
+        <figure class="print shot">
+          <Img name="detail-panel" width={402} height={760} alt="The panel’s detail view for Low colour contrast: Blocker, WCAG 1.4.3, why it matters, the fix, the In Webflow steps, and a list of 10 places with their contrast ratios and selectors." />
+          <figcaption>The same problem in the panel</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="checks" aria-labelledby="checks-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="checks-title">What it checks</h2>
+          <p>Most checks run the moment the panel opens. The ones that act on the page, like pressing Tab or opening menus, run when you ask, one at a time.</p>
+        </div>
+        <ul class="checks">
+          {checksA.map(([name, what, ref]) => <li class="check" id={name === 'Keyboard' ? 'keyboard' : undefined}><h3>{name}</h3><p>{what}</p><p class="ref">{ref}</p></li>)}
+        </ul>
+        <figure class="print plate">
+          <Img name="keyboard" width={1600} height={610} alt="After the keyboard test, every Tab stop on the Fieldnote page is numbered in order: the logo is 1, the menu links 2 to 5, the Start free and Learn more buttons 8 and 9. The panel reports the keyboard check as passed with 14 Tab stops." />
+          <figcaption><span>Tab order, numbered on the page after the keyboard test</span><span>14 stops, none hidden or out of order</span></figcaption>
+        </figure>
+        <ul class="checks">
+          {checksB.map(([name, what, ref]) => <li class="check"><h3>{name}</h3><p>{what}</p><p class="ref">{ref}</p></li>)}
+        </ul>
+        <div class="plates">
+          <figure class="print">
+            <Img name="reader-panel" width={402} height={760} alt="Screen reader view in the panel: the page’s landmarks, links and buttons in reading order, with a button that has no name flagged." />
+            <figcaption>Screen reader view</figcaption>
+          </figure>
+          <figure class="print">
+            <Img name="checks-panel" width={428} height={788} alt="The panel’s Checks tab on the demo page: Keyboard passed with 14 Tab stops, Menus and modals passed, Links with no broken links, and Forms with 1 problem found." />
+            <figcaption>The Checks tab, after Run all</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="consent" aria-labelledby="consent-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="consent-title">No tracking before consent</h2>
+          <p>The Consent check opens the page as a first-time visitor in a background tab, with this site’s cookies and storage cleared, and records every request and cookie before anyone clicks. Your own tab isn’t reloaded.</p>
+        </div>
+        <div class="stack">
+          <h3>Counts as a problem</h3>
+          <ul class="tags">
+            <li>Google Analytics requests</li><li>Meta Pixel</li><li>Hotjar</li><li>Clarity</li><li>LinkedIn</li><li>TikTok</li>
+            <li><code>_ga</code> set before consent</li><li><code>_fbp</code></li><li><code>_hj</code></li><li>Trackers with no banner at all</li><li>Two GTM containers</li><li>page_view sent twice</li>
+          </ul>
+          <h3 class="gap">Launch readiness</h3>
+          <p>Security headers (HSTS, CSP, clickjacking, nosniff, Referrer-Policy, Permissions-Policy), every cookie with its expiry and Secure, HttpOnly and SameSite flags, and every third-party domain with its vendor. Cookies and third parties copy as CSV for the cookie policy and the DPA list.</p>
+          <p class="scope">The check covers what loads before consent. Whether Accept and Reject behave is still a manual step, and none of this is legal advice.</p>
+          <p><a class="more" href={url('test-cookie-consent-banner/')}>How to test a cookie consent banner by hand</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="platforms" aria-labelledby="platforms-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="platforms-title">Fix it where you build it</h2>
+          <p>PageReady detects the platform, adds its own checks and says where to make each fix. Everything else runs on any site, hand-coded included.</p>
+        </div>
+        <ul class="platforms">
+          {platforms.map(([name, by, extra, fixIn]) => (
+            <li>
+              <h3>{name}</h3>
+              <dl>
+                <div><dt>Detected by</dt><dd>{by}</dd></div>
+                <div><dt>Extra checks</dt><dd>{extra}</dd></div>
+                <div><dt>Fix steps in</dt><dd>{fixIn}</dd></div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <p class="after"><a class="more" href={url('webflow/')}>Webflow accessibility audit: what the Designer’s Audit panel leaves out</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="report" aria-labelledby="report-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="report-title">Hand the client proof</h2>
+          <p>Export a standalone HTML report with the verdict, a screenshot, every problem with its fix, the page audit and the keyboard results. It has a Save as PDF button.</p>
+        </div>
+        <div>
+          <dl class="report-list">
+            <div class="field"><dt class="cap">Client report</dt><dd>HTML, or PDF from the browser. One file, nothing to install.</dd></div>
+            <div class="field"><dt class="cap">Copy report</dt><dd>The same as Markdown, for a Jira or Linear ticket or an AI assistant.</dd></div>
+            <div class="field"><dt class="cap">Whole site</dt><dd>The first 10 pages of the sitemap in one report: duplicate titles and descriptions, orphan pages, redirects, soft 404s.</dd></div>
+            <div class="field"><dt class="cap">Since last run</dt><dd>“51 → 54 · 3 new” under the counts, so you see what the last publish broke.</dd></div>
+          </dl>
+          <p class="after"><a class="btn btn-outline" href={url('sample-report/')}>Open the sample report</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section flood" id="launch-checklist" aria-labelledby="steps-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="steps-title">Seven steps before launch</h2>
+          <p>The order to run it in before a site goes live, and how you know each step is done.</p>
+        </div>
+        <ol class="sequence">
+          {steps.map(([step, where, done]) => (
+            <li><h3>{step}</h3><p class="where">{where}</p><p class="done">{done}</p></li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="limits" aria-labelledby="limits-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="limits-title">A person still checks</h2>
+          <p>Automated checks find only part of the WCAG problems. PageReady finds problems and shows you how to fix them; it doesn’t certify a site as compliant.</p>
+        </div>
+        <div>
+          <ul class="rows">
+            <li>Tab through each page with the keyboard and use every menu, form and dialog.</li>
+            <li>Turn on VoiceOver with <kbd>⌘</kbd>+<kbd>F5</kbd> on a Mac, Tab through the page and use the rotor (<kbd>Ctrl</kbd>+<kbd>Option</kbd>+<kbd>U</kbd>) for headings, links and form controls.</li>
+            <li>Scroll through scroll-driven animations: they only move when you scroll.</li>
+            <li>Click Accept and Reject on the cookie banner and check what loads after each.</li>
+          </ul>
+          <div class="eaa">
+            <h3>The European Accessibility Act</h3>
+            <p>In force since 28 June 2025 for many consumer-facing businesses in the EU, with WCAG 2.2 AA as the usual target. PageReady flags a site that doesn’t link to an accessibility statement.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="private" aria-labelledby="private-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="private-title">Nothing leaves your browser</h2>
+        </div>
+        <dl class="facts">
+          <div><dt>No account</dt><dd>Install it and press the shortcut. There is nothing to sign up for.</dd></div>
+          <div><dt>No server</dt><dd>No analytics, no ads. Results stay in Chrome’s extension storage on your device until you remove the extension.</dd></div>
+          <div><dt>Permissions, and why</dt><dd><code>activeTab</code> and <code>scripting</code> to run on the tab you click. <code>debugger</code> for real key presses, large text and the accessibility tree; Chrome shows a debugging bar while it is on. <code>storage</code> for your last result and settings.</dd></div>
+          <div><dt>Open source</dt><dd>MIT licensed, <a href={REPO_URL}>code on GitHub</a>. Bundles axe-core unmodified.</dd></div>
+        </dl>
+        <p class="after"><a class="more" href={url('privacy/')}>Read the privacy policy</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <div class="faq-side"><h2 id="faq-title">Questions</h2></div>
+        <div class="faq">
+          {faq.map(([q, a]) => (
+            <details>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  /* ---------- hero: the broadside ---------- */
+  .hero { padding-block: clamp(18px, 2vw, 26px) 0; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 40px; align-items: center; }
+  .hero-copy { display: grid; gap: 18px; }
+  .hero-copy .lede { font-weight: 700; font-size: 1.1em; max-width: 36em; }
+  .hero-fig { position: relative; }
+  @media (min-width: 1000px) {
+    .hero-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.6fr); }
+  }
+  @media (max-width: 999px) {
+    /* above the headline, smaller, running off the sheet's right edge only */
+    .hero-fig { order: -1; overflow-x: clip; margin-right: calc(-1 * var(--gutter)); margin-bottom: -8px; }
+    .hero-fig :global(.tabkey) { width: 230px; max-width: none; margin-left: auto; margin-right: -24px; }
+  }
+
+  .demands { list-style: none; margin: clamp(24px, 2.4vw, 30px) 0 0; padding: 0; display: grid; border-block: var(--heavy) solid var(--ink); }
+  .demands a { display: grid; gap: 6px; align-content: start; height: 100%; padding: 16px 22px 18px; text-decoration: none; }
+  .demands a:hover { background: var(--ink); color: var(--sheet); }
+  .demands b { font: 400 clamp(1.5rem, 1rem + 1.2vw, 2rem)/1 var(--carve); text-transform: uppercase; }
+  .demands li + li { border-top: var(--heavy) solid var(--ink); }
+  @media (min-width: 900px) {
+    .demands { grid-template-columns: repeat(3, 1fr); }
+    .demands li + li { border-top: 0; border-left: var(--heavy) solid var(--ink); }
+  }
+  .hero + .section { border-top: 0; }
+
+  /* ---------- see it on the page ---------- */
+  .how-grid { display: grid; gap: 40px 72px; margin-top: 40px; align-items: start; }
+  @media (min-width: 1000px) { .how-grid { grid-template-columns: 1fr 1fr; } }
+  .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; border-top: var(--heavy) solid var(--ink); }
+  .steps li { counter-increment: step; display: grid; grid-template-columns: 3.2rem 1fr; gap: 4px 16px; padding-block: 16px; border-bottom: var(--thin) solid var(--ink); }
+  .steps li::before { content: counter(step); grid-row: span 2; font: 400 2.6rem/1 var(--carve); }
+  .found { border: var(--heavy) solid var(--ink); padding: 18px 20px; }
+  .found ul { list-style: none; margin: 12px 0 0; padding: 0; }
+  .found li { display: grid; grid-template-columns: 1.2em 1fr auto; gap: 4px 12px; align-items: baseline; padding-block: 9px; border-top: var(--thin) solid var(--ink); }
+  .found .ref { font-size: 0.92rem; font-weight: 700; text-align: right; }
+  .more-line { margin-top: 14px; }
+
+  /* ---------- checks ---------- */
+  .checks { list-style: none; margin: 0; padding: 0; border-top: var(--heavy) solid var(--ink); }
+  .check { display: grid; gap: 6px 32px; padding-block: 18px; border-bottom: var(--thin) solid var(--ink); }
+  .check .ref { font-size: 0.95rem; font-weight: 700; }
+  @media (min-width: 900px) { .check { grid-template-columns: 15rem 1fr 14rem; } .check .ref { text-align: right; } }
+  .plate { margin-block: 48px; }
+  .plates { display: grid; gap: 32px; margin-top: 48px; justify-content: center; }
+  @media (min-width: 900px) { .plates { grid-template-columns: repeat(2, minmax(0, 428px)); gap: 64px; } }
+
+  /* ---------- consent ---------- */
+  .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .tags li { border: var(--thin) solid var(--ink); padding: 4px 10px; font-size: 1rem; font-weight: 700; }
+  .tags code { border: 0; padding: 0; }
+  .gap { margin-top: 18px; }
+
+  /* ---------- platforms ---------- */
+  .platforms { list-style: none; margin: 0; padding: 0; border-top: var(--heavy) solid var(--ink); }
+  .platforms li { display: grid; gap: 10px 32px; padding-block: 20px; border-bottom: var(--thin) solid var(--ink); }
+  .platforms h3 { font: 400 1.9rem/1 var(--carve); text-transform: uppercase; }
+  .platforms dl { margin: 0; display: grid; gap: 10px 32px; }
+  .platforms dl div { display: grid; gap: 2px; align-content: start; }
+  .platforms dt { font-size: 0.92rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+  .platforms dd { margin: 0; }
+  @media (min-width: 900px) { .platforms li { grid-template-columns: 13rem 1fr; } .platforms dl { grid-template-columns: 12rem 1fr 15rem; } }
+
+  /* ---------- report ---------- */
+  .report-list { margin: 0; }
+  .report-list .field:last-child { border-bottom: var(--thin) solid var(--ink); }
+
+  /* ---------- seven steps (flooded sheet) ---------- */
+  .sequence { list-style: none; counter-reset: seq; margin: 0; padding: 0; border-top: var(--heavy) solid var(--sheet); }
+  .sequence li { counter-increment: seq; display: grid; grid-template-columns: 3.4rem 1fr; gap: 2px 20px; padding-block: 16px; border-bottom: var(--thin) solid var(--sheet); align-items: baseline; }
+  .sequence li::before { content: counter(seq); grid-row: span 3; font: 400 2.6rem/1 var(--carve); }
+  .sequence .where { font-weight: 700; }
+  @media (min-width: 900px) { .sequence li { grid-template-columns: 4rem 1.2fr 1fr 1fr; } .sequence li::before { grid-row: auto; } }
+
+  /* ---------- limits ---------- */
+  .eaa { margin-top: 32px; padding: 20px 22px; border: var(--heavy) solid var(--ink); display: grid; gap: 8px; }
+
+  /* ---------- privacy facts ---------- */
+  .facts { margin: 0; display: grid; border-top: var(--heavy) solid var(--ink); }
+  .facts div { padding: 20px 0; border-bottom: var(--thin) solid var(--ink); display: grid; gap: 6px; }
+  .facts dt { font: 400 1.6rem/1 var(--carve); text-transform: uppercase; }
+  .facts dd { margin: 0; max-width: 60ch; }
+  @media (min-width: 900px) { .facts { grid-template-columns: 1fr 1fr; column-gap: 64px; } }
+
+  /* ---------- FAQ ---------- */
+  .faq-grid { display: grid; gap: 24px 72px; align-items: start; }
+  @media (min-width: 1000px) { .faq-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); } .faq-side { position: sticky; top: 32px; } }
+  .faq-side h2 { font-size: clamp(2.3rem, 1rem + 2.6vw, 3.4rem); }
+  .faq { border-top: var(--heavy) solid var(--ink); }
+  .faq details { border-bottom: var(--thin) solid var(--ink); }
+  .faq summary { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding-block: 18px; cursor: pointer; list-style: none; font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: ''; flex: none; width: 22px; height: 22px; align-self: center; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M2 11.5 20 10.5M11.5 2 10.5 20' stroke='%23141210' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .faq details[open] summary::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M2 11.5 20 10.5' stroke='%23141210' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E"); }
+  .faq details p { padding-bottom: 20px; }
+</style>

@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Footer from '../components/Footer.astro';
+import { ISSUES_URL } from '../site';
+
+const title = 'Privacy policy | PageReady';
+const description = 'PageReady collects nothing. No server, no account, no analytics: what the extension stores on your device, which requests it makes, and why it needs each permission.';
+---
+<Base {title} {description}>
+  <div class="wrap"><Masthead /></div>
+  <main id="main">
+    <section class="band" aria-labelledby="page-title">
+      <div class="wrap">
+        <div class="title">
+          <h1 id="page-title">Privacy policy</h1>
+          <p class="lede">PageReady is a free Chrome extension made by Vlad Lypystii, an independent Webflow developer. In short: it collects nothing, and nothing you check leaves your browser. Last updated 21 December 2026.</p>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap prose">
+        <h2>What PageReady collects</h2>
+        <p>Nothing. PageReady has no server, no account, no analytics and no ads. It does not collect, sell or share personal data, browsing history or the content of the pages you check.</p>
+
+        <h2>What stays on your computer</h2>
+        <p>PageReady keeps a few things in Chrome’s own extension storage, on your device only:</p>
+        <ul>
+          <li>the results of your last check of a page, so the next check can show what changed;</li>
+          <li>the issues you chose to ignore on a site;</li>
+          <li>the latest whole-site audit result for a site;</li>
+          <li>panel settings, such as which side of the screen it sits on.</li>
+        </ul>
+        <p>Removing the extension deletes all of it.</p>
+
+        <h2>Network requests</h2>
+        <p>PageReady only makes requests that a check needs, and only when you run that check:</p>
+        <ul>
+          <li>to the site you are checking: its pages, sitemap, <code>robots.txt</code>, a made-up address to see how the site answers a missing page, and other language versions of the page;</li>
+          <li>to the addresses your page links to, to find broken links. For links to other sites it only checks that the site answers.</li>
+        </ul>
+        <p>These requests go straight from your browser to those sites. PageReady does not send them, or anything about them, to us or to anyone else.</p>
+
+        <h2>Permissions</h2>
+        <ul>
+          <li><b>activeTab and scripting:</b> PageReady runs on a tab only when you click it or press its shortcut.</li>
+          <li><b>debugger:</b> used locally for checks Chrome offers no other way to do, such as real keyboard presses, larger text and the accessibility tree. Chrome shows a bar while it is active.</li>
+          <li><b>storage:</b> for the items listed above.</li>
+          <li><b>Access to a site (optional):</b> asked for only when you start a whole-site audit, and only for that site.</li>
+        </ul>
+
+        <h2>This website</h2>
+        <p>This site has no analytics and sets no cookies. Its fonts are served from the site itself. It is hosted on GitHub Pages, and GitHub’s own privacy statement covers its server logs.</p>
+
+        <h2>Contact</h2>
+        <p>Questions about this policy: <a href={ISSUES_URL}>open an issue on GitHub</a> or use the contact form at <a href="https://vladlypystii.com">vladlypystii.com</a>.</p>
+        <p>If this policy changes, the new version will appear on this page with a new date.</p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>

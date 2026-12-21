@@ -1,0 +1,16 @@
+---
+import { STORE_URL, INSTALL_URL, url } from '../site';
+const { secondary = 'report', compact = false } = Astro.props;
+---
+<div class="install stack">
+  <div class="actions">
+    <a class="btn btn-solid" href={STORE_URL}>Add to Chrome, free</a>
+    {secondary === 'report' && <a class="btn btn-outline" href={url('sample-report/')}>See a real report</a>}
+  </div>
+  <ul class="reassure">
+    <li>No account</li>
+    <li>Nothing leaves your browser</li>
+    <li>Chrome, Edge, Arc, Brave</li>
+  </ul>
+  {!compact && <p class="alt">Or <a href={INSTALL_URL}>install it from GitHub</a>, open source under MIT.</p>}
+</div>

@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Footer from '../components/Footer.astro';
+import { ISSUES_URL } from '../site';
+
+const title = 'Accessibility statement | PageReady';
+const description = 'How accessible this website is, how it was checked against WCAG 2.2 AA, what is known not to work yet, and how to report a problem.';
+---
+<Base {title} {description}>
+  <div class="wrap"><Masthead /></div>
+  <main id="main">
+    <section class="band" aria-labelledby="page-title">
+      <div class="wrap">
+        <div class="title">
+          <h1 id="page-title">Accessibility statement</h1>
+          <p class="lede">This website aims to meet WCAG 2.2 at level AA. Last reviewed 21 December 2026.</p>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap prose">
+        <h2>How it was checked</h2>
+        <ul>
+          <li>Every page was checked with the axe-core WCAG 2.2 A and AA rules, the engine PageReady uses.</li>
+          <li>Every page was used with the keyboard alone: skip link, navigation, the questions on the home page and every link.</li>
+          <li>Every page was looked at 1440 and 390 pixels wide, and at 200% zoom.</li>
+          <li>Animation is limited to one key press on the home page, and it doesn’t play when reduced motion is on.</li>
+        </ul>
+
+        <h2>Known limits</h2>
+        <ul>
+          <li>The sample report is the extension’s real export, shown as it is. It is a separate document inside a frame, and its layout and wording come from the extension, not from this site.</li>
+          <li>The screenshots show the extension’s panel. Each has a text description, but the small text inside them is an image.</li>
+        </ul>
+
+        <h2>Report a problem</h2>
+        <p>If something on this site doesn’t work for you, <a href={ISSUES_URL}>open an issue on GitHub</a> or use the contact form at <a href="https://vladlypystii.com">vladlypystii.com</a>. Say which page and what you were trying to do.</p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>

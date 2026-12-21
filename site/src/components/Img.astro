@@ -1,0 +1,12 @@
+---
+import { url } from '../site';
+// AVIF with a JPEG fallback; files live in public/img/<name>.{avif,jpg}
+// mobile: another file shown at 760 px and below, e.g. a crop on the panel
+const { name, alt, width, height, loading = 'lazy', class: cls, mobile } = Astro.props;
+---
+<picture class={cls}>
+  {mobile && <source media="(max-width: 760px)" type="image/avif" srcset={url(`img/${mobile}.avif`)} />}
+  {mobile && <source media="(max-width: 760px)" type="image/jpeg" srcset={url(`img/${mobile}.jpg`)} />}
+  <source type="image/avif" srcset={url(`img/${name}.avif`)} />
+  <img src={url(`img/${name}.jpg`)} alt={alt} width={width} height={height} loading={loading} decoding="async" />
+</picture>

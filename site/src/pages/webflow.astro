@@ -1,0 +1,123 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Footer from '../components/Footer.astro';
+import Install from '../components/Install.astro';
+import Sev from '../components/Sev.astro';
+import Img from '../components/Img.astro';
+import { url } from '../site';
+
+const title = 'Webflow accessibility audit with fix steps in the Designer | PageReady';
+const description =
+  'Audit a Webflow site for WCAG 2.2 A/AA before launch: contrast, a real keyboard test, menus and modals, reduced motion against Interactions, and Webflow leftovers like .webflow.io canonicals. Each problem says where to fix it in the Designer.';
+
+const adds = [
+  ['Colour contrast and the full WCAG rules', 'The full axe-core rule set for WCAG 2.2 A and AA, run on the published or staging page, components and CMS content included.'],
+  ['A real keyboard test', 'Real Tab presses: missing focus styles, a broken skip link, and focus hidden behind a sticky navbar or cookie bar (WCAG 2.4.11).'],
+  ['Navbar menus, dropdowns and modals', 'Opens each one: does focus move in, does Esc close it, does focus come back. Webflow tabs, sliders, lightboxes and dropdowns are not reported as dead links.'],
+  ['Interactions and reduced motion', 'Animations that keep moving with reduced motion on, and a first screen hidden by an Interactions initial state.'],
+];
+
+const leftovers = [
+  'Canonical or og:url pointing to .webflow.io, and links to .webflow.io from the live site',
+  'The “Made in Webflow” badge on a paid site',
+  'Auto-named classes like div-block-12, and long class chains',
+  'Elements bound to empty CMS fields, empty CMS lists, and lists stuck at the 100-item cap',
+  'Default “Email Form” names and success or error messages',
+  'Inline styles in Embeds, and &zwj; blank lines in Rich Text',
+  'Webflow’s default 404 text, and style guide or -copy pages in the sitemap',
+];
+---
+<Base {title} {description}>
+  <div class="wrap"><Masthead /></div>
+  <main id="main">
+    <section class="band" aria-labelledby="page-title">
+      <div class="wrap band-grid">
+        <div class="title">
+          <h1 id="page-title">Webflow accessibility audit, with fix steps in the Designer</h1>
+          <p class="lede">Check the staging or live site against WCAG 2.2 A and AA, plus the things only a Webflow build leaves behind. Each problem says which Designer panel to open.</p>
+        </div>
+        <Install />
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="audit-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="audit-title">What the Audit panel leaves out</h2>
+          <p>Webflow’s Audit panel lists issues inside the Designer. <a href="https://help.webflow.com/hc/en-us/articles/33961313088531">Its help article</a> says it doesn’t check colour contrast, components or CMS-bound images. PageReady checks the page as visitors get it, from your browser.</p>
+        </div>
+        <ul class="rows">
+          {adds.map(([name, what]) => <li><h3>{name}</h3><p>{what}</p></li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="leftovers-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="leftovers-title">Webflow leftovers it catches</h2>
+          <p>PageReady recognises a Webflow site by its <code>data-wf-site</code> attribute and adds these checks on top of everything else.</p>
+        </div>
+        <ul class="leftovers">
+          {leftovers.map((l) => <li>{l}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="example-title">
+      <div class="wrap fix-grid">
+        <div>
+          <div class="section-head">
+            <h2 id="example-title">One problem, with the Designer steps</h2>
+            <p>This is how a contrast problem reads in the panel on a Webflow page.</p>
+          </div>
+          <article class="notice" aria-labelledby="notice-title">
+            <div class="notice-head">
+              <h3 id="notice-title"><Sev level="b" /> Low colour contrast</h3>
+              <p>Blocker · WCAG 1.4.3 Contrast (Minimum)</p>
+            </div>
+            <dl>
+              <div class="field"><dt class="cap">Fix</dt><dd>Normal text needs 4.5:1, large text (24 px and up, or 19 px bold) 3:1. Darken the text or lighten the background.</dd></div>
+              <div class="field"><dt class="cap">In Webflow</dt><dd><mark>Style panel → Typography → Color.</mark> Better: fix the colour variable once so every use is updated.</dd></div>
+            </dl>
+          </article>
+        </div>
+        <figure class="print shot">
+          <Img name="detail-panel" width={402} height={760} alt="The panel’s detail view for Low colour contrast on a Webflow page, with the In Webflow steps: Style panel, Typography, Color." />
+          <figcaption>The detail view in the panel</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="consent-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="consent-title">Cookie consent on a Webflow site</h2>
+        </div>
+        <div class="stack">
+          <p>Analytics added in custom code or through an integration can load before your consent banner has an answer. The Consent check opens the page as a first-time visitor and lists every tracker and cookie that loaded before a click.</p>
+          <p><a class="more" href={url('test-cookie-consent-banner/')}>How to test a cookie consent banner</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="eaa-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="eaa-title">Before an EAA deadline or a client sign-off</h2>
+        </div>
+        <div class="stack">
+          <p>The European Accessibility Act has applied to many consumer-facing businesses in the EU since 28 June 2025, and WCAG 2.2 AA is the usual target. Automated checks find only part of the problems, so plan a keyboard and screen-reader pass as well.</p>
+          <p><a class="more" href={url('sample-report/')}>See the report you can hand to the client</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer heading="Audit your next Webflow site before it goes live" />
+</Base>
+
+<style>
+  .leftovers { margin: 0; padding: 0; list-style: none; border-top: var(--heavy) solid var(--ink); columns: 2 26rem; column-gap: 64px; }
+  .leftovers li { break-inside: avoid; padding-block: 14px; border-bottom: var(--thin) solid var(--ink); }
+</style>

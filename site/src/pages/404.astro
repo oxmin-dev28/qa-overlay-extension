@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Footer from '../components/Footer.astro';
+import { url } from '../site';
+---
+<Base title="Page not found | PageReady" description="This address doesn’t exist on the PageReady site.">
+  <div class="wrap"><Masthead /></div>
+  <main id="main">
+    <section class="band" aria-labelledby="page-title">
+      <div class="wrap">
+        <div class="title">
+          <h1 id="page-title">Page not found</h1>
+          <p class="lede">This address doesn’t exist here. <a href={url()}>Go to the home page</a> or <a href={url('sample-report/')}>open the sample report</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>

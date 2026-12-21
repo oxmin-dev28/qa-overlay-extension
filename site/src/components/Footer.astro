@@ -1,0 +1,44 @@
+---
+import Install from './Install.astro';
+import Mark from './Mark.astro';
+import { url, REPO_URL, ISSUES_URL, MAKER_URL } from '../site';
+const { heading = 'Check the next site before it goes live' } = Astro.props;
+---
+<footer class="closing">
+  <div class="wrap">
+    <div class="closing-grid">
+      <h2>{heading}</h2>
+      <Install />
+    </div>
+    <div class="footer">
+      <div class="footer-cols">
+        <div>
+          <a class="brand" href={url()}><Mark /> PageReady</a>
+        </div>
+        <nav aria-label="Guides">
+          <h2>Guides</h2>
+          <ul>
+            <li><a href={url('webflow/')}>Webflow accessibility audit</a></li>
+            <li><a href={url('test-cookie-consent-banner/')}>Test a cookie consent banner</a></li>
+            <li><a href={url('sample-report/')}>Sample client report</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Project">
+          <h2>Project</h2>
+          <ul>
+            <li><a href={REPO_URL}>Source code on GitHub (MIT)</a></li>
+            <li><a href={ISSUES_URL}>Report a problem</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Legal">
+          <h2>Legal</h2>
+          <ul>
+            <li><a href={url('privacy/')}>Privacy policy</a></li>
+            <li><a href={url('accessibility/')}>Accessibility statement</a></li>
+          </ul>
+        </nav>
+      </div>
+      <p class="maker"><a href={MAKER_URL}>Made by Vlad Lypystii, Webflow developer</a><span>PageReady is free and runs in your browser.</span></p>
+    </div>
+  </div>
+</footer>
