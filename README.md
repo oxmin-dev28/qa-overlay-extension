@@ -24,7 +24,7 @@ Full WCAG 2.2 A/AA (axe-core) · real keyboard test · cookie consent · Webflow
 
 Lighthouse gives you a score. axe gives you a list. Neither tells you that the canonical still points to a staging domain, that GA fires before the cookie banner, that the menu traps focus, or that the hero text breaks when the client pastes a German headline.
 
-QA Overlay runs **100+ checks in one click**, draws every problem **on the page itself**, explains **how to fix it and where on your platform**, and exports a report you can hand to a client, or a task list for your AI coding agent. No account, no server, nothing leaves your browser.
+QA Overlay runs **100+ checks in one click**, draws every problem **on the page itself**, explains **how to fix it and where on your platform**, and exports a report you can hand to a client, or copy as Markdown for a ticket or an AI assistant. No account, no server, nothing leaves your browser.
 
 ## Works on any site
 
