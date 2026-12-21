@@ -8,7 +8,7 @@ chrome.action.onClicked.addListener(async tab => {
     // chrome://, the Web Store and PDF viewers can't be scripted by any extension
     chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#ff5b4f' });
     chrome.action.setBadgeText({ tabId: tab.id, text: '×' });
-    chrome.action.setTitle({ tabId: tab.id, title: "QA Overlay can't run on this page" });
+    chrome.action.setTitle({ tabId: tab.id, title: "PageReady can't run on this page" });
   }
 });
 

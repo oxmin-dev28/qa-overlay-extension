@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "QA Overlay",
-  "version": "2.1.0",
-  "description": "Pre-launch QA for any website: 100+ accessibility (WCAG 2.2), SEO, privacy and performance checks, outlined right on the page.",
+  "name": "PageReady: Accessibility Checker & Website QA",
+  "version": "2.2.0",
+  "description": "Free pre-launch QA for any website: 100+ accessibility (WCAG 2.2), SEO, privacy and performance checks, outlined on the page.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -13,7 +13,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "QA Overlay (Alt+Shift+A)",
+    "default_title": "PageReady (Alt+Shift+A)",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png",
@@ -32,7 +32,7 @@
       "suggested_key": {
         "default": "Alt+Shift+A"
       },
-      "description": "Toggle QA Overlay"
+      "description": "Toggle PageReady"
     }
   },
   "optional_host_permissions": [

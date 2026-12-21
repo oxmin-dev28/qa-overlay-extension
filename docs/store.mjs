@@ -46,7 +46,7 @@ await page.setViewportSize({ width: 440, height: 280 });
 await page.setContent(`<body style="margin:0;width:440px;height:280px;display:grid;place-items:center;background:#111113;color:#ededef;font:600 15px/1.3 Inter,-apple-system,system-ui,sans-serif">
 <div style="display:grid;gap:14px;justify-items:center;text-align:center">
 <div style="width:44px;height:44px;border-radius:12px;background:#ededef;display:grid;place-items:center"><div style="width:22px;height:22px;border:3px solid #111113;border-radius:6px;display:grid;place-items:center"><div style="width:6px;height:6px;border-radius:50%;background:#111113"></div></div></div>
-<div style="font-size:26px;letter-spacing:-.02em">QA Overlay</div>
+<div style="font-size:26px;letter-spacing:-.02em">PageReady</div>
 <div style="font-weight:500;color:#a1a1aa;max-width:340px">Launch QA for any website: accessibility, privacy, SEO, performance</div>
 <div style="display:flex;gap:8px;font-size:12px;font-weight:500">
 <span style="padding:4px 8px;border-radius:6px;background:#2a1514;color:#ff6b63">▲ Blockers</span><span style="padding:4px 8px;border-radius:6px;background:#2a2110;color:#f2b23e">◆ Should fix</span><span style="padding:4px 8px;border-radius:6px;background:#122036;color:#5ea1ff">○ Polish</span></div></div></body>`);

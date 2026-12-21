@@ -53,7 +53,7 @@
     }
     // a page that can't exist must answer 404; the other trailing-slash spelling must redirect, not serve a copy
     note('404 page…');
-    const miss = await fetch(location.origin + '/qa-overlay-missing-' + Date.now(), { credentials: 'omit' }).catch(() => null);
+    const miss = await fetch(location.origin + '/pageready-missing-' + Date.now(), { credentials: 'omit' }).catch(() => null);
     if (miss && miss.ok) P('site-404', 'error', `A page that doesn't exist answers ${miss.status} (soft 404)`);
     if (miss && WF && /The page you are looking for doesn.t exist or has been moved/i.test(await miss.clone().text().catch(() => ''))) P('default-404', 'warn', 'The 404 page still has Webflow\'s default text');
     else if (miss && miss.status !== 404 && miss.status !== 410) P('site-404', 'warn', `Missing pages answer ${miss.status}, not 404`);

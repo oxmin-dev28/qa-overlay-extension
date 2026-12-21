@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[
 .btn.pri{background:var(--tx);border-color:var(--tx);color:var(--bg)}
 .btn.pri:hover{background:var(--tx2);border-color:var(--tx2)}
 .btn:focus-visible{outline-offset:2px}
-a.btn{text-decoration:none}
+a.btn,a.nav{text-decoration:none}a.nav{color:inherit}
 .btn.sm{height:26px;padding:0 9px;font-size:12px}
 .bgrp{display:inline-flex}.bgrp .btn+.btn{margin-left:-1px}.bgrp .btn:first-child{border-radius:var(--r2) 0 0 var(--r2)}.bgrp .btn:last-child{border-radius:0 var(--r2) var(--r2) 0}.bgrp .btn:focus-visible{position:relative;z-index:1}
 .ic{width:28px;height:28px;display:grid;place-items:center;border-radius:var(--r2);color:var(--mu);transition:background var(--d1),color var(--d1)}
@@ -438,11 +438,11 @@ a.btn{text-decoration:none}
 <div class="spot" id="spot" hidden></div>
 <div class="hov" id="hov" hidden><span></span></div>
 <div class="tl" id="tl"></div>
-<section class="p" role="dialog" aria-label="QA Overlay" tabindex="-1">
+<section class="p" role="dialog" aria-label="PageReady" tabindex="-1">
   <div class="rz" id="rz" title="Drag to resize" aria-hidden="true"></div>
   <header class="hd">
     <span class="logo" aria-hidden="true">${I.logo}</span>
-    <div class="ttl"><b>QA Overlay</b><small id="url"></small></div>
+    <div class="ttl"><b>PageReady</b><small id="url"></small></div>
     <div class="mini" id="mini"></div>
     <div class="hic">
       <button class="ic" id="cmdk" title="Commands (${MOD}K)" aria-label="Open commands" aria-haspopup="dialog" aria-expanded="false">${MOD === '⌘' ? I.cmd : I.search}</button>
@@ -506,6 +506,7 @@ a.btn{text-decoration:none}
         <button class="nav" id="openreader"><span class="kt"><span>Screen reader view</span><small>Landmarks, headings, links and fields as announced</small></span>${I.chev}</button>
         <button class="nav" id="siterun"><span class="kt"><span>Audit the whole site</span><small>First ${FREE_PAGES} pages of the sitemap, one report</small></span>${I.chev}</button>
         <button class="nav" id="openkeys"><span class="kt"><span>Keyboard shortcuts</span><small>Press ? anywhere in the panel</small></span>${I.chev}</button>
+        <a class="nav" id="maker" href="${MAKER_URL}" target="_blank" rel="noopener"><span class="kt"><span>Made by Vlad Lypystii</span><small>Webflow developer. Need a site built or fixed? Opens in a new tab</small></span>${I.chev}</a>
       </div></div>
     </div>
     <div class="pane" id="p-page" role="tabpanel" hidden></div>

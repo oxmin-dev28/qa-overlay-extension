@@ -34,7 +34,8 @@
       { g: 'Go to', t: 'Keyboard shortcuts', k: '?', ic: I.kbd, run: () => openSub({ type: 'keys' }) },
       { g: 'Panel', t: 'Move panel to the other side', ic: I.dock, run: () => $('dock').click() },
       { g: 'Panel', t: 'Collapse panel', ic: I.min, run: () => $('min').click() },
-      { g: 'Panel', t: 'Close QA Overlay', ic: I.x, run: () => destroy() },
+      { g: 'Panel', t: 'Close PageReady', ic: I.x, run: () => destroy() },
+      { g: 'About', t: 'Made by Vlad Lypystii, Webflow developer', sub: 'Opens vladlypystii.com in a new tab', ic: I.chev, run: () => window.open(MAKER_URL, '_blank', 'noopener') },
     ];
     return list;
   }
