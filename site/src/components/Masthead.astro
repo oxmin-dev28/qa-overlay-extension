@@ -1,0 +1,23 @@
+---
+import Mark from './Mark.astro';
+import { url, STORE_URL } from '../site';
+const here = Astro.url.pathname;
+const links = [
+  ['#checks', 'Checks'],
+  ['webflow/', 'Webflow audit'],
+  ['test-cookie-consent-banner/', 'Cookie banner test'],
+  ['sample-report/', 'Sample report'],
+];
+---
+<header class="masthead">
+  <a class="brand" href={url()}><Mark /> PageReady</a>
+  <nav aria-label="Main">
+    <ul>
+      {links.map(([href, label]) => {
+        const full = url(href);
+        return <li><a href={full} aria-current={here === full ? 'page' : undefined}>{label}</a></li>;
+      })}
+    </ul>
+  </nav>
+  <a class="btn btn-solid btn-small" href={STORE_URL}>Add to Chrome</a>
+</header>

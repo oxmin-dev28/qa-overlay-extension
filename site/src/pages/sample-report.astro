@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Footer from '../components/Footer.astro';
+import { url } from '../site';
+
+const title = 'Sample website accessibility report, exported by PageReady';
+const description =
+  'A real client report exported by PageReady from a demo page: verdict and score, a screenshot, every accessibility, SEO and privacy problem with why it matters and how to fix it, and keyboard results.';
+const report = url('sample-report/fieldnote-report.html');
+---
+<Base {title} {description}>
+  <div class="wrap"><Masthead /></div>
+  <main id="main">
+    <section class="band" aria-labelledby="page-title">
+      <div class="wrap">
+        <div class="title">
+          <h1 id="page-title">Sample client report</h1>
+          <p class="lede">This is a real report, exported by PageReady from fieldnote.test, a demo page in the extension’s repository with planted problems. Nothing in it was edited.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="inside-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="inside-title">What’s in it</h2>
+          <p>The verdict and score, a screenshot of the page, then every problem grouped by area, each with why it matters, how to fix it and where it occurs. The report is one HTML file with a Save as PDF button, so the client can open it anywhere.</p>
+        </div>
+        <dl class="meta">
+          <div><dt>Page</dt><dd>fieldnote.test, a demo landing page built on Webflow</dd></div>
+          <div><dt>Exported</dt><dd>21 December 2026, PageReady 2.1.0</dd></div>
+          <div><dt>Found</dt><dd>21 errors and 33 warnings in 12 areas</dd></div>
+        </dl>
+        <p class="open"><a class="btn btn-outline" href={report}>Open the report in its own tab</a></p>
+        <iframe src={report} title="PageReady report for fieldnote.test" loading="lazy"></iframe>
+      </div>
+    </section>
+  </main>
+  <Footer heading="Export a report like this from your own site" />
+</Base>
+
+<style>
+  .meta { margin: 0 0 28px; display: grid; border-top: var(--heavy) solid var(--ink); }
+  .meta div { display: grid; gap: 2px 24px; padding-block: 12px; border-bottom: var(--thin) solid var(--ink); }
+  .meta dt { font-weight: 700; font-size: 0.92rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .meta dd { margin: 0; }
+  @media (min-width: 720px) { .meta div { grid-template-columns: 11rem 1fr; } }
+  .open { margin-bottom: 28px; }
+  iframe { display: block; width: 100%; height: min(88vh, 1100px); border: var(--heavy) solid var(--ink); background: #fff; }
+</style>

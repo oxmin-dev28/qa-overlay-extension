@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Footer from '../components/Footer.astro';
+import { url } from '../site';
+
+const title = 'How to test a cookie consent banner: trackers before consent | PageReady';
+const description =
+  'Check whether Google Analytics, Meta Pixel or other trackers load before a visitor answers the cookie banner: the manual method in Chrome DevTools, what counts as a problem, and a one-pass check with PageReady.';
+
+const manual = [
+  ['Start clean', 'Open a new Incognito window, so no earlier cookies or consent choice are stored.'],
+  ['Open DevTools', 'Network tab with Preserve log on, and Application → Storage → Cookies for the site.'],
+  ['Load the page and don’t click', 'Leave the banner unanswered.'],
+  ['Look for trackers', 'In Network, filter for collect, google-analytics, facebook, hotjar, clarity, linkedin and tiktok. In Cookies, look for _ga, _gid, _fbp and _hj.'],
+  ['Write down what you found', 'Anything listed now loaded before the visitor agreed to it.'],
+  ['Reject, then reload', 'Click Reject and reload the page. None of the trackers from step 4 should appear.'],
+  ['Accept in a fresh window', 'In a new Incognito window, click Accept and check that tracking starts only then.'],
+];
+const problems = [
+  'Google Analytics, Meta Pixel, Hotjar, Clarity, LinkedIn or TikTok requests before a choice',
+  'Tracking cookies such as _ga, _gid, _fbp or _hj set before a choice',
+  'Trackers on a page that has no banner at all',
+  'Two Google Tag Manager containers, or page_view sent twice',
+];
+const causes = [
+  'Analytics pasted into the page head or a site builder’s custom code field, outside the consent tool',
+  'Tag Manager tags that fire on every page without consent settings',
+  'A consent plugin that loads after the analytics it should hold back',
+];
+---
+<Base {title} {description}>
+  <div class="wrap"><Masthead /></div>
+  <main id="main">
+    <section class="band" aria-labelledby="page-title">
+      <div class="wrap">
+        <div class="title">
+          <h1 id="page-title">How to test a cookie consent banner</h1>
+          <p class="lede">A banner only helps if nothing tracks the visitor before they answer it. Here is how to check that by hand in Chrome, and how PageReady checks it in one pass.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="manual-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="manual-title">By hand, in Chrome DevTools</h2>
+          <p>Worth doing once on every site, whatever tool you use.</p>
+        </div>
+        <ol class="steps">
+          {manual.map(([step, what]) => <li><h3>{step}</h3><p>{what}</p></li>)}
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="problems-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="problems-title">What counts as a problem</h2>
+        </div>
+        <div class="stack">
+          <ul class="rows">{problems.map((p) => <li>{p}</li>)}</ul>
+          <h3>Common causes</h3>
+          <ul class="rows">{causes.map((c) => <li>{c}</li>)}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section flood" aria-labelledby="pageready-title">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2 id="pageready-title">The same check in one pass</h2>
+        </div>
+        <div class="stack">
+          <p>PageReady’s Consent check opens the page as a first-time visitor in a background tab, with this site’s cookies and storage cleared, and records every request and cookie before any click. Your own tab isn’t reloaded.</p>
+          <p>Its Launch readiness check lists every cookie with its expiry and flags and every third-party domain with its vendor, and copies them as CSV for the cookie policy and the DPA list.</p>
+          <p class="scope">The check covers what loads before consent. Testing Accept and Reject stays a manual step, as in steps 6 and 7 above. This page isn’t legal advice.</p>
+          <p><a class="more" href={url('#consent')}>More about the Consent check</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer heading="Check what loads before the banner" />
+</Base>
+
+<style>
+  .stack h3 { margin-top: 16px; }
+  .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; border-top: var(--heavy) solid var(--ink); }
+  .steps li { counter-increment: step; display: grid; grid-template-columns: 3rem 1fr; gap: 4px 16px; padding-block: 16px; border-bottom: var(--thin) solid var(--ink); }
+  .steps li::before { content: counter(step); grid-row: span 2; font: 400 2.3rem/1 var(--carve); }
+  .flood .scope { border-color: var(--sheet); }
+</style>

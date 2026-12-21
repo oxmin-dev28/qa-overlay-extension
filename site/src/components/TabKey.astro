@@ -1,0 +1,37 @@
+---
+// The one carved figure: a Tab key being pressed, cut from one black block.
+---
+<svg class="tabkey" viewBox="0 0 520 470" role="img" aria-label="A Tab key carved in black, being pressed">
+  <defs>
+    <filter id="gouge" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />
+      <feDisplacementMap in="SourceGraphic" scale="7" />
+    </filter>
+  </defs>
+  <g filter="url(#gouge)">
+    <g class="press-lines" stroke="#141210" stroke-width="12" stroke-linecap="round" fill="none">
+      <path d="M40 40 l40 50 M110 12 l20 62 M190 0 l4 64 M270 0 l-8 62 M350 6 l-18 60 M430 22 l-30 56" />
+    </g>
+    <g class="key">
+      <path d="M60 120 L470 90 L500 350 L90 390 Z" fill="#141210" />
+      <path d="M90 390 L500 350 L496 392 L96 434 Z" fill="#141210" />
+      <path d="M130 402 l-6 24 M175 398 l-6 24 M220 394 l-6 24 M265 389 l-6 24 M310 385 l-6 24 M355 380 l-6 24 M400 376 l-6 24 M445 371 l-6 24" stroke="#d4b98a" stroke-width="3" stroke-linecap="round" />
+      <g fill="none" stroke="#d4b98a" stroke-linecap="round">
+        <path d="M84 142 L450 116 M88 166 L452 140 M96 362 L476 326" stroke-width="3" />
+        <path d="M150 230 L330 216 M330 216 l-34 -26 M330 216 l-30 30 M350 190 L356 256" stroke-width="16" />
+        <path d="M120 300 l18 2 M170 306 l22 -2 M230 300 l30 1" stroke-width="5" />
+      </g>
+      <text x="290" y="322" fill="#d4b98a" font-family="Rubik Dirt, Arial Black, sans-serif" font-size="56" transform="rotate(-4 290 322)">TAB</text>
+    </g>
+  </g>
+</svg>
+
+<style>
+  .tabkey { display: block; width: 100%; height: auto; overflow: visible; }
+  @media (prefers-reduced-motion: no-preference) {
+    .key { animation: press 0.5s cubic-bezier(0.3, 0.7, 0.2, 1) 0.6s both; transform-box: fill-box; transform-origin: 50% 100%; }
+    .press-lines { animation: lines 0.5s ease-out 0.6s both; }
+  }
+  @keyframes press { 0% { transform: translateY(-14px); } 40% { transform: translateY(10px); } 100% { transform: translateY(0); } }
+  @keyframes lines { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 1; } }
+</style>
