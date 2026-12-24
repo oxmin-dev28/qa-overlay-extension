@@ -127,6 +127,8 @@ LCP element, layout shifts, scripts that block the main thread, unused JS/CSS, h
 
 ## Install
 
+Install [PageReady from the Chrome Web Store](https://chromewebstore.google.com/detail/pageready-accessibility-c/mepccjpepaobdpggeamhobodhpebggmb), or load it by hand:
+
 1. Download this repo, or just `dist/pageready.zip` and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. **Load unpacked** → pick the `extension` folder.
