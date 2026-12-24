@@ -1,5 +1,5 @@
-// Placeholder until the Chrome Web Store listing exists: replace with the item URL.
-export const STORE_URL = 'https://chromewebstore.google.com/detail/pageready/REPLACE_WITH_ITEM_ID';
+// The PageReady listing in the Chrome Web Store.
+export const STORE_URL = 'https://chromewebstore.google.com/detail/pageready-accessibility-c/mepccjpepaobdpggeamhobodhpebggmb';
 
 export const REPO_URL = 'https://github.com/oxmin-dev28/qa-overlay-extension';
 export const INSTALL_URL = `${REPO_URL}#install`;

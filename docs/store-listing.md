@@ -1,5 +1,7 @@
 # Chrome Web Store listing: PageReady
 
+Live listing: https://chromewebstore.google.com/detail/pageready-accessibility-c/mepccjpepaobdpggeamhobodhpebggmb
+
 Copy each block into the matching field of the developer dashboard.
 
 ## Item name (from manifest.json)
@@ -79,5 +81,5 @@ Until the landing page is live: https://github.com/oxmin-dev28/qa-overlay-extens
 
 ## Graphics
 
-- Screenshots (1280×800) and the promo tile (440×280) are in `store/`. They still show the old name: retake them with `node docs/store.mjs` before uploading.
+- Screenshots (1280×800) and the promo tile (440×280) are in `store/`. Retake them with `node docs/store.mjs` when the panel changes.
 - Icon: `extension/icons/128.png`.
